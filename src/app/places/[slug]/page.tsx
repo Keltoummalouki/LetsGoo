@@ -140,7 +140,7 @@ export default function PlacePage({
   }
   return (
     <main id="main" className="page detail-page">
-      <Link className="back-link" href="/#discover">
+      <Link className="back-link" href="/explore">
         <ArrowLeft size={16} /> All places
       </Link>
       <div className="detail-heading">
@@ -318,7 +318,7 @@ export default function PlacePage({
           {place.phone && <a href={`tel:${place.phone}`}>{place.phone}</a>}
           <small>
             {place.verified_at
-              ? `Information reviewed ${new Date(place.verified_at).toLocaleDateString("en-GB")}`
+              ? `Information reviewed ${new Date(place.verified_at).toLocaleDateString("en-GB")}.`
               : "Information not yet verified."}{" "}
             Prices and hours can change. Confirm with the venue.
           </small>

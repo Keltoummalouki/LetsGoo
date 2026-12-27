@@ -11,6 +11,23 @@
     appearance: base-select;
   }
 
+  .dropdown {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .dropdown::picker-icon {
+    content: "";
+    width: 8px;
+    height: 8px;
+    margin: -4px 3px 0 2px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+
   .dropdown::picker-icon {
     color: var(--primary);
   }
@@ -22,10 +39,10 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     color: var(--foreground);
-    background: #fffef9;
+    background: #fff;
     border: 1px solid var(--border);
     border-radius: 10px;
-    box-shadow: 0 8px 24px #173e321f;
+    box-shadow: 0 8px 24px #0e10161f;
   }
 
   .dropdown option {
@@ -37,7 +54,7 @@
   }
 
   .dropdown option:checked {
-    background: #e5eee6;
+    background: #f1f1f5;
     color: var(--primary);
   }
 

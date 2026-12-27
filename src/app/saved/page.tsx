@@ -55,7 +55,7 @@ export default function Saved() {
           </p>
           <Link
             className="button button-primary"
-            href={user ? "/#discover" : "/account"}
+            href={user ? "/explore" : "/account"}
           >
             {user ? "Discover places" : "Sign in to save places"}
           </Link>

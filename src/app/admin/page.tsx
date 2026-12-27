@@ -311,7 +311,7 @@ function AdminWorkspace() {
             {!catalog.length && <p>Your first place will appear here.</p>}
           </section>
           <section className="desk-panel desk-publication"><h2>Publication</h2>
-            <div className="desk-ring" style={{background: `conic-gradient(#397b69 ${catalog.length ? published/catalog.length*100 : 0}%, #f1dcc3 0)`}}>
+            <div className="desk-ring" style={{background: `conic-gradient(#ff5412 ${catalog.length ? published/catalog.length*100 : 0}%, #fff0e5 0)`}}>
               <strong>{catalog.length ? Math.round(published/catalog.length*100) : 0}%</strong></div>
             <p>of places published</p><div className="desk-tally"><span>Published</span><b>{published}</b></div><div className="desk-tally"><span>Drafts</span><b>{catalog.length-published}</b></div>
           </section>

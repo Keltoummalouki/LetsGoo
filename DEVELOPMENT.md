@@ -34,7 +34,13 @@ Database migrations are supplied, not automatically applied. Running the app doe
 
 ## Assets
 
-DM Sans is self-hosted from Google Fonts (SIL Open Font License). Sample photos are served from Unsplash, with source URLs in `src/lib/data.ts` and `src/app/page.tsx`. They are not evidence of venue appearance or location.
+Figtree is self-hosted from Google Fonts (SIL Open Font License, `public/fonts/FIGTREE-OFL.txt`).
+
+- `public/images/hassan-ii-mosque.webp`: Unsplash photo-1538230575309-59dfc388ae36 (Unsplash License).
+- `public/images/bowling-lanes.jpg`: "BowlingAlley.jpg" by Raysonho, Wikimedia Commons (CC0).
+- `public/images/climbing-gym.jpg`: "Gorliz sports center climbing gym.jpg" by Vatealyo, Wikimedia Commons (CC0).
+
+Other sample photos are served from Unsplash, with source URLs in `src/lib/data.ts`. Sample photos are not evidence of venue appearance or location.
 
 ## Dependency audit
 The initial npm audit reports five high-severity entries in the development-only eslint-config-next → fast-glob → micromatch → braces chain (GHSA-vfj7-8cjw-p6xm). npm proposes an incompatible framework lint-config downgrade; it has not been applied. Runtime dependencies should be checked separately with npm audit --omit=dev before deployment.

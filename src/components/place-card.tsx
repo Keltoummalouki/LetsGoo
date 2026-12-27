@@ -1,10 +1,39 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { Heart, MapPin, ArrowUpRight, Star } from "lucide-react";
+import { Heart, MapPin, Star } from "lucide-react";
 import type { Place } from "@/lib/data";
 import { useCatalog } from "./catalog-provider";
-export function PlaceCard({ place }: { place: Place }) {
+
+export function PlaceImage({ src }: { src: string }) {
+  return (
+    <Image
+      unoptimized
+      width={1200}
+      height={800}
+      src={src || "/placeholder.svg"}
+      alt=""
+      loading="lazy"
+      onError={(e) => {
+        e.currentTarget.src = "/placeholder.svg";
+      }}
+    />
+  );
+}
+export function PriceTag({ price }: { price: number }) {
+  return price === 0 ? (
+    <span className="price-tag is-free">Free</span>
+  ) : (
+    <span className="price-tag">From {price} MAD</span>
+  );
+}
+export function PlaceCard({
+  place,
+  heart = "body",
+}: {
+  place: Place;
+  heart?: "body" | "photo";
+}) {
   const {
     saved,
     toggleSave,
@@ -15,74 +44,56 @@ export function PlaceCard({ place }: { place: Place }) {
     savedLoading,
   } = useCatalog();
   const ratings = reviews.filter((r) => r.place_id === place.id);
+  const isSaved = saved.includes(place.id);
+  const pending = pendingSaves.includes(place.id);
+  const average = ratings.length
+    ? (ratings.reduce((sum, r) => sum + r.rating, 0) / ratings.length).toFixed(1)
+    : null;
   return (
-    <article className="place-card">
+    <article className={`place-card heart-${heart}`}>
       <div className="card-photo">
-        <Link href={`/places/${place.slug}`} tabIndex={-1} aria-hidden="true">
-          <Image
-            unoptimized
-            width={1200}
-            height={800}
-            src={place.image || "/placeholder.svg"}
-            alt=""
-            loading="lazy"
-            onError={(e) => {
-              e.currentTarget.src = "/placeholder.svg";
-            }}
-          />
-        </Link>
-        <span className="photo-label">{place.category}</span>
-        <button
-          className={`save-button ${saved.includes(place.id) ? "is-saved" : ""}`}
-          aria-label={`${saved.includes(place.id) ? "Unsave" : "Save"} ${place.name}`}
-          aria-pressed={saved.includes(place.id)}
-          disabled={
-            pendingSaves.includes(place.id) || authLoading || savedLoading
-          }
-          aria-busy={pendingSaves.includes(place.id)}
-          onClick={() => void toggleSave(place.id)}
-        >
-          <Heart
-            size={18}
-            fill={saved.includes(place.id) ? "currentColor" : "none"}
-          />
-        </button>
-        {demo && <span className="sample-photo">Illustrative photo</span>}
-      </div>
-      <div className="place-meta">
-        <span>
-          <MapPin size={13} />
-          {place.neighborhood}
-        </span>
-        {ratings.length > 0 && (
-          <span>
-            <Star size={13} />
-            {(
-              ratings.reduce((a, r) => a + r.rating, 0) / ratings.length
-            ).toFixed(1)}{" "}
-            ({ratings.length})
+        <PlaceImage src={place.image} />
+        {average && (
+          <span
+            className="rating-badge"
+            aria-label={`Rated ${average} out of 5 from ${ratings.length} ${ratings.length === 1 ? "review" : "reviews"}`}
+            role="img"
+          >
+            <Star size={14} fill="currentColor" /> {average}
           </span>
         )}
+        {demo && <span className="sample-tag">Sample</span>}
       </div>
-      <h3>
-        <Link href={`/places/${place.slug}`}>
-          {place.name}
-          <ArrowUpRight size={19} />
-        </Link>
-      </h3>
-      <p className="card-activities">{place.activities}</p>
-      <div className="card-bottom">
-        <span>
-          {place.price === 0 ? (
-            <strong>Free entry</strong>
-          ) : (
-            <>
-              <strong>{place.price} MAD</strong> / person
-            </>
-          )}
-        </span>
-        <span>{place.outdoor ? "Outdoor" : "Indoor"}</span>
+      <div className="card-body">
+        <h3>
+          <Link href={`/places/${place.slug}`}>{place.name}</Link>
+        </h3>
+        <p className="card-area">
+          <MapPin size={15} aria-hidden="true" /> {place.neighborhood}
+        </p>
+        <PriceTag price={place.price} />
       </div>
+      <button
+        className={`save-button ${isSaved ? "is-saved" : ""}`}
+        aria-label={`${isSaved ? "Unsave" : "Save"} ${place.name}`}
+        aria-pressed={isSaved}
+        disabled={pending || authLoading || savedLoading}
+        aria-busy={pending}
+        onClick={() => void toggleSave(place.id)}
+      >
+        <Heart size={21} fill={isSaved ? "currentColor" : "none"} />
+      </button>
     </article>
   );
+}
+export function CardSkeletons({ count }: { count: number }) {
+  return Array.from({ length: count }, (_, i) => (
+    <div className="place-card card-skeleton" key={i} aria-hidden="true">
+      <div className="card-photo" />
+      <div className="card-body">
+        <i />
+        <i />
+      </div>
+    </div>
+  ));
 }

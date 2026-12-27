@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { CatalogProvider } from "@/components/catalog-provider";
-import { Header, Footer } from "@/components/shell";
+import { Header, Footer, TabBar } from "@/components/shell";
 import { MotionProvider } from "@/components/motion-provider";
 import "./globals.css";
-import "./discovery.css";
+import "./home.css";
 export const metadata: Metadata = {
   title: "LetsGoo — Your next Casablanca outing",
   description:
@@ -25,6 +25,7 @@ export default function RootLayout({
             <Header />
             {children}
             <Footer />
+            <TabBar />
           </CatalogProvider>
         </MotionProvider>
       </body>
