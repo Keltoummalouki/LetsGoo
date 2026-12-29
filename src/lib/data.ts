@@ -5,8 +5,12 @@ export type Place = {
   name: string;
   category: string;
   neighborhood: string;
+  // Absent until the admin dashboard migration has been run.
+  city?: string;
+  owner_id?: string | null;
   description: string;
-  price: number;
+  // null means nobody has confirmed the price; 0 means free.
+  price: number | null;
   image: string;
   address: string;
   hours: string;

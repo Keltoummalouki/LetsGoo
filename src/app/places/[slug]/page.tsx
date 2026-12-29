@@ -47,7 +47,6 @@ const audienceLabels: Record<string, { label: string; Icon: typeof Users; tone: 
 };
 const audienceText = (audience: string[]) =>
   audience.map((a) => audienceLabels[a]?.label ?? a).join(", ");
-const priceText = (price: number) => (price === 0 ? "Free" : `${price} MAD`);
 function shiftText(place: Place, day: (typeof days)[number]) {
   const shift = place.visit?.schedule?.[day];
   if (!shift) return "Closed";
@@ -194,10 +193,13 @@ export default function PlacePage({
     .split(",")
     .map((a) => a.trim())
     .filter(Boolean);
+  const city = place.city ?? "Casablanca";
   const address =
     place.address.trim() || [place.name, place.neighborhood].join(", ");
   const destination = encodeURIComponent(
-    /casablanca/i.test(address) ? address : address + ", Casablanca, Morocco",
+    address.toLowerCase().includes(city.toLowerCase())
+      ? address
+      : `${address}, ${city}, Morocco`,
   );
   const directions = visit.googleMapsUrl?.startsWith("https://")
     ? visit.googleMapsUrl
@@ -317,8 +319,7 @@ export default function PlacePage({
               </p>
               <p className="place-facts">
                 <Link href={exploreHref({ area: place.neighborhood })}>
-                  <MapPin size={18} aria-hidden="true" /> {place.neighborhood},
-                  Casablanca
+                  <MapPin size={18} aria-hidden="true" /> {place.neighborhood}, {city}
                 </Link>
                 {status && (
                   <span className={status.open ? "open-now" : "closed-now"}>
@@ -449,13 +450,13 @@ export default function PlacePage({
               <p>Activities have not been added yet.</p>
             )}
             <p className="entry-price">
-              {place.price === 0 ? (
-                <>
-                  <strong>Free entry</strong>
-                </>
+              {place.price === null ? (
+                "Entry price not confirmed. Check with the venue before you go."
+              ) : place.price === 0 ? (
+                <strong>Free entry</strong>
               ) : (
                 <>
-                  Prices start from <strong>{priceText(place.price)}</strong> per
+                  Prices start from <strong>{place.price} MAD</strong> per
                   person
                 </>
               )}
@@ -490,11 +491,13 @@ export default function PlacePage({
                   <Coins size={20} aria-hidden="true" /> Price
                 </dt>
                 <dd>
-                  {place.price === 0 ? (
+                  {place.price === null ? (
+                    "Not confirmed"
+                  ) : place.price === 0 ? (
                     <strong>Free entry</strong>
                   ) : (
                     <>
-                      From <strong>{priceText(place.price)}</strong>
+                      From <strong>{place.price} MAD</strong>
                     </>
                   )}
                 </dd>

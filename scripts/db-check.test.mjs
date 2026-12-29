@@ -148,7 +148,7 @@ test("a column from an unapplied migration fails the check", async () => {
       url.searchParams.get("select").includes("visit")
         ? Response.json({ code: "42703" }, { status: 400 })
         : Response.json(
-            url.searchParams.get("select") === "name"
+            url.searchParams.get("select").startsWith("name")
               ? [{ name: "Starter" }]
               : [],
           ),

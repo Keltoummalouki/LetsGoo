@@ -20,7 +20,9 @@ export function PlaceImage({ src }: { src: string }) {
     />
   );
 }
-export function PriceTag({ price }: { price: number }) {
+export function PriceTag({ price }: { price: number | null }) {
+  if (price === null)
+    return <span className="price-tag is-unknown">Price not confirmed</span>;
   return price === 0 ? (
     <span className="price-tag is-free">Free</span>
   ) : (

@@ -122,7 +122,7 @@ export async function checkDatabase(
     {
       table: "neighborhoods",
       label: "Neighborhoods",
-      query: { select: "name" },
+      query: { select: "name,city" },
       requireRows: true,
     },
     // Include columns added by later migrations so a missing one is reported.

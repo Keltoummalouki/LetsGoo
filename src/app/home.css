@@ -314,6 +314,11 @@
   font-weight: 700;
   line-height: 1.35;
 }
+.price-tag.is-unknown {
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
 .price-tag.is-free {
   background: var(--free-tint);
 }

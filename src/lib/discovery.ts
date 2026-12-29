@@ -84,14 +84,20 @@ export function filterPlaces(
           .includes(query)) &&
       (!f.area || p.neighborhood === f.area) &&
       (!f.group || p.audience.includes(f.group)) &&
-      (!f.budget || p.price <= Number(f.budget)) &&
-      (!f.entry || (f.entry === "free" ? p.price === 0 : p.price > 0)) &&
+      (!f.budget || (p.price !== null && p.price <= Number(f.budget))) &&
+      (!f.entry || (f.entry === "free" ? p.price === 0 : (p.price ?? 0) > 0)) &&
       (!f.setting || (f.setting === "outdoor") === p.outdoor) &&
       (!f.kids || p.kid_friendly) &&
       (!f.rating || (ratings.get(p.id)?.average ?? 0) >= Number(f.rating)),
   );
   if (f.sort === "popular") return byPopularity(result, ratings);
-  if (f.sort === "price") return result.sort((a, b) => a.price - b.price);
+  // Places without a confirmed price go last.
+  if (f.sort === "price")
+    return result.sort(
+      (a, b) =>
+        Number(a.price === null) - Number(b.price === null) ||
+        (a.price ?? 0) - (b.price ?? 0),
+    );
   if (f.sort === "name")
     return result.sort((a, b) => a.name.localeCompare(b.name));
   return result;

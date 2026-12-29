@@ -167,11 +167,6 @@ export function Footer() {
       <div className="footer-inner">
         <Brand />
         <p>Less searching. More exploring.</p>
-        <nav aria-label="Footer">
-          <Link href="/explore">Explore</Link>
-          <Link href="/deals">Deals</Link>
-          <Link href="/about">About</Link>
-        </nav>
       </div>
     </footer>
   );

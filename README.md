@@ -142,7 +142,9 @@ Users can create an account and save places they want to visit later.
 
 The admin area supports managing and maintaining platform content:
 
-- Places, categories, and locations
+- Places, categories, and locations (cities and their neighborhoods)
+- Place owners, with the option to suspend them and hide their places
+- User accounts, with the option to suspend or delete them
 - Prices and opening hours
 - Transportation and parking details
 - Visitor tips and practical information
@@ -288,7 +290,8 @@ In the **Supabase SQL Editor**, run these files in order:
 2. `supabase/migrations/20261102000000_account_moderation.sql`
 3. `supabase/migrations/20261102010000_place_visit.sql`
 4. `supabase/migrations/20261102020000_reviews_deals.sql`
-5. `supabase/seed.sql`
+5. `supabase/migrations/20261229000000_admin_dashboard.sql`
+6. `supabase/seed.sql`
 
 Each migration is meant to run once. On an existing project, run only the ones it does not have yet.
 
