@@ -15,7 +15,7 @@
   height: 60px;
   margin: 0 calc(-1 * var(--gutter));
   padding: 0 8px;
-  background: #fff;
+  background: var(--background);
 }
 .place-bar .brand {
   margin-right: auto;
@@ -170,7 +170,7 @@
   background: #9a9eab;
 }
 .open-now strong {
-  color: #14822b;
+  color: var(--green-ink);
 }
 .quick-actions {
   display: grid;
@@ -192,7 +192,7 @@
 }
 .quick-actions > *,
 .audience li {
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
   box-shadow: var(--shadow);
@@ -211,7 +211,7 @@
   justify-content: space-between;
   margin: 0 calc(-1 * var(--gutter)) 22px;
   padding: 0 var(--gutter);
-  background: #fff;
+  background: var(--background);
   border-bottom: 1px solid var(--border);
 }
 .place-tabs a {
@@ -328,7 +328,7 @@
   flex-shrink: 0;
   padding: 5px 13px;
   border-radius: 999px;
-  background: #ffe9d2;
+  background: var(--price-tint);
   font-size: 14px;
   font-weight: 600;
 }
@@ -342,14 +342,14 @@
   margin-top: 14px;
   padding: 18px;
   border-radius: 16px;
-  background: #fff7dc;
+  background: var(--amber-tint);
 }
 .place-offer {
-  background: #fff0e5;
+  background: var(--orange-tint);
 }
 .place-offer svg,
 .tip svg {
-  color: #b34700;
+  color: var(--orange-ink);
 }
 .place-offer p {
   margin-top: 4px;
@@ -376,6 +376,7 @@
 }
 .side-card {
   min-width: 0;
+  background: var(--surface);
   padding: 18px;
   border: 1px solid var(--border);
   border-radius: 20px;
@@ -462,8 +463,8 @@
 }
 .button-tint {
   width: 100%;
-  border-color: #ffc4a3;
-  background: #fffaf6;
+  border-color: var(--orange-border);
+  background: var(--orange-wash);
   color: var(--orange-ink);
 }
 .place-map {
@@ -474,6 +475,9 @@
   border: 0;
   border-radius: 14px;
   background: var(--muted);
+}
+[data-theme="dark"] .place-map {
+  filter: brightness(0.8);
 }
 .place-address {
   display: flex;
@@ -509,7 +513,7 @@
   box-sizing: content-box;
   padding: 9px;
   border-radius: 10px;
-  background: #fff0e5;
+  background: var(--orange-tint);
   color: var(--orange);
 }
 .transport span {
@@ -528,7 +532,7 @@
   z-index: 30;
   inset: auto 0 0;
   padding: 13px 16px calc(13px + env(safe-area-inset-bottom));
-  background: #fff;
+  background: var(--background);
   border-top: 1px solid var(--border);
 }
 .place-cta .button {
@@ -541,7 +545,7 @@
     background: #e84300;
   }
   .button-tint:hover {
-    background: #fff0e5;
+    background: var(--orange-tint);
   }
   .breadcrumbs a:hover,
   .place-tabs a:hover,
@@ -712,6 +716,7 @@
   }
   .activity-list {
     margin-top: 14px;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 18px;
     box-shadow: var(--shadow);

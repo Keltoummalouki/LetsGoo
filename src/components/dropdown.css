@@ -39,7 +39,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     color: var(--foreground);
-    background: #fff;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 10px;
     box-shadow: 0 8px 24px #0e10161f;
@@ -54,12 +54,12 @@
   }
 
   .dropdown option:checked {
-    background: #f1f1f5;
+    background: var(--hover);
     color: var(--primary);
   }
 
   .dropdown option:is(:hover, :focus-visible) {
     background: var(--primary);
-    color: white;
+    color: var(--primary-foreground);
   }
 }

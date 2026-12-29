@@ -6,6 +6,31 @@
   --primary: #0e1016;
   --primary-hover: #2b2f3a;
   --primary-foreground: #fff;
+  /* Cards, inputs and menus that sit on the page. */
+  --surface: #fff;
+  --surface-clear: #ffffffe6;
+  --hover: #f0f0f4;
+  --skeleton: #ececf1;
+  /* Text on lime, which stays bright in both themes. */
+  --ink: #0e1016;
+  --soft-foreground: #2c303a;
+  --placeholder: #646976;
+  --border-strong: #cfd1da;
+  --field-border: #b9bcc8;
+  --orange-tint: #fff0e5;
+  --orange-border: #ffc4a3;
+  --orange-wash: #fffaf6;
+  --price-tint: #ffdcc0;
+  --free-tint: #d5f5cf;
+  --amber-tint: #fff7dc;
+  --rose-tint: #fff0f2;
+  --blue-tint: #e7f3ff;
+  --violet-tint: #f0ecfd;
+  --green-tint: #ebf8ed;
+  --green-ink: #14822b;
+  --stars: #e08a00;
+  --hero-sky: #dbe9fb;
+  --hero-haze: #eef4fd;
   --muted: #f5f5f8;
   --muted-foreground: #565b68;
   --border: #e6e7ed;
@@ -17,7 +42,44 @@
   --shadow: 0 1px 2px #0e10160a, 0 6px 20px #0e10160d;
   --gutter: 18px;
   --tab-bar: 68px;
+  color-scheme: light;
   --font-sans: "Figtree", sans-serif;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0f1117;
+  --foreground: #f1f2f6;
+  --primary: #f1f2f6;
+  --primary-hover: #d3d6df;
+  --primary-foreground: #0e1016;
+  --surface: #191c25;
+  --surface-clear: #191c25e6;
+  --hover: #2a2e3a;
+  --skeleton: #262a35;
+  --soft-foreground: #d3d6df;
+  --placeholder: #a4aab8;
+  --muted: #1d212b;
+  --muted-foreground: #aab0be;
+  --border: #2c303c;
+  --border-strong: #454b5b;
+  --field-border: #656c7e;
+  --ring: #7db0ff;
+  --orange-ink: #ff8f61;
+  --orange-tint: #38221a;
+  --orange-border: #7a412a;
+  --orange-wash: #241c1c;
+  --price-tint: #54321d;
+  --free-tint: #1e4527;
+  --amber-tint: #322a16;
+  --rose-tint: #2e1b22;
+  --blue-tint: #182942;
+  --violet-tint: #261f41;
+  --green-tint: #17301d;
+  --green-ink: #63d481;
+  --stars: #ffb531;
+  --hero-sky: #1a2740;
+  --hero-haze: #141b2a;
+  --shadow: 0 1px 2px #0006, 0 6px 20px #0005;
 }
 @font-face {
   font-family: "Figtree";
@@ -41,6 +103,14 @@
 .tone-yellow { --tint: #fff7dc; --tone: #f0a000; }
 .tone-rose { --tint: #ffecef; --tone: #dc1f4e; }
 .tone-ink { --tint: #f1f1f5; --tone: #0e1016; }
+[data-theme="dark"] .tone-pink { --tint: #351b28; --tone: #ff7ab5; }
+[data-theme="dark"] .tone-green { --tint: #182e1d; --tone: #63d481; }
+[data-theme="dark"] .tone-blue { --tint: #182942; --tone: #7db0ff; }
+[data-theme="dark"] .tone-violet { --tint: #261f41; --tone: #b295ff; }
+[data-theme="dark"] .tone-orange { --tint: #38221a; --tone: #ff8f61; }
+[data-theme="dark"] .tone-yellow { --tint: #322a16; --tone: #ffc04a; }
+[data-theme="dark"] .tone-rose { --tint: #371c23; --tone: #ff7d95; }
+[data-theme="dark"] .tone-ink { --tint: #232733; --tone: #f1f2f6; }
 * {
   box-sizing: border-box;
 }
@@ -101,7 +171,7 @@ a {
 }
 ::selection {
   background: var(--lime);
-  color: var(--foreground);
+  color: var(--ink);
 }
 input,
 textarea {
@@ -109,7 +179,7 @@ textarea {
 }
 input::placeholder,
 textarea::placeholder {
-  color: #646976;
+  color: var(--placeholder);
   opacity: 1;
 }
 input[type="search"]::-webkit-search-cancel-button {
@@ -168,7 +238,7 @@ main {
   top: -80px;
   left: 10px;
   z-index: 100;
-  background: white;
+  background: var(--surface);
   padding: 10px 16px;
   border-radius: 10px;
 }
@@ -240,7 +310,7 @@ main {
   text-overflow: ellipsis;
 }
 .header-area {
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 999px;
   max-width: 172px;
@@ -255,12 +325,29 @@ main {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--border);
   flex-shrink: 0;
 }
 .header-account span {
   display: none;
+}
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  flex-shrink: 0;
+}
+.theme-toggle .lucide-sun,
+[data-theme="dark"] .theme-toggle .lucide-moon {
+  display: none;
+}
+[data-theme="dark"] .theme-toggle .lucide-sun {
+  display: block;
 }
 
 /* Phone navigation */
@@ -272,7 +359,7 @@ main {
   grid-template-columns: repeat(4, 1fr);
   height: calc(var(--tab-bar) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
-  background: #fff;
+  background: var(--background);
   border-top: 1px solid var(--border);
 }
 .tab-bar a {
@@ -340,11 +427,11 @@ main {
 }
 .button-primary {
   background: var(--primary);
-  color: #fff;
+  color: var(--primary-foreground);
 }
 .button-outline {
-  border-color: #cfd1da;
-  background: #fff;
+  border-color: var(--border-strong);
+  background: var(--surface);
 }
 .button-ghost {
   background: transparent;
@@ -368,7 +455,7 @@ main {
   justify-content: space-between;
   gap: 12px;
   background: var(--foreground);
-  color: #fff;
+  color: var(--background);
   font-size: 15px;
   padding: 8px 8px 8px 20px;
   border-radius: 16px;
@@ -386,7 +473,7 @@ main {
   margin: 12px auto;
   padding: 12px 16px;
   border-radius: 14px;
-  background: #fff7dc;
+  background: var(--amber-tint);
   font-size: 14px;
 }
 .demo-banner {
@@ -420,7 +507,7 @@ main {
 .loading-skeleton i {
   height: 18px;
   border-radius: 6px;
-  background: #ececf1;
+  background: var(--skeleton);
 }
 .loading-skeleton i:last-child {
   width: 60%;
@@ -462,7 +549,7 @@ main {
   margin: 16px 0 8px;
 }
 .about-points p {
-  color: #3f434e;
+  color: var(--soft-foreground);
 }
 
 /* Tags and reviews */
@@ -504,7 +591,7 @@ main {
   display: inline-flex;
   gap: 3px;
   align-items: center;
-  color: #e08a00;
+  color: var(--stars);
 }
 .star-choice {
   display: inline-flex;
@@ -549,9 +636,9 @@ main {
 .admin-form select,
 .admin-form textarea {
   padding: 12px 14px;
-  border: 1px solid #b9bcc8;
+  border: 1px solid var(--field-border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface);
   color: var(--foreground);
   width: 100%;
   min-width: 0;
@@ -568,7 +655,7 @@ main {
   gap: 8px;
 }
 .account-panel {
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--shadow);
   border-radius: 24px;
@@ -580,8 +667,8 @@ main {
 }
 .form-message {
   padding: 12px 16px;
-  background: #ebf8ed;
-  color: #0d5a1d;
+  background: var(--green-tint);
+  color: var(--green-ink);
   border-radius: 12px;
   font-size: 14px;
 }
@@ -673,15 +760,37 @@ legend {
   .button-primary:hover,
   .header-account:hover {
     background: var(--primary-hover);
-    color: #fff;
+    color: var(--primary-foreground);
   }
   .button-outline:hover,
-  .button-ghost:hover {
-    background: var(--muted);
+  .button-ghost:hover,
+  .theme-toggle:hover {
+    background: var(--hover);
   }
   .nav a:hover,
   .footer a:not(.brand):hover {
     color: var(--orange-ink);
+  }
+}
+/* The tab bar's Profile link covers the account here. */
+@media (max-width: 389px) {
+  .header-account {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .header-inner {
+    gap: 10px;
+  }
+  .header-actions {
+    gap: 6px;
+  }
+  .header-area > svg {
+    left: 11px;
+  }
+  .header-area select {
+    padding: 0 10px 0 32px;
+    gap: 4px;
   }
 }
 @media (max-width: 359px) {
@@ -733,7 +842,7 @@ legend {
   .header:not(.header-home) {
     position: sticky;
     top: 0;
-    background: #fff;
+    background: var(--background);
     border-bottom: 1px solid var(--border);
   }
   .header-inner {
@@ -780,7 +889,7 @@ legend {
     min-width: 21px;
     padding: 0 5px;
     border-radius: 999px;
-    background: var(--orange-ink);
+    background: #cc3d00;
     color: #fff;
     font-size: 12px;
     font-weight: 700;
@@ -799,7 +908,7 @@ legend {
     border-radius: 999px;
     border: 0;
     background: var(--primary);
-    color: #fff;
+    color: var(--primary-foreground);
     font-size: 15px;
     font-weight: 700;
   }
@@ -840,6 +949,23 @@ legend {
   }
   .account-panel {
     padding: 34px;
+  }
+}
+/* Upright tablets: make room for every header control. */
+@media (min-width: 768px) and (max-width: 919px) {
+  .header-inner {
+    gap: 24px;
+  }
+  .nav {
+    gap: 18px;
+  }
+  .header-account {
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+  }
+  .header-account span {
+    display: none;
   }
 }
 @media (min-width: 1024px) {

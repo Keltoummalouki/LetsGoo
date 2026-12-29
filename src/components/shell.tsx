@@ -5,6 +5,7 @@ import { Heart, House, Tag, User, X } from "lucide-react";
 import { Suspense } from "react";
 import { useCatalog } from "./catalog-provider";
 import { AreaSelect } from "./area-select";
+import { ThemeToggle } from "./theme-toggle";
 import { exploreHref, readFilters } from "@/lib/discovery";
 
 export function Brand() {
@@ -82,6 +83,7 @@ export function Header() {
             >
               <HeaderArea />
             </Suspense>
+            <ThemeToggle />
             <Link
               className="header-saved"
               href="/saved"

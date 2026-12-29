@@ -30,7 +30,7 @@ function EightBall({ size }: { size: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24">
       <circle cx="12" cy="12" r="11" fill="currentColor" />
-      <circle cx="12" cy="10.5" r="5.5" fill="#fff" />
+      <circle cx="12" cy="10.5" r="5.5" fill="var(--surface)" />
       <g fill="none" stroke="currentColor" strokeWidth={1.3}>
         <circle cx="12" cy="8.9" r="1.45" />
         <circle cx="12" cy="12" r="1.75" />

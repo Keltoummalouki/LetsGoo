@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { CatalogProvider } from "@/components/catalog-provider";
 import { Header, Footer, TabBar } from "@/components/shell";
 import { MotionProvider } from "@/components/motion-provider";
+import { themeScript } from "@/lib/theme";
 import "./globals.css";
 import "./home.css";
 import "./place.css";
@@ -16,7 +17,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    // The script sets data-theme before React loads, hence the suppression.
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body>
         <MotionProvider>
           <CatalogProvider>
