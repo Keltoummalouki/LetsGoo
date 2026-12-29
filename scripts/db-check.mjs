@@ -17,7 +17,7 @@ export function validateConfig(env) {
   if (!rawUrl || !key) {
     return {
       error:
-        "Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (or NEXT_PUBLIC_SUPABASE_ANON_KEY) in .env.local or the environment.",
+        "Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (or NEXT_PUBLIC_SUPABASE_ANON_KEY) in .env.local, .env, or the environment.",
     };
   }
 
@@ -91,14 +91,20 @@ export function classifyFailure(status, code) {
 }
 
 export async function loadEnvironment(env = process.env, root = projectRoot) {
-  try {
-    const local = parseEnv(await readFile(resolve(root, ".env.local"), "utf8"));
-    // Explicit CI / shell variables take precedence over local values.
-    return { ...local, ...env };
-  } catch (error) {
-    if (error.code === "ENOENT") return { ...env };
-    throw new Error("Unable to read .env.local; check file access and format.");
+  const local = {};
+  // Same precedence as Next.js: shell variables, then .env.local, then .env.
+  for (const name of [".env", ".env.local"]) {
+    try {
+      Object.assign(
+        local,
+        parseEnv(await readFile(resolve(root, name), "utf8")),
+      );
+    } catch (error) {
+      if (error.code !== "ENOENT")
+        throw new Error(`Unable to read ${name}; check file access and format.`);
+    }
   }
+  return { ...local, ...env };
 }
 
 export async function checkDatabase(
@@ -119,9 +125,22 @@ export async function checkDatabase(
       query: { select: "name" },
       requireRows: true,
     },
-    { table: "places", label: "Places", query: { select: "id,published" } },
-    { table: "reviews", label: "Reviews", query: { select: "id,place_id" } },
-    { table: "deals", label: "Deals", query: { select: "id,expires_at" } },
+    // Include columns added by later migrations so a missing one is reported.
+    {
+      table: "places",
+      label: "Places",
+      query: { select: "id,published,visit" },
+    },
+    {
+      table: "reviews",
+      label: "Reviews",
+      query: { select: "id,place_id,display_name" },
+    },
+    {
+      table: "deals",
+      label: "Deals",
+      query: { select: "id,expires_at,starts_on,min_members,weekdays" },
+    },
     {
       table: "places",
       label: "Draft place visibility",

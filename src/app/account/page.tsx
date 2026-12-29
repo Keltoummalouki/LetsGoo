@@ -4,38 +4,83 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useCatalog } from "@/components/catalog-provider";
 import { Button } from "@/components/ui/button";
+const copy = {
+  signin: {
+    title: "Welcome back.",
+    intro: "Sign in to start your next plan.",
+    action: "Sign in",
+  },
+  signup: {
+    title: "Make yourself at home.",
+    intro: "Create your LetsGoo account.",
+    action: "Create account",
+  },
+  forgot: {
+    title: "Forgot your password?",
+    intro: "Enter your email and we’ll send you a link to choose a new one.",
+    action: "Send reset link",
+  },
+};
 export default function Account() {
-  const { user, admin, setNotice, authLoading, accountError, retryAccount } =
-    useCatalog();
-  const [mode, setMode] = useState<"signin" | "signup">("signin"),
+  const {
+    user,
+    authLink,
+    admin,
+    setNotice,
+    authLoading,
+    accountError,
+    retryAccount,
+  } = useCatalog();
+  const [mode, setMode] = useState<keyof typeof copy>("signin"),
     [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
+  const choosingPassword = !!user && authLink === "recovery";
+  function switchMode(next: keyof typeof copy) {
+    setMode(next);
+    setMessage("");
+  }
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!supabase) return;
     setBusy(true);
     setMessage("");
     try {
-      const { error } =
-        mode === "signin"
+      const returnTo = window.location.origin + "/account";
+      const { error } = choosingPassword
+        ? await supabase.auth.updateUser({ password })
+        : mode === "signin"
           ? await supabase.auth.signInWithPassword({ email, password })
-          : await supabase.auth.signUp({
-              email,
-              password,
-              options: { emailRedirectTo: window.location.origin + "/account" },
-            });
+          : mode === "signup"
+            ? await supabase.auth.signUp({
+                email,
+                password,
+                options: { emailRedirectTo: returnTo },
+              })
+            : await supabase.auth.resetPasswordForEmail(email, {
+                redirectTo: returnTo,
+              });
       if (error) throw error;
+      // The reset reply never reveals whether an account exists.
       setMessage(
-        mode === "signup"
-          ? "Account created. Check your email if confirmation is required."
-          : "You’re signed in. Your next outing is waiting.",
+        choosingPassword
+          ? "Your new password is saved. You’re signed in."
+          : {
+              signin: "You’re signed in. Your next outing is waiting.",
+              signup:
+                "Account created. Check your email if confirmation is required.",
+              forgot:
+                "If that email has an account, a reset link is on its way. Check your spam folder too.",
+            }[mode],
       );
+      if (choosingPassword) setMode("signin");
       setPassword("");
     } catch (e) {
       setMessage(
-        e instanceof Error ? e.message : "Could not sign in. Please try again.",
+        e instanceof Error
+          ? e.message
+          : "Something went wrong. Please try again.",
       );
     } finally {
       setBusy(false);
@@ -58,6 +103,28 @@ export default function Account() {
       <section className="account-panel">
         {authLoading ? (
           <p role="status">Loading your account…</p>
+        ) : choosingPassword ? (
+          <>
+            <h2>Choose a new password.</h2>
+            <p className="wrap-text">For {user.email}</p>
+            <form className="stack-form" onSubmit={submit}>
+              <label>
+                New password
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </label>
+              <small>Use at least 8 characters.</small>
+              <Button disabled={busy}>
+                {busy ? "One moment…" : "Save new password"}
+              </Button>
+            </form>
+          </>
         ) : user ? (
           <>
             <h2>You’re in.</h2>
@@ -90,14 +157,14 @@ export default function Account() {
           </>
         ) : (
           <>
-            <h2>
-              {mode === "signin" ? "Welcome back." : "Make yourself at home."}
-            </h2>
-            <p>
-              {mode === "signin"
-                ? "Sign in to start your next plan."
-                : "Create your LetsGoo account."}
-            </p>
+            <h2>{copy[mode].title}</h2>
+            <p>{copy[mode].intro}</p>
+            {authLink && !message && (
+              <p role="status" className="demo-banner">
+                That email link is invalid or has expired. Sign in, or request a
+                new password link.
+              </p>
+            )}
             {!supabase && (
               <p className="demo-banner">
                 Connect Supabase in .env.local to enable accounts.
@@ -114,38 +181,40 @@ export default function Account() {
                   onChange={(e) => setEmail(e.target.value)}
                 />
               </label>
-              <label>
-                Password
-                <input
-                  type="password"
-                  autoComplete={
-                    mode === "signin" ? "current-password" : "new-password"
-                  }
-                  minLength={mode === "signup" ? 8 : undefined}
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </label>
+              {mode !== "forgot" && (
+                <label>
+                  Password
+                  <input
+                    type="password"
+                    autoComplete={
+                      mode === "signin" ? "current-password" : "new-password"
+                    }
+                    minLength={mode === "signup" ? 8 : undefined}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                </label>
+              )}
               {mode === "signup" && <small>Use at least 8 characters.</small>}
               <Button disabled={busy || !supabase}>
-                {busy
-                  ? "One moment…"
-                  : mode === "signin"
-                    ? "Sign in"
-                    : "Create account"}
+                {busy ? "One moment…" : copy[mode].action}
               </Button>
             </form>
+            {mode === "signin" && (
+              <Button variant="ghost" onClick={() => switchMode("forgot")}>
+                Forgot your password?
+              </Button>
+            )}
             <Button
               variant="ghost"
-              onClick={() => {
-                setMode(mode === "signin" ? "signup" : "signin");
-                setMessage("");
-              }}
+              onClick={() => switchMode(mode === "signin" ? "signup" : "signin")}
             >
               {mode === "signin"
                 ? "New here? Create an account"
-                : "Already have an account? Sign in"}
+                : mode === "signup"
+                  ? "Already have an account? Sign in"
+                  : "Back to sign in"}
             </Button>
           </>
         )}

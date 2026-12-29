@@ -5,10 +5,9 @@ import { Heart, House, Tag, User, X } from "lucide-react";
 import { Suspense } from "react";
 import { useCatalog } from "./catalog-provider";
 import { AreaSelect } from "./area-select";
-import { MotionToggle } from "./motion-provider";
 import { exploreHref, readFilters } from "@/lib/discovery";
 
-function Brand() {
+export function Brand() {
   return (
     <Link className="brand" href="/" aria-label="LetsGoo home">
       Lets<span>Goo</span>
@@ -50,7 +49,15 @@ export function Header() {
     : "Saved places";
   return (
     <>
-      <header className={path === "/" ? "header header-home" : "header"}>
+      <header
+        className={
+          path === "/"
+            ? "header header-home"
+            : path.startsWith("/places/")
+              ? "header header-place"
+              : "header"
+        }
+      >
         <div className="header-inner">
           <Brand />
           <nav className="nav" aria-label="Main navigation">
@@ -85,7 +92,7 @@ export function Header() {
               {saved.length > 0 && <span aria-hidden="true">{saved.length}</span>}
             </Link>
             <Link
-              className="header-account"
+              className={user ? "header-account is-signed-in" : "header-account"}
               href="/account"
               aria-label={user ? "Your account" : "Sign in"}
               aria-current={current("/account")}
@@ -131,11 +138,12 @@ const tabs = [
 ];
 export function TabBar() {
   const path = usePathname();
+  // Place pages show their own action bar in this spot.
+  if (path.startsWith("/places/")) return null;
   return (
     <nav className="tab-bar" aria-label="Mobile navigation">
       {tabs.map(({ href, label, Icon, match }) => {
-        const active =
-          match.includes(path) || (href === "/" && path.startsWith("/places/"));
+        const active = match.includes(path);
         return (
           <Link
             key={href}
@@ -162,7 +170,6 @@ export function Footer() {
           <Link href="/deals">Deals</Link>
           <Link href="/about">About</Link>
         </nav>
-        <MotionToggle />
       </div>
     </footer>
   );

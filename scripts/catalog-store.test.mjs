@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readAuthLink } from "../src/lib/auth-link.ts";
 import { CatalogStore } from "../src/lib/catalog-store.ts";
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
@@ -103,8 +104,8 @@ function fakeSupabase() {
     get unsubscribed() {
       return unsubscribed;
     },
-    emit(user) {
-      authCallback?.(user ? "SIGNED_IN" : "SIGNED_OUT", user ? { user } : null);
+    emit(user, event = user ? "SIGNED_IN" : "SIGNED_OUT") {
+      authCallback?.(event, user ? { user } : null);
     },
   };
 }
@@ -351,4 +352,41 @@ test("cleanup unsubscribes and ignores in-flight catalog and account results", a
   await settle();
   assert.equal(store.getSnapshot(), stopped);
   assert.equal(notifications, 0);
+});
+
+test("reads the outcome of a Supabase email link", () => {
+  assert.equal(readAuthLink("#access_token=t&type=recovery"), "recovery");
+  assert.equal(readAuthLink("#access_token=t&type=signup"), null);
+  assert.equal(
+    readAuthLink("#error=access_denied&error_code=otp_expired"),
+    "invalid",
+  );
+  assert.equal(readAuthLink("#main"), null);
+  assert.equal(readAuthLink(""), null);
+});
+
+test("a recovery link stays open until the password is updated", async (t) => {
+  const fake = fakeSupabase();
+  // The recovery event may fire before the store subscribes.
+  const store = new CatalogStore(fake.client, samples, "recovery");
+  t.after(store.start());
+  fake.emit(accountA, "INITIAL_SESSION");
+  assert.equal(store.getSnapshot().authLink, "recovery");
+  fake.emit(accountA, "TOKEN_REFRESHED");
+  assert.equal(store.getSnapshot().authLink, "recovery");
+  fake.emit(accountA, "USER_UPDATED");
+  assert.equal(store.getSnapshot().authLink, null);
+  fake.emit(accountA, "PASSWORD_RECOVERY");
+  assert.equal(store.getSnapshot().authLink, "recovery");
+});
+
+test("a recovery prompt never carries over to another account", async (t) => {
+  const { fake, store } = setup(t);
+  fake.emit(accountA, "PASSWORD_RECOVERY");
+  assert.equal(store.getSnapshot().authLink, "recovery");
+  fake.emit(null);
+  assert.equal(store.getSnapshot().authLink, null);
+  fake.emit(accountA, "PASSWORD_RECOVERY");
+  fake.emit(accountB);
+  assert.equal(store.getSnapshot().authLink, null);
 });

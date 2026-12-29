@@ -186,26 +186,39 @@ function AdminWorkspace() {
       setBusy(false);
     }
   }
-  async function upload(file: File | undefined) {
-    if (!file || !supabase) return;
+  async function upload(files: File[], extra = false) {
+    if (!files.length || !supabase) return;
     if (
-      !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
-      file.size > 5 * 1024 * 1024
+      files.some(
+        (file) =>
+          !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+          file.size > 5 * 1024 * 1024,
+      )
     ) {
       setNotice("Choose a JPG, PNG, or WebP image smaller than 5 MB.");
       return;
     }
     setBusy(true);
     try {
-      const path = `${crypto.randomUUID()}.${file.type.split("/")[1]}`;
-      const { error } = await supabase.storage
-        .from("place-images")
-        .upload(path, file);
-      if (error) throw error;
-      update(
-        "image",
-        supabase.storage.from("place-images").getPublicUrl(path).data.publicUrl,
-      );
+      for (const file of files) {
+        const bucket = supabase.storage.from("place-images");
+        const path = `${crypto.randomUUID()}.${file.type.split("/")[1]}`;
+        const { error } = await bucket.upload(path, file);
+        if (error) throw error;
+        const url = bucket.getPublicUrl(path).data.publicUrl;
+        // Read the latest form so edits made during the upload are kept.
+        setForm((f) =>
+          extra
+            ? {
+                ...f,
+                visit: {
+                  ...f.visit,
+                  photos: [...(f.visit?.photos ?? []), url],
+                },
+              }
+            : { ...f, image: url },
+        );
+      }
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Upload failed.");
     } finally {
@@ -473,11 +486,11 @@ function AdminWorkspace() {
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
                     disabled={busy}
-                    onChange={(e) => void upload(e.target.files?.[0])}
+                    onChange={(e) => void upload(Array.from(e.target.files ?? []))}
                   />
                 </label>
               </div>
-              <VisitEditor form={form} update={update} brands={Array.from(new Set(catalog.map(p=>p.visit?.franchise?.trim()).filter((brand): brand is string => !!brand)))}/>
+              <VisitEditor form={form} update={update} busy={busy} uploadPhotos={(files) => void upload(files, true)} brands={Array.from(new Set(catalog.map(p=>p.visit?.franchise?.trim()).filter((brand): brand is string => !!brand)))}/>
               {(["description", "tips"] as const).map((k) => (
                 <label key={k}>
                   {k}

@@ -1,4 +1,5 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
+import type { AuthLink } from "./auth-link";
 import type { Deal, Place, Review } from "./data";
 
 export type CatalogState = {
@@ -7,6 +8,7 @@ export type CatalogState = {
   reviews: Review[];
   saved: string[];
   user: User | null;
+  authLink: AuthLink;
   admin: boolean;
   demo: boolean;
   loading: boolean;
@@ -32,7 +34,11 @@ export class CatalogStore {
   private client: SupabaseClient | null;
   private samples: Place[];
 
-  constructor(client: SupabaseClient | null, samples: Place[]) {
+  constructor(
+    client: SupabaseClient | null,
+    samples: Place[],
+    authLink: AuthLink = null,
+  ) {
     this.client = client;
     this.samples = samples;
     this.state = this.initial = {
@@ -41,6 +47,7 @@ export class CatalogStore {
       reviews: [],
       saved: [],
       user: null,
+      authLink,
       admin: false,
       demo: !client,
       loading: !!client,
@@ -76,12 +83,21 @@ export class CatalogStore {
       };
     const {
       data: { subscription },
-    } = this.client.auth.onAuthStateChange((_event, session) => {
+    } = this.client.auth.onAuthStateChange((event, session) => {
       if (!this.active) return;
       const user = session?.user ?? null;
       const identity = user?.id ?? null;
+      // A recovery link stays open until the password changes or the account does.
+      const sameVisit =
+        this.identity === undefined || this.identity === identity;
+      const authLink =
+        event === "PASSWORD_RECOVERY"
+          ? "recovery"
+          : event !== "USER_UPDATED" && sameVisit
+            ? this.state.authLink
+            : null;
       if (this.identity === identity) {
-        this.update({ user });
+        this.update({ user, authLink });
         return;
       }
       this.identity = identity;
@@ -91,6 +107,7 @@ export class CatalogStore {
       this.pending.clear();
       this.update({
         user,
+        authLink,
         admin: false,
         saved: [],
         pendingSaves: [],

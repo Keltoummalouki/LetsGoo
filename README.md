@@ -212,18 +212,18 @@ Language availability may vary by development phase.
 
 ### MVP — Foundation
 
-- [ ] Homepage and place discovery
-- [ ] Categories, search, and filters
-- [ ] Detailed place pages
-- [ ] Pricing, opening hours, and transport information
-- [ ] Visitor tips and things to know before going
-- [ ] Reviews and comments
-- [ ] Good deals
-- [ ] Authentication and favorites
-- [ ] Admin content management
-- [ ] Responsive UI
+- [x] Homepage and place discovery
+- [x] Categories, search, and filters
+- [ ] Detailed place pages (social links still to add)
+- [x] Pricing, opening hours, and transport information
+- [x] Visitor tips and things to know before going
+- [x] Reviews and comments
+- [x] Good deals
+- [x] Authentication, password reset, and favorites
+- [x] Admin content management
+- [x] Responsive UI
 
-> This checklist represents the target scope; update the checkboxes as features are completed.
+> A checked item is built in the code. It does not mean the live catalog is complete; see [DEVELOPMENT.md](DEVELOPMENT.md) for remaining launch work.
 
 ### Future Ideas
 
@@ -276,16 +276,27 @@ cp .env.example .env.local
 
 Open `.env.local` and fill in the Supabase project URL and publishable key using the variable names defined in `.env.example`.
 
-> Never commit `.env.local`, secret keys, or service-role credentials to version control.
+`npm run db:check` and Next.js both read `.env.local` first, then `.env`.
+
+> Never commit `.env.local`, `.env`, secret keys, or service-role credentials to version control.
 
 ### 3. Initialize the database
 
 In the **Supabase SQL Editor**, run these files in order:
 
 1. `supabase/migrations/20260912180000_initial_schema.sql`
-2. `supabase/seed.sql`
+2. `supabase/migrations/20261102000000_account_moderation.sql`
+3. `supabase/migrations/20261102010000_place_visit.sql`
+4. `supabase/migrations/20261102020000_reviews_deals.sql`
+5. `supabase/seed.sql`
 
-The seed script provides the starter categories and Casablanca neighborhoods.
+Each migration is meant to run once. On an existing project, run only the ones it does not have yet.
+
+The seed script provides the starter categories and Casablanca neighborhoods. For a first set of places, you can also run `supabase/casablanca-activities.sql`, which publishes four listings checked on 2 November 2026.
+
+Run `npm run db:check` to confirm the tables and columns are in place.
+
+In **Supabase Dashboard → Authentication → URL Configuration**, set the Site URL to `http://localhost:3000` and add `http://localhost:3000/account` to the redirect URLs. Sign-up confirmation and password reset emails both return there. Do the same with your production address when you deploy.
 
 ### 4. Start the development server
 
@@ -319,7 +330,7 @@ Replace `you@example.com` with the intended administrator's email address. Run t
 | `npm run typecheck` | Check TypeScript types |
 | `npm test` | Run offline account and database-check regressions |
 | `npm run build` | Create a production build |
-| `npm run db:check` | Check live catalog readiness with anonymous read-only requests |
+| `npm run db:check` | Check the live schema and catalog with anonymous read-only requests |
 | `npm run db:types` | Regenerate database types after linking Supabase |
 
 To link the local project to Supabase before regenerating types:

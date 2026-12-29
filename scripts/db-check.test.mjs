@@ -85,10 +85,19 @@ test("environment variables override local configuration and a missing file is a
     );
     assert.equal(loaded.NEXT_PUBLIC_SUPABASE_URL, "https://ci.example");
     assert.equal(loaded.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, "local-value");
+
+    await writeFile(
+      join(root, ".env"),
+      "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=shared-value\nONLY_IN_ENV=yes\n",
+    );
+    const both = await loadEnvironment({}, root);
+    assert.equal(both.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, "local-value");
+    assert.equal(both.ONLY_IN_ENV, "yes");
   } finally {
-    await unlink(join(root, ".env.local")).catch((error) => {
-      if (error.code !== "ENOENT") throw error;
-    });
+    for (const name of [".env.local", ".env"])
+      await unlink(join(root, name)).catch((error) => {
+        if (error.code !== "ENOENT") throw error;
+      });
     await rmdir(root);
   }
 });
@@ -131,6 +140,25 @@ test("only makes bounded anonymous GET requests and detects leaked restricted ro
     results.find((result) => result.label === "Draft place visibility").detail,
     /publicly readable/,
   );
+});
+
+test("a column from an unapplied migration fails the check", async () => {
+  const results = await checkDatabase(validateConfig(env), {
+    fetchImpl: async (url) =>
+      url.searchParams.get("select").includes("visit")
+        ? Response.json({ code: "42703" }, { status: 400 })
+        : Response.json(
+            url.searchParams.get("select") === "name"
+              ? [{ name: "Starter" }]
+              : [],
+          ),
+  });
+  const failures = results.filter((result) => !result.ok);
+  assert.deepEqual(
+    failures.map((result) => result.label),
+    ["Places"],
+  );
+  assert.match(failures[0].detail, /apply the project migrations/);
 });
 
 test("empty taxonomy and network failures fail safely without revealing raw errors", async () => {

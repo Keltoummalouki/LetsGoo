@@ -1,26 +1,60 @@
 "use client";
-import { availableToday, scheduleText } from "@/lib/deal-schedule";
-import { LoadingSkeleton } from "@/components/loading-skeleton";
-import { Trash2, Check } from "lucide-react";
-import Image from "next/image";
-import { use } from "react";
+import { use, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
-  MapPin,
-  Clock,
-  TrainFront,
-  Car,
-  Info,
-  Heart,
   ArrowLeft,
+  CalendarCheck,
+  Check,
+  ChevronRight,
+  Clock,
+  Coins,
   ExternalLink,
+  Heart,
+  House,
+  Lightbulb,
+  MapPin,
+  Navigation,
+  Phone,
+  Share2,
+  Smile,
   Star,
+  Tag,
+  Trash2,
+  User,
+  Users,
 } from "lucide-react";
-import { useState } from "react";
-import { useCatalog } from "@/components/catalog-provider";
+import { availableToday, scheduleText } from "@/lib/deal-schedule";
+import { exploreHref } from "@/lib/discovery";
+import { days, openStatus, casablancaNow } from "@/lib/visit";
 import { supabase } from "@/lib/supabase";
-import type { Review } from "@/lib/data";
+import type { Place, Review } from "@/lib/data";
+import { useCatalog } from "@/components/catalog-provider";
+import { categoryStyle } from "@/components/category-icon";
+import { ActivityIcon } from "@/components/activity-icon";
+import { LoadingSkeleton } from "@/components/loading-skeleton";
+import { PlaceGallery } from "@/components/place-gallery";
+import { PlaceLocation } from "@/components/place-location";
+import { PlaceTabs } from "@/components/place-tabs";
+import { Brand } from "@/components/shell";
 import { Button } from "@/components/ui/button";
+
+const audienceLabels: Record<string, { label: string; Icon: typeof Users; tone: string }> = {
+  Solo: { label: "Solo", Icon: User, tone: "blue" },
+  Couple: { label: "Couples", Icon: Heart, tone: "rose" },
+  Friends: { label: "Friends", Icon: Users, tone: "ink" },
+  Family: { label: "Families", Icon: Users, tone: "orange" },
+};
+const audienceText = (audience: string[]) =>
+  audience.map((a) => audienceLabels[a]?.label ?? a).join(", ");
+const priceText = (price: number) => (price === 0 ? "Free" : `${price} MAD`);
+function shiftText(place: Place, day: (typeof days)[number]) {
+  const shift = place.visit?.schedule?.[day];
+  if (!shift) return "Closed";
+  return shift.pause
+    ? `${shift.open} – ${shift.pause.start}, ${shift.pause.end} – ${shift.close}`
+    : `${shift.open} – ${shift.close}`;
+}
 function ReviewEditor({
   placeId,
   userId,
@@ -98,6 +132,8 @@ export default function PlacePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = use(params);
+  const router = useRouter();
+  const [allActivities, setAllActivities] = useState(false);
   const {
     places,
     reviews,
@@ -114,127 +150,461 @@ export default function PlacePage({
     setNotice,
   } = useCatalog();
   const place = places.find((p) => p.slug === slug && p.published);
-  if (loading)
+  const goBack = () => {
+    if (window.history.length > 1) router.back();
+    else router.push("/explore");
+  };
+  if (loading || !place)
     return (
       <main id="main" className="page">
-        <LoadingSkeleton label="Loading place"/>
+        <div className="place-bar">
+          <button className="icon-button" aria-label="Back" onClick={goBack}>
+            <ArrowLeft />
+          </button>
+          <Brand />
+        </div>
+        {loading ? (
+          <LoadingSkeleton label="Loading place" />
+        ) : (
+          <div className="empty-state">
+            <h1>Place not found</h1>
+            <p>It may have been moved or unpublished.</p>
+            <Link className="button button-primary" href="/explore">
+              Explore places
+            </Link>
+          </div>
+        )}
       </main>
     );
-  if (!place)
-    return (
-      <main id="main" className="page empty-state">
-        <h1>Place not found</h1>
-        <Link href="/">Back to discovery</Link>
-      </main>
-    );
+
+  const visit = place.visit ?? {};
   const placeReviews = reviews.filter((r) => r.place_id === place.id);
-  const address = place.address.trim() || [place.name, place.neighborhood].join(", ");
-  const destination = encodeURIComponent(/casablanca/i.test(address) ? address : address + ", Casablanca, Morocco");
+  const average = placeReviews.length
+    ? placeReviews.reduce((sum, r) => sum + r.rating, 0) / placeReviews.length
+    : 0;
+  const reviewCount = `${placeReviews.length} ${placeReviews.length === 1 ? "review" : "reviews"}`;
   const existing = placeReviews.find((r) => r.user_id === user?.id);
-  const offers = deals.filter(d => d.place_id === place.id && availableToday(d));
+  const offers = deals.filter(
+    (d) => d.place_id === place.id && availableToday(d),
+  );
+  const photos = [
+    ...new Set([place.image || "/placeholder.svg", ...(visit.photos ?? [])]),
+  ];
+  const activities = place.activities
+    .split(",")
+    .map((a) => a.trim())
+    .filter(Boolean);
+  const address =
+    place.address.trim() || [place.name, place.neighborhood].join(", ");
+  const destination = encodeURIComponent(
+    /casablanca/i.test(address) ? address : address + ", Casablanca, Morocco",
+  );
+  const directions = visit.googleMapsUrl?.startsWith("https://")
+    ? visit.googleMapsUrl
+    : `https://www.google.com/maps/dir/?api=1&destination=${destination}`;
+  const waze = visit.wazeUrl?.startsWith("https://")
+    ? visit.wazeUrl
+    : `https://www.waze.com/ul?q=${destination}&navigate=yes`;
+  const website = /^https?:\/\//.test(place.website) ? place.website : "";
+  const booking = visit.bookingUrl?.startsWith("https://")
+    ? visit.bookingUrl
+    : "";
+  const callToBook =
+    !!place.phone &&
+    !!visit.reservation &&
+    visit.reservation !== "Not needed";
+  const status = openStatus(visit.schedule);
+  const today = casablancaNow().day;
+  const franchise = visit.franchise?.trim();
+  const branches = franchise
+    ? places.filter(
+        (p) =>
+          p.id !== place.id &&
+          p.published &&
+          p.visit?.franchise?.trim().toLowerCase() === franchise.toLowerCase(),
+      )
+    : [];
+  const { Icon: CategoryIcon } = categoryStyle(place.category);
+  const isSaved = saved.includes(place.id);
+  const saveProps = {
+    onClick: () => void toggleSave(place.id),
+    disabled: pendingSaves.includes(place.id) || authLoading || savedLoading,
+    "aria-busy": pendingSaves.includes(place.id),
+    "aria-pressed": isSaved,
+  };
+  const heart = <Heart size={20} fill={isSaved ? "currentColor" : "none"} />;
+
+  async function share() {
+    const url = window.location.origin + window.location.pathname;
+    try {
+      if (navigator.share) await navigator.share({ title: place!.name, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setNotice("Link copied. Send it to whoever’s coming along.");
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      setNotice("Couldn’t share this page. Copy the address from your browser.");
+    }
+  }
   async function removeReview(id: string) {
     if (!supabase) return;
     const { error } = await supabase.from("reviews").delete().eq("id", id);
     if (error) setNotice(error.message);
     else await reload();
   }
+  const mainAction = booking ? (
+    <a className="button button-orange" href={booking} target="_blank" rel="noreferrer">
+      <CalendarCheck size={21} aria-hidden="true" /> Check availability
+    </a>
+  ) : callToBook ? (
+    <a className="button button-orange" href={`tel:${place.phone}`}>
+      <Phone size={20} aria-hidden="true" /> Call to book
+    </a>
+  ) : null;
   return (
-    <main id="main" className="page detail-page">
-      <Link className="back-link" href="/explore">
-        <ArrowLeft size={16} /> All places
-      </Link>
-      <div className="detail-heading">
-        <div>
-          <p className="muted">
-            {place.category} · {place.neighborhood}
-          </p>
-          <h1>{place.name}</h1>
-        </div>
-        <Button
-          variant="outline"
-          onClick={() => void toggleSave(place.id)}
-          disabled={
-            pendingSaves.includes(place.id) || authLoading || savedLoading
-          }
-          aria-busy={pendingSaves.includes(place.id)}
+    <main id="main" className="page place-page">
+      <div className="place-bar">
+        <button className="icon-button" aria-label="Back" onClick={goBack}>
+          <ArrowLeft />
+        </button>
+        <Brand />
+        <button
+          {...saveProps}
+          className={isSaved ? "icon-button is-saved" : "icon-button"}
+          aria-label={isSaved ? "Unsave this place" : "Save this place"}
         >
-          <Heart
-            size={17}
-            fill={saved.includes(place.id) ? "currentColor" : "none"}
-          />
-          {saved.includes(place.id) ? "Saved" : "Save place"}
-        </Button>
+          {heart}
+        </button>
+        <button
+          className="icon-button"
+          aria-label="Share this place"
+          onClick={() => void share()}
+        >
+          <Share2 size={20} />
+        </button>
       </div>
-      {demo && (
-        <p className="demo-banner">
-          Sample listing with illustrative photos and details. Confirm real
-          venue information before planning a visit.
-        </p>
-      )}
-      <Image
-        unoptimized
-        width={1200}
-        height={800}
-        className="detail-photo"
-        src={place.image || "/placeholder.svg"}
-        alt={demo ? "Illustrative scene for this sample outing" : place.name}
-      />
-      <div className="detail-columns">
-        <div>
-          <section>
-            <h2>A little about the experience</h2>
-            <p>{place.description}</p>
-            <div className="tags">
-              {place.audience.map((a) => (
-                <span key={a}>{a}</span>
-              ))}
-              <span>{place.outdoor ? "Outdoor" : "Indoor"}</span>
-              {place.kid_friendly && <span>Kid-friendly</span>}
+      <nav className="breadcrumbs" aria-label="Breadcrumb">
+        <Link href="/" aria-label="Home">
+          <House size={18} />
+        </Link>
+        <ChevronRight size={15} aria-hidden="true" />
+        <Link href="/explore">Explore</Link>
+        <ChevronRight size={15} aria-hidden="true" />
+        <Link href={exploreHref({ category: place.category })}>
+          {place.category}
+        </Link>
+        <ChevronRight size={15} aria-hidden="true" />
+        <span aria-current="page">{place.name}</span>
+      </nav>
+      <div className="place-layout">
+        <div className="place-lead">
+          <PlaceGallery photos={photos} name={place.name} sample={demo} />
+          <div className="place-title">
+            <div>
+              <h1>{place.name}</h1>
+              <p className="place-facts">
+                {placeReviews.length > 0 && (
+                  <a className="place-rating" href="#reviews">
+                    <Star size={19} fill="currentColor" aria-hidden="true" />
+                    <strong>{average.toFixed(1)}</strong>
+                    <span>({reviewCount})</span>
+                  </a>
+                )}
+                <Link href={exploreHref({ category: place.category })}>
+                  <CategoryIcon size={18} aria-hidden="true" /> {place.category}
+                </Link>
+              </p>
+              <p className="place-facts">
+                <Link href={exploreHref({ area: place.neighborhood })}>
+                  <MapPin size={18} aria-hidden="true" /> {place.neighborhood},
+                  Casablanca
+                </Link>
+                {status && (
+                  <span className={status.open ? "open-now" : "closed-now"}>
+                    <i aria-hidden="true" />
+                    <strong>{status.open ? "Open now" : "Closed now"}</strong> ·{" "}
+                    {status.detail}
+                  </span>
+                )}
+              </p>
             </div>
-            <h3>What you can do</h3>
-            {place.activities ? <div className="tags">{place.activities.split(",").map(a=>a.trim()).filter(Boolean).map((a,i)=><span key={i}>{a}</span>)}</div> : <p>Activities have not been added yet.</p>}
-            {place.visit?.franchise?.trim() && <div><h3>{place.visit.franchise} branches</h3>
-              <p>This location: {place.address || place.neighborhood}</p>
-              {places.filter(p=>p.id!==place.id && p.published && p.visit?.franchise?.trim().toLowerCase()===place.visit?.franchise?.trim().toLowerCase()).map(p=><p key={p.id}><Link href={"/places/"+p.slug}>{p.name} · {p.address || p.neighborhood}</Link></p>)}
-            </div>}
+            <div className="place-title-actions">
+              <button {...saveProps} className="button button-outline">
+                {heart} {isSaved ? "Saved" : "Save"}
+              </button>
+              <button
+                className="button button-outline"
+                onClick={() => void share()}
+              >
+                <Share2 size={18} aria-hidden="true" /> Share
+              </button>
+            </div>
+          </div>
+          <div className="quick-actions">
+            <a href={directions} target="_blank" rel="noreferrer">
+              <MapPin size={22} aria-hidden="true" /> Directions
+            </a>
+            {place.phone && (
+              <a href={`tel:${place.phone}`}>
+                <Phone size={21} aria-hidden="true" /> Call
+              </a>
+            )}
+            {website && (
+              <a href={website} target="_blank" rel="noreferrer">
+                <ExternalLink size={21} aria-hidden="true" /> Website
+              </a>
+            )}
+            <button onClick={() => void share()}>
+              <Share2 size={21} aria-hidden="true" /> Share
+            </button>
+          </div>
+          {demo && (
+            <p className="demo-banner">
+              Sample listing with illustrative photos and details. Confirm real
+              venue information before planning a visit.
+            </p>
+          )}
+        </div>
+        <PlaceTabs
+          tabs={[
+            { id: "overview", label: "Overview" },
+            { id: "activities", label: "Activities & prices", short: "Activities" },
+            { id: "info", label: "Info & hours", short: "Info" },
+            { id: "getting-there", label: "How to get there", underInfo: true },
+            { id: "tips", label: "Tips", underInfo: true },
+            {
+              id: "reviews",
+              label: `Reviews (${placeReviews.length})`,
+              short: "Reviews",
+            },
+          ]}
+        />
+        <div className="place-main">
+          <section id="overview">
+            <h2>About</h2>
+            <p>{place.description}</p>
+            <ul className="audience">
+              {place.audience.map((a) => {
+                const { label, Icon, tone } = audienceLabels[a] ?? {
+                  label: a,
+                  Icon: Users,
+                  tone: "ink",
+                };
+                return (
+                  <li key={a} className={`tone-${tone}`}>
+                    <Icon size={20} aria-hidden="true" /> {label}
+                  </li>
+                );
+              })}
+              {place.kid_friendly && (
+                <li className="tone-yellow">
+                  <Smile size={20} aria-hidden="true" /> Kid-friendly
+                </li>
+              )}
+            </ul>
           </section>
-          <section className="practical">
-            <h2>Know before you go</h2>
-            {[
-              [Clock, "Opening hours", place.hours],
-              [TrainFront, "Getting there", place.transport],
-              [Car, "Parking", place.parking],
-              [Info, "A few useful tips", place.tips],
-            ].map(([Icon, title, text]) => {
-              const I = Icon as typeof Clock;
-              return (
-                <div className="practical-row" key={String(title)}>
-                  <I size={21} />
-                  <div>
-                    <h3>{String(title)}</h3>
-                    <p style={{ whiteSpace: "pre-line" }}>{String(text) || "Not yet provided."}</p>
-                  </div>
-                </div>
-              );
-            })}
+          <section id="activities">
+            <div className="section-heading-row">
+              <h2>
+                <span className="tab-short">Activities</span>
+                <span className="tab-full">Activities & prices</span>
+              </h2>
+              {activities.length > 3 && !allActivities && (
+                <button
+                  className="see-all"
+                  onClick={() => setAllActivities(true)}
+                >
+                  See all
+                </button>
+              )}
+            </div>
+            {activities.length > 0 ? (
+              <ul
+                className={
+                  allActivities ? "activity-list" : "activity-list is-short"
+                }
+              >
+                {activities.map((activity) => {
+                  const price = visit.prices?.[activity];
+                  return (
+                    <li key={activity}>
+                      <ActivityIcon activity={activity} category={place.category} />
+                      <span>
+                        <strong>{activity}</strong>
+                        {price?.unit && <small>{price.unit}</small>}
+                      </span>
+                      {price && (
+                        <b>
+                          {Number(price.from) === 0
+                            ? "Free"
+                            : `From ${price.from} MAD`}
+                        </b>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p>Activities have not been added yet.</p>
+            )}
+            <p className="entry-price">
+              {place.price === 0 ? (
+                <>
+                  <strong>Free entry</strong>
+                </>
+              ) : (
+                <>
+                  Prices start from <strong>{priceText(place.price)}</strong> per
+                  person
+                </>
+              )}
+            </p>
           </section>
           {offers.length > 0 && (
             <section>
               <h2>Good deals here</h2>
               {offers.map((d) => (
-                <article key={d.id} className="deal-row">
-                  <h3>{d.title}</h3>
-                  <p>{d.description}</p>
-                  <p>{d.conditions}</p>
-                  <small>{scheduleText(d)}</small>
+                <article key={d.id} className="place-offer">
+                  <Tag size={20} aria-hidden="true" />
+                  <div>
+                    <h3>{d.title}</h3>
+                    {d.description && <p>{d.description}</p>}
+                    {d.conditions && <p>{d.conditions}</p>}
+                    <small>{scheduleText(d)}</small>
+                  </div>
                 </article>
               ))}
             </section>
           )}
-          <section>
+        </div>
+        <aside className="place-side">
+          <section className="side-card" id="info">
             <h2>
-              From the community{" "}
-              <span className="count">{placeReviews.length}</span>
+              <span className="tab-full">Quick info</span>
+              <span className="tab-short">Info & hours</span>
+            </h2>
+            <dl className="quick-info">
+              <div>
+                <dt>
+                  <Coins size={20} aria-hidden="true" /> Price
+                </dt>
+                <dd>
+                  {place.price === 0 ? (
+                    <strong>Free entry</strong>
+                  ) : (
+                    <>
+                      From <strong>{priceText(place.price)}</strong>
+                    </>
+                  )}
+                </dd>
+              </div>
+              <div className={visit.schedule ? undefined : "is-long"}>
+                <dt>
+                  <Clock size={20} aria-hidden="true" /> Opening hours
+                </dt>
+                <dd>
+                  {visit.schedule
+                    ? shiftText(place, today)
+                    : place.hours || "Not yet provided"}
+                </dd>
+              </div>
+              {visit.schedule && (
+                <details className="week-hours">
+                  <summary>See all week</summary>
+                  <ul>
+                    {days.map((day) => (
+                      <li key={day} className={day === today ? "is-today" : undefined}>
+                        <span>{day}</span> {shiftText(place, day)}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+              {visit.reservation && (
+                <div>
+                  <dt>
+                    <CalendarCheck size={20} aria-hidden="true" /> Reservation
+                  </dt>
+                  <dd>{visit.reservation}</dd>
+                </div>
+              )}
+              {place.audience.length > 0 && (
+                <div>
+                  <dt>
+                    <Users size={20} aria-hidden="true" /> Suitable for
+                  </dt>
+                  <dd>{audienceText(place.audience)}</dd>
+                </div>
+              )}
+              <div>
+                <dt>
+                  <Tag size={20} aria-hidden="true" /> Type
+                </dt>
+                <dd>
+                  {place.outdoor ? "Outdoor" : "Indoor"} · {place.category}
+                </dd>
+              </div>
+            </dl>
+            {(mainAction || website || place.phone) && (
+              <div className="side-actions">
+                {mainAction}
+                {website && (
+                  <a className="button button-outline" href={website} target="_blank" rel="noreferrer">
+                    Visit website <ExternalLink size={16} aria-hidden="true" />
+                  </a>
+                )}
+                {place.phone && !callToBook && (
+                  <a className="button button-outline" href={`tel:${place.phone}`}>
+                    <Phone size={16} aria-hidden="true" /> {place.phone}
+                  </a>
+                )}
+              </div>
+            )}
+            <small>
+              {place.verified_at
+                ? `Information reviewed ${new Date(place.verified_at).toLocaleDateString("en-GB")}.`
+                : "Information not yet verified."}{" "}
+              Prices and hours can change. Confirm with the venue.
+            </small>
+          </section>
+          <PlaceLocation
+            place={place}
+            address={address}
+            destination={destination}
+            directions={directions}
+            waze={waze}
+          />
+        </aside>
+        <div className="place-more">
+          <section id="tips">
+            <h2>Tips before you go</h2>
+            <p className="tip">
+              <Lightbulb size={22} aria-hidden="true" />
+              <span>{place.tips || "No tips yet."}</span>
+            </p>
+          </section>
+          {franchise && branches.length > 0 && (
+            <section>
+              <h2>More {franchise} branches</h2>
+              <ul className="branches">
+                {branches.map((p) => (
+                  <li key={p.id}>
+                    <Link href={`/places/${p.slug}`}>
+                      <MapPin size={18} aria-hidden="true" />
+                      <span>
+                        <strong>{p.name}</strong>
+                        {p.address || p.neighborhood}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <section id="reviews">
+            <h2>
+              Reviews <span className="count">{placeReviews.length}</span>
             </h2>
             <p className="muted">
               Visitor reports are personal experiences and have not been
@@ -284,45 +654,13 @@ export default function PlacePage({
             )}
           </section>
         </div>
-        <aside className="visit-summary">
-          <h2>Make it a plan</h2>
-          <p className="price">
-            {place.price === 0 ? "Free" : `${place.price} MAD`}
-            <span>{place.price === 0 ? "entry" : "per person"}</span>
-          </p>
-          <p>
-            <MapPin size={17} />
-            {place.address || place.neighborhood}
-          </p>
-          <a
-            className="button button-primary"
-            href={place.visit?.googleMapsUrl?.startsWith("https://") ? place.visit.googleMapsUrl : `https://www.google.com/maps/dir/?api=1&destination=${destination}`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Open in Google Maps <ExternalLink size={16} />
+      </div>
+      <div className="place-cta">
+        {mainAction ?? (
+          <a className="button button-orange" href={directions} target="_blank" rel="noreferrer">
+            <Navigation size={20} aria-hidden="true" /> Get directions
           </a>
-          <a className="button button-outline"
-            href={place.visit?.wazeUrl?.startsWith("https://") ? place.visit.wazeUrl : `https://www.waze.com/ul?q=${destination}&navigate=yes`}
-            target="_blank" rel="noreferrer">Open in Waze <ExternalLink size={16}/></a>
-          {/^https?:\/\//.test(place.website) && (
-            <a
-              className="button button-outline"
-              href={place.website}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Visit website <ExternalLink size={16} />
-            </a>
-          )}
-          {place.phone && <a href={`tel:${place.phone}`}>{place.phone}</a>}
-          <small>
-            {place.verified_at
-              ? `Information reviewed ${new Date(place.verified_at).toLocaleDateString("en-GB")}.`
-              : "Information not yet verified."}{" "}
-            Prices and hours can change. Confirm with the venue.
-          </small>
-        </aside>
+        )}
       </div>
     </main>
   );

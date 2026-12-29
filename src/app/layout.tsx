@@ -4,6 +4,7 @@ import { Header, Footer, TabBar } from "@/components/shell";
 import { MotionProvider } from "@/components/motion-provider";
 import "./globals.css";
 import "./home.css";
+import "./place.css";
 export const metadata: Metadata = {
   title: "LetsGoo — Your next Casablanca outing",
   description:

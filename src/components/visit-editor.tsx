@@ -2,12 +2,13 @@
 import { useState } from "react";
 import { getCountries, getCountryCallingCode, parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js";
 import { Dropdown } from "./dropdown";
-import { days, routes, type Mode, type Shift, type Visit } from "@/lib/visit";
+import { days, reservations, routes, type Mode, type Shift, type Visit } from "@/lib/visit";
 import type { Place } from "@/lib/data";
 
 type Form = Omit<Place,"id">;
-export function VisitEditor({ form, update, brands }: {
+export function VisitEditor({ form, update, brands, busy, uploadPhotos }: {
   form: Form; update: (key: keyof Form, value: unknown) => void; brands: string[];
+  busy: boolean; uploadPhotos: (files: File[]) => void;
 }) {
   const visit = form.visit || {};
   const change = (part: Partial<Visit>) => update("visit", {...visit,...part});
@@ -23,6 +24,17 @@ export function VisitEditor({ form, update, brands }: {
     }
     update("activities",combined.join(", ")); setDraft("");
   }
+  function removeActivity(tag: string) {
+    const prices = {...visit.prices}; delete prices[tag];
+    update("activities",tags.filter(t=>t!==tag).join(", "));
+    if (visit.prices) change({prices});
+  }
+  function priceChange(tag: string, part: { from?: string; unit?: string }) {
+    const prices = {...visit.prices};
+    const next = {...(prices[tag] ?? {from:""}),...part};
+    if (next.from || next.unit) prices[tag] = next; else delete prices[tag];
+    change({prices});
+  }
   function dayChange(day: typeof days[number], shift?: Shift) {
     const schedule = {...visit.schedule};
     if (shift) schedule[day] = shift; else delete schedule[day];
@@ -30,9 +42,28 @@ export function VisitEditor({ form, update, brands }: {
   }
   return <div className="visit-editor">
     <fieldset><legend>Activities</legend>
-      <div className="tags">{tags.map(tag => <button type="button" key={tag} aria-label={"Remove "+tag} onClick={() => update("activities",tags.filter(t=>t!==tag).join(", "))}>{tag} ×</button>)}</div>
+      <div className="tags">{tags.map(tag => <button type="button" key={tag} aria-label={"Remove "+tag} onClick={() => removeActivity(tag)}>{tag} ×</button>)}</div>
       <label>Add an activity<input value={draft} placeholder="Type an activity and press Enter" onChange={e=>setDraft(e.target.value)} onBlur={commit}
         onKeyDown={e=>{if (!e.nativeEvent.isComposing && (e.key==="Enter" || e.key===",")){e.preventDefault();commit();}}}/></label>
+      {tags.map(tag => <div className="visit-row" key={tag}>
+        <label>{tag}: price from (MAD, optional)<input type="number" min="0" step="0.01" required={!!visit.prices?.[tag]?.unit} value={visit.prices?.[tag]?.from ?? ""} onChange={e=>priceChange(tag,{from:e.target.value})}/></label>
+        <label>{tag}: price note<input value={visit.prices?.[tag]?.unit ?? ""} placeholder="e.g. Per person, per game" onChange={e=>priceChange(tag,{unit:e.target.value})}/></label>
+      </div>)}
+    </fieldset>
+    <fieldset><legend>More photos</legend>
+      {!!visit.photos?.length && <div className="photo-list">{visit.photos.map((photo,i)=><div key={photo}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={photo} alt={"Extra photo "+(i+1)}/>
+        <button type="button" className="button button-outline" onClick={()=>change({photos:visit.photos?.filter(p=>p!==photo)})}>Remove photo {i+1}</button>
+      </div>)}</div>}
+      <label>Add photos · up to 5 MB each<input type="file" multiple accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e=>{uploadPhotos(Array.from(e.target.files ?? []));e.target.value="";}}/></label>
+      <small>These appear after the cover photo on the place page.</small>
+    </fieldset>
+    <fieldset><legend>Reservations</legend>
+      <label>Reservation<Dropdown value={visit.reservation || ""} onChange={e=>change({reservation:(e.target.value || undefined) as Visit["reservation"]})}>
+        <option value="">Not specified</option>{reservations.map(r=><option key={r}>{r}</option>)}</Dropdown></label>
+      <label>Booking link (optional)<input type="url" value={visit.bookingUrl || ""} onChange={e=>change({bookingUrl:e.target.value.trim()})}/></label>
+      <small>With a link, the place page shows a “Check availability” button.</small>
     </fieldset>
     <fieldset><legend>Weekly opening hours</legend>
       {!visit.schedule && form.hours && <p>Current hours: {form.hours}</p>}

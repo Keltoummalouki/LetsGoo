@@ -1,27 +1,10 @@
 "use client";
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
-import { Pause, Play } from "lucide-react";
-const MotionContext = createContext({
-  enabled: false,
-  reduced: false,
-  paused: false,
-  toggle: () => {},
-});
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 const query = "(prefers-reduced-motion: reduce)";
 function subscribe(callback: () => void) {
   const media = window.matchMedia(query);
   media.addEventListener("change", callback);
   return () => media.removeEventListener("change", callback);
-}
-export function useMotion() {
-  return useContext(MotionContext);
 }
 export function MotionProvider({ children }: { children: ReactNode }) {
   const reduced = useSyncExternalStore(
@@ -29,10 +12,8 @@ export function MotionProvider({ children }: { children: ReactNode }) {
     () => window.matchMedia(query).matches,
     () => true,
   );
-  const [paused, setPaused] = useState(false);
-  const enabled = !paused && !reduced;
   useEffect(() => {
-    if (!enabled) return;
+    if (reduced) return;
     let disposed = false;
     let cleanup = () => {};
     void Promise.all([import("lenis"), import("gsap")])
@@ -59,35 +40,6 @@ export function MotionProvider({ children }: { children: ReactNode }) {
       disposed = true;
       cleanup();
     };
-  }, [enabled]);
-  return (
-    <MotionContext.Provider
-      value={{ enabled, reduced, paused, toggle: () => setPaused((v) => !v) }}
-    >
-      {children}
-    </MotionContext.Provider>
-  );
-}
-export function MotionToggle() {
-  const { enabled, reduced, toggle } = useMotion();
-  return (
-    <button
-      className="motion-toggle"
-      onClick={toggle}
-      disabled={reduced}
-      aria-label={
-        reduced
-          ? "Reduced motion is enabled"
-          : enabled
-            ? "Pause animations"
-            : "Enable animations"
-      }
-      aria-pressed={!enabled}
-    >
-      {enabled ? <Pause size={13} /> : <Play size={13} />}
-      <span>
-        {reduced ? "Reduced motion" : enabled ? "Motion on" : "Motion off"}
-      </span>
-    </button>
-  );
+  }, [reduced]);
+  return children;
 }
