@@ -343,7 +343,7 @@ main {
   z-index: 30;
   inset: auto 0 0;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   height: calc(var(--tab-bar) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--background);
@@ -984,7 +984,8 @@ legend {
     padding: 34px;
   }
 }
-/* Upright tablets: make room for every header control. */
+/* Upright tablets: make room for every link. The home and Explore pages have
+   their own neighborhood menu. */
 @media (min-width: 768px) and (max-width: 919px) {
   .header-inner {
     gap: 18px;
@@ -996,7 +997,7 @@ legend {
     gap: 14px;
   }
   .header-area {
-    flex-shrink: 0;
+    display: none;
   }
   .header-account {
     justify-content: center;

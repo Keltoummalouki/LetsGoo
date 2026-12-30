@@ -26,6 +26,11 @@ export type Card = Pick<
   | "image"
   | "activities"
 > & { city: string; review_count: number; rating: number | null };
+// What planning and spinning need to choose a place.
+export type Candidate = Card &
+  Pick<Place, "audience" | "kid_friendly" | "transport" | "parking"> & {
+    franchise: string | null;
+  };
 export type Facet = {
   city: string;
   neighborhood: string;
@@ -58,6 +63,7 @@ export interface Catalog {
   moderated: boolean;
   search(filters: Filters, page?: number, options?: SearchOptions): Promise<Results>;
   cards(ids: string[]): Promise<Card[]>;
+  candidates(): Promise<Candidate[]>;
   offers(): Promise<Offer[]>;
   place(slug: string): Promise<PlaceDetails | null>;
   reviews(placeId: string, offset: number): Promise<{ items: Review[]; more: boolean }>;
@@ -167,6 +173,34 @@ export function liveCatalog(client: SupabaseClient, facets: Facet[]): Catalog {
         start: (shown - 1) * size,
       };
     },
+    async candidates() {
+      type Travel = Pick<Place, "id" | "transport" | "parking">;
+      const [found, travel] = await Promise.all([
+        allRows<Omit<Candidate, "transport" | "parking">>((from, to) =>
+          client
+            .from("place_cards")
+            .select(cardColumns + ",audience,kid_friendly,franchise")
+            .order("id")
+            .range(from, to)
+            .overrideTypes<Omit<Candidate, "transport" | "parking">[], { merge: false }>(),
+        ),
+        // The card view leaves these two out.
+        allRows<Travel>((from, to) =>
+          client
+            .from("places")
+            .select("id,transport,parking")
+            .eq("published", true)
+            .order("id")
+            .range(from, to),
+        ),
+      ]);
+      const byId = new Map(travel.map((place) => [place.id, place]));
+      return found.map((place) => ({
+        ...place,
+        transport: byId.get(place.id)?.transport ?? "",
+        parking: byId.get(place.id)?.parking ?? "",
+      }));
+    },
     async offers() {
       const deals = await activeDeals();
       const places = await cards([...new Set(deals.map((deal) => deal.place_id))]);
@@ -267,6 +301,15 @@ export function localCatalog(
       return { items: items.map(card), total: found.length, ...position };
     },
     cards: async (ids) => places.filter((place) => ids.includes(place.id)).map(card),
+    candidates: async () =>
+      places.map((place) => ({
+        ...card(place),
+        audience: place.audience,
+        kid_friendly: place.kid_friendly,
+        transport: place.transport,
+        parking: place.parking,
+        franchise: brand(place) || null,
+      })),
     offers: async () => withPlaces(live, places.map(card)),
     async place(slug) {
       const place = places.find((p) => p.slug === slug);

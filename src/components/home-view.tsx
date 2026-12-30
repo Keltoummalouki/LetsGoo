@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight, Tag } from "lucide-react";
+import { ArrowRight, Compass, Dices, Tag } from "lucide-react";
 import { useCatalog, useCatalogData } from "@/components/catalog-provider";
 import { LoadProblem } from "@/components/loading-skeleton";
 import { HomeHero } from "@/components/home-hero";
@@ -87,6 +87,21 @@ export function HomeView({ first }: { first?: Picks }) {
           illustrative, not verified venue information.
         </p>
       )}
+      <section className="home-section" aria-labelledby="undecided">
+        <h2 id="undecided">Can’t decide?</h2>
+        <div className="helpers">
+          <Link className="helper tone-violet" href="/plan">
+            <Compass size={26} aria-hidden="true" />
+            <strong>Get 3 ideas</strong>
+            <span>Answer a few quick questions.</span>
+          </Link>
+          <Link className="helper tone-orange" href="/spin">
+            <Dices size={26} aria-hidden="true" />
+            <strong>Spin the wheel</strong>
+            <span>Let luck choose the place.</span>
+          </Link>
+        </div>
+      </section>
       <section className="home-section" aria-labelledby="popular">
         <SectionHeading
           id="popular"

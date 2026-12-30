@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Heart, House, Tag, User, X } from "lucide-react";
+import { Compass, Heart, House, Tag, User, X } from "lucide-react";
 import { Suspense } from "react";
 import { useCatalog } from "./catalog-provider";
 import { AreaSelect } from "./area-select";
@@ -69,6 +69,12 @@ export function Header() {
           <nav className="nav" aria-label="Main navigation">
             <Link href="/explore" aria-current={current("/explore")}>
               Explore
+            </Link>
+            <Link href="/plan" aria-current={current("/plan")}>
+              Plan
+            </Link>
+            <Link href="/spin" aria-current={current("/spin")}>
+              Spin
             </Link>
             <Link href="/deals" aria-current={current("/deals")}>
               Deals
@@ -155,6 +161,7 @@ export function Header() {
 }
 const tabs = [
   { href: "/", label: "Explore", Icon: House, match: ["/", "/explore"] },
+  { href: "/plan", label: "Plan", Icon: Compass, match: ["/plan", "/spin"] },
   { href: "/saved", label: "Saved", Icon: Heart, match: ["/saved"] },
   { href: "/deals", label: "Deals", Icon: Tag, match: ["/deals"] },
   { href: "/account", label: "Profile", Icon: User, match: ["/account"] },
@@ -174,7 +181,11 @@ export function TabBar() {
             className={active ? "active" : undefined}
             aria-current={path === href ? "page" : undefined}
           >
-            <Icon size={23} fill={active ? "currentColor" : "none"} />
+            {/* A filled compass would lose its needle. */}
+            <Icon
+              size={23}
+              fill={active && Icon !== Compass ? "currentColor" : "none"}
+            />
             {label}
           </Link>
         );

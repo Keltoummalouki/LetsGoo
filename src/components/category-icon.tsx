@@ -30,7 +30,7 @@ export const categoryStyle = (name: string): Style =>
 const order = Object.keys(styles);
 const rank = (name: string) => (order.includes(name) ? order.indexOf(name) : order.length);
 // Only categories with published places, so renamed and deleted ones disappear.
-export const categoriesIn = (facets: Facet[]) =>
+export const categoriesIn = (facets: Pick<Facet, "category">[]) =>
   [...new Set(facets.map((facet) => facet.category))].sort(
     (a, b) => rank(a) - rank(b) || a.localeCompare(b),
   );

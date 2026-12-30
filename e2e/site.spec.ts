@@ -153,6 +153,66 @@ test("search runs in the database and pages stay in range", async ({ page }) => 
   await expect(page).toHaveURL(/sort=name/);
 });
 
+// A city of its own keeps other tests' places out of the answers.
+async function newCity() {
+  const city = `E2E ${crypto.randomUUID().slice(0, 8)}`;
+  const db = server();
+  await must(db.from("cities").insert({ name: city }));
+  await must(db.from("neighborhoods").insert({ city, name: "Port" }));
+  // The city question only appears once there are two cities to choose from.
+  await newPlace();
+  return {
+    add: (fields: Record<string, unknown>) =>
+      newPlace({ city, neighborhood: "Port", kid_friendly: true, audience: ["Family"], ...fields }),
+    choose: (page: Page) => page.getByRole("combobox", { name: "City", exact: true }).selectOption(city),
+    remove: async () => {
+      await must(db.from("places").delete().eq("city", city));
+      await must(db.from("neighborhoods").delete().eq("city", city));
+      await must(db.from("cities").delete().eq("name", city));
+    },
+  };
+}
+test("the plan turns answers into three places that fit", async ({ page }) => {
+  const town = await newCity();
+  const tram = "Tramway · Line: T1 · Station: Port";
+  const [best, far, museum] = await Promise.all([
+    town.add({ activities: "Bowling, Arcade games", transport: tram, price: 60 }),
+    town.add({ activities: "Bowling, Arcade games", transport: "Best reached by car or taxi.", price: 60 }),
+    town.add({ activities: "Art exhibitions", transport: tram, price: 60 }),
+    town.add({ activities: "Bowling", price: 500 }),
+    town.add({ activities: "Bowling", kid_friendly: false }),
+    town.add({ activities: "Bowling", audience: ["Friends"] }),
+  ]);
+  await page.goto("/plan");
+  await town.choose(page);
+  await page.getByRole("radio", { name: "With family" }).check();
+  await page.getByRole("radio", { name: "Yes, with kids" }).check();
+  await page.getByRole("radio", { name: "Play" }).check();
+  await page.getByLabel(/Average age/).fill("20");
+  await page.getByLabel(/Budget per person/).fill("150");
+  await page.getByRole("radio", { name: "No, tram, bus or taxi" }).check();
+  await page.getByRole("button", { name: "Show my 3 places" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your 3 best options");
+  await expect(page.locator(".plan-results h3")).toHaveText([best.name, far.name, museum.name]);
+  await expect(page.getByText("Tramway · T1 · Port").first()).toBeVisible();
+  await expect(page.getByText("Not really a place to play")).toHaveCount(1);
+  await page.goBack();
+  await expect(page.getByLabel(/Budget per person/)).toHaveValue("150");
+  await expect(page.getByRole("radio", { name: "Yes, with kids" })).toBeChecked();
+  await town.remove();
+});
+test("the wheel lands on a place that can be opened", async ({ page }) => {
+  const town = await newCity();
+  const place = await town.add({});
+  await page.goto("/spin");
+  await town.choose(page);
+  await page.getByRole("button", { name: "Spin the wheel" }).click();
+  await expect(page.getByRole("status").filter({ hasText: place.name })).toBeVisible({ timeout: 10_000 });
+  await page.locator(".landing-card").getByRole("link", { name: place.name }).click();
+  await expect(page).toHaveURL(`/places/${place.slug}`);
+  await town.remove();
+});
+
 test("places are in the page before any script runs", async ({ request }) => {
   const place = await newPlace({ name: `Early ${crypto.randomUUID().slice(0, 8)}` });
   const html = await (await request.get(`/explore?q=${encodeURIComponent(place.name)}`)).text();

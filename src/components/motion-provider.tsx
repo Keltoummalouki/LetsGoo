@@ -5,8 +5,8 @@ const query = "(prefers-reduced-motion: reduce)";
 let smooth: Lenis | null = null;
 
 // Lenis would carry on with any wheel inertia, so move it to the new position too.
-export function jumpTo(element: Element) {
-  element.scrollIntoView();
+export function jumpTo(element: Element, block: ScrollLogicalPosition = "start") {
+  element.scrollIntoView({ block });
   smooth?.scrollTo(window.scrollY, { immediate: true });
 }
 function subscribe(callback: () => void) {

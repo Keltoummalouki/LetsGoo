@@ -4,6 +4,8 @@ import { must, server } from "./data";
 export default async function setup() {
   const db = server();
   await must(db.from("places").delete().like("slug", "e2e-%"));
+  await must(db.from("neighborhoods").delete().like("city", "E2E %"));
+  await must(db.from("cities").delete().like("name", "E2E %"));
   const { data, error } = await db.auth.admin.listUsers({ perPage: 1000 });
   if (error) throw error;
   await Promise.all(

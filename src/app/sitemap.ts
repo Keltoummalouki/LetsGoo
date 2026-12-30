@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const pages = ["", "/explore", "/deals", "/about"].map((path) => ({
+  const pages = ["", "/explore", "/plan", "/spin", "/deals", "/about"].map((path) => ({
     url: siteUrl + path,
   }));
   if (!supabase) return pages;
