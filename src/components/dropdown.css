@@ -38,6 +38,7 @@
     max-height: min(20rem, 50dvh);
     overflow-y: auto;
     overscroll-behavior: contain;
+    scrollbar-width: none;
     color: var(--foreground);
     background: var(--surface);
     border: 1px solid var(--border);
