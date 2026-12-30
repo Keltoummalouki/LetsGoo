@@ -77,3 +77,12 @@ test("a database without the new views still works, and other errors do not pass
   assert.equal((await find(catalog, {})).total, 1);
   await assert.rejects(openCatalog(client("500")));
 });
+test("someone's latest reviews come with their place, and never one that is unpublished", async () => {
+  const review = (id, place_id, user_id) => ({ id, place_id, user_id, rating: 4, body: "Good." });
+  const catalog = localCatalog(
+    [place("a"), place("b", { published: false })],
+    [review("1", "a", "me"), review("2", "b", "me"), review("3", "a", "someone-else")],
+  );
+  const found = await catalog.ownReviews("me");
+  assert.deepEqual(found.map(({ review, place }) => [review.id, place.id]), [["1", "a"]]);
+});

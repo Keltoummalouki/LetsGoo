@@ -1,4 +1,4 @@
-/* Account page: sign-in, sign-up, password reset and the signed-in panel. */
+/* Account page: sign-in, sign-up and password reset, then the signed-in page. */
 .account-page {
   display: grid;
   gap: 24px;
@@ -227,6 +227,231 @@
   }
   .shortlist small {
     grid-column: 1 / -1;
+  }
+}
+
+/* Signed in */
+.account-hello {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px 16px;
+  margin-bottom: 28px;
+}
+.account-hello h1 {
+  overflow-wrap: anywhere;
+}
+.account-hello .button {
+  grid-column: 1 / -1;
+}
+.account-avatar {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--lime);
+  color: var(--ink);
+  font-size: 28px;
+  font-weight: 850;
+  line-height: 1;
+}
+.account-home > .form-message {
+  margin-bottom: 24px;
+}
+.account-problem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.account-problem p {
+  color: inherit;
+}
+.account-columns,
+.account-main,
+.account-side {
+  display: grid;
+  align-content: start;
+  gap: 40px;
+  min-width: 0;
+}
+.account-lead {
+  margin: 4px 0 16px;
+}
+.add-place {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  min-height: 170px;
+  padding: 16px;
+  border: 2px dashed var(--border-strong);
+  border-radius: 18px;
+  color: var(--soft-foreground);
+  font-weight: 700;
+  text-align: center;
+  transition: border-color 0.18s;
+}
+.add-place svg {
+  color: var(--orange);
+}
+.own-reviews {
+  display: grid;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.own-reviews li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 14px 0;
+}
+.own-reviews li + li {
+  border-top: 1px solid var(--border);
+}
+.own-reviews h3 a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+}
+.own-reviews :is(.review-stars, p) {
+  grid-column: 1 / -1;
+}
+.own-reviews p {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.own-status {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--tint);
+  font-size: 13px;
+  font-weight: 700;
+}
+.account-details {
+  display: grid;
+  gap: 12px;
+  padding: 22px 20px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.account-details h2 {
+  font-size: 21px;
+}
+.account-details dl {
+  display: grid;
+  gap: 14px;
+  margin: 4px 0 8px;
+}
+.account-details dt {
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+.account-details dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) {
+  .add-place:hover {
+    border-color: var(--orange);
+  }
+  .own-reviews h3 a:hover {
+    text-decoration: underline;
+  }
+}
+@media (min-width: 768px) {
+  .account-hello {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 22px;
+    margin-bottom: 40px;
+  }
+  .account-hello .button {
+    grid-column: auto;
+  }
+  .account-hello p {
+    font-size: 19px;
+  }
+  .account-avatar {
+    width: 88px;
+    height: 88px;
+    font-size: 42px;
+  }
+  .account-main,
+  .account-side {
+    gap: 48px;
+  }
+  .account-details {
+    padding: 28px;
+  }
+}
+@media (min-width: 1024px) {
+  .account-columns {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 56px;
+  }
+  .account-side h2 {
+    font-size: 21px;
+  }
+  .account-side .helpers {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  /* Beside the text, the icon keeps these two short. */
+  .account-side .helper {
+    grid-template-columns: auto 1fr;
+    gap: 0 14px;
+    padding: 16px 18px;
+    font-size: 15px;
+  }
+  .account-side .helper svg {
+    grid-row: span 2;
+    align-self: center;
+    margin: 0;
+  }
+  .account-side .helper strong {
+    font-size: 18px;
+  }
+}
+/* Phones show two cards a row, so a third would sit alone. */
+@media (max-width: 639px) {
+  .account-cards .place-card:nth-child(3) {
+    display: none;
+  }
+  .add-place:nth-child(3) {
+    grid-column: 1 / -1;
+    min-height: 96px;
+  }
+}
+@media (min-width: 640px) {
+  .add-place:nth-child(2) {
+    grid-column: span 2;
+  }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .account-details dl {
+    grid-template-columns: repeat(3, auto);
+  }
+  .account-details .button {
+    justify-self: start;
+  }
+}
+@media (min-width: 1024px) {
+  /* Level with the shortlist heading, which leaves room for its link. */
+  .account-side #ideas {
+    line-height: 44px;
+  }
+  .account-side .helpers {
+    margin-top: 14px;
   }
 }
 /* Each place joins the shortlist: its heart fills in. */

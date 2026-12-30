@@ -5,12 +5,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { AccountIntro } from "@/components/account-intro";
 import { useCatalog } from "@/components/catalog-provider";
-import { DeleteAccount } from "@/components/delete-account";
+import { AccountHome } from "@/components/account-home";
 import { GoogleButton } from "@/components/google-button";
 import { LoadingSkeleton } from "@/components/loading-skeleton";
 import { PasswordField } from "@/components/password-field";
 import { Button } from "@/components/ui/button";
-import { forgetGoogle, hasPassword, readGoogle } from "@/lib/google-return";
+import { forgetGoogle, readGoogle } from "@/lib/google-return";
 import { legal, termsVersion } from "@/lib/legal";
 import { rememberPath, safePath, takeRememberedPath } from "@/lib/return-path";
 import "../account.css";
@@ -47,15 +47,7 @@ export default function AccountPage() {
 function Account() {
   const router = useRouter();
   const next = safePath(useSearchParams().get("next"));
-  const {
-    user,
-    authLink,
-    admin,
-    setNotice,
-    authLoading,
-    accountError,
-    retryAccount,
-  } = useCatalog();
+  const { user, authLink, authLoading } = useCatalog();
   const [mode, setMode] = useState<keyof typeof copy>("signin"),
     [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
@@ -120,7 +112,8 @@ function Account() {
         text: choosingPassword
           ? "Your new password is saved. You’re signed in."
           : {
-              signin: "You’re signed in. Your next outing is waiting.",
+              // The page that opens says it.
+              signin: "",
               signup:
                 "Account created. Check your email if confirmation is required.",
               forgot:
@@ -149,6 +142,23 @@ function Account() {
       {message.text}
     </p>
   );
+  if (user && !choosingPassword)
+    return (
+      <AccountHome
+        user={user}
+        deleting={!authLink && google?.deleting === user.id}
+      >
+        {feedback}
+        {google?.deleting &&
+          (authLink === "google" || google.deleting !== user.id) && (
+            <p role="alert" className="form-message is-error">
+              {authLink === "google"
+                ? "Google didn’t confirm it’s you, so nothing was deleted."
+                : "You chose a different Google account, so nothing was deleted."}
+            </p>
+          )}
+      </AccountHome>
+    );
   return (
     <main id="main" className="page account-page">
       <AccountIntro />
@@ -171,62 +181,6 @@ function Account() {
                 {busy ? "One moment…" : "Save new password"}
               </Button>
             </form>
-          </>
-        ) : user ? (
-          <>
-            <h2>You’re in.</h2>
-            <p className="wrap-text">{user.email}</p>
-            {feedback}
-            {google?.deleting &&
-              (authLink === "google" || google.deleting !== user.id) && (
-                <p role="alert" className="form-message is-error">
-                  {authLink === "google"
-                    ? "Google didn’t confirm it’s you, so nothing was deleted."
-                    : "You chose a different Google account, so nothing was deleted."}
-                </p>
-              )}
-            {accountError && (
-              <div>
-                <p role="status">{accountError}</p>
-                <Button variant="outline" onClick={() => void retryAccount()}>
-                  Try again
-                </Button>
-              </div>
-            )}
-            <Link className="button button-primary" href="/saved">
-              See your saved places
-            </Link>
-            {admin && (
-              <Link className="button button-outline" href="/admin">
-                Manage the catalog
-              </Link>
-            )}
-            <Button
-              variant="ghost"
-              onClick={async () => {
-                const result = await supabase?.auth.signOut();
-                if (result?.error) setNotice(result.error.message);
-              }}
-            >
-              Sign out
-            </Button>
-            {admin ? (
-              <small>
-                To delete an administrator account, ask another administrator to
-                remove its access first.
-              </small>
-            ) : (
-              !accountError &&
-              user.email && (
-                <DeleteAccount
-                  key={user.id}
-                  id={user.id}
-                  email={user.email}
-                  withGoogle={!hasPassword(user)}
-                  confirmed={!authLink && google?.deleting === user.id}
-                />
-              )
-            )}
           </>
         ) : (
           <>

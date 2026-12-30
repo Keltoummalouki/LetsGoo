@@ -1,10 +1,10 @@
-/* The two pages that choose for you: the questions at /plan and the wheel at /spin. */
+/* The questions at /plan. The wheel at /spin borrows its field and its last line. */
 .field {
   display: grid;
   gap: 6px;
   align-content: start;
 }
-.field > span,
+.field > :is(span, label),
 .choice-group legend {
   font-size: 17px;
   font-weight: 700;
@@ -42,6 +42,23 @@
 .choice-group legend {
   margin-bottom: 10px;
   padding: 0;
+}
+.choice-group legend small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  font-weight: 400;
+}
+/* Three tiles, then two wider ones, so no row is left with a gap. */
+.choice-group.of-5 {
+  grid-template-columns: repeat(6, 1fr);
+}
+.of-5 .choice {
+  grid-column: span 2;
+}
+.of-5 .choice:nth-of-type(n + 4) {
+  grid-column: span 3;
 }
 .choice {
   position: relative;
@@ -87,6 +104,20 @@
   display: grid;
   gap: 24px;
 }
+.budget {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+}
+.budget .choice {
+  flex-direction: row;
+  min-height: 52px;
+  padding: 0 16px;
+  border-radius: 14px;
+}
+.budget > input:disabled {
+  opacity: 0.45;
+}
 .plan-other {
   margin-top: 28px;
 }
@@ -115,8 +146,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 32px;
 }
-.plan-results .card-photo,
-.landing-card .card-photo {
+.plan-results .card-photo {
   aspect-ratio: 5 / 3;
 }
 .reasons {
@@ -166,121 +196,20 @@
   margin-left: auto;
 }
 
-/* Wheel */
-.spin-page .page-intro {
-  margin-bottom: 20px;
-}
-.spin-page .field {
-  max-width: 320px;
-  margin-bottom: 20px;
-}
-.spin-stage {
-  display: grid;
-  gap: 20px;
-}
-.wheel {
-  position: relative;
-  width: min(100%, 320px);
-  aspect-ratio: 1;
-  margin: 10px auto 0;
-  border: 6px solid var(--primary);
-  border-radius: 50%;
-  background: var(--skeleton);
-}
-.wheel-disc {
-  display: block;
-  width: 100%;
-  height: 100%;
-  /* Same length as spinTime in spin-view.tsx. */
-  transition: transform 3.6s cubic-bezier(0.12, 0.7, 0.1, 1);
-}
-.wheel-disc path {
-  stroke: var(--background);
-  stroke-width: 1.5;
-}
-.wheel-disc > g > path {
-  fill: var(--tint);
-}
-.wheel-disc > g > g {
-  color: var(--tone);
-}
-.wheel-disc svg path {
-  stroke: currentColor;
-  stroke-width: 2;
-}
-.wheel-pointer {
-  position: absolute;
-  top: -16px;
-  left: 50%;
-  width: 30px;
-  height: 34px;
-  transform: translateX(-50%);
-  background: var(--orange);
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-}
-.wheel-button {
-  position: absolute;
-  inset: 0;
-  width: 96px;
-  height: 96px;
-  margin: auto;
-  border: 6px solid var(--background);
-  border-radius: 50%;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-size: 20px;
-  font-weight: 800;
-}
-.wheel-button:disabled {
-  opacity: 1;
-}
-.wheel-button[aria-disabled="true"] {
-  cursor: default;
-}
-.landing {
-  display: grid;
-  align-content: center;
-  gap: 14px;
-  min-width: 0;
-  /* Keeps the card clear of the phone tab bar when it scrolls into view. */
-  scroll-margin-bottom: calc(var(--tab-bar) + env(safe-area-inset-bottom) + 16px);
-}
-.landing-title {
-  color: var(--foreground);
-  font-size: 21px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  text-align: center;
-}
-.landing-title:empty {
-  display: none;
-}
-.landing-card {
-  grid-template-columns: minmax(0, 1fr);
-}
-.landing-empty {
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 8px;
-  min-height: 120px;
-  border-radius: 20px;
-  background: var(--muted);
-  color: var(--muted-foreground);
-}
-
 @media (hover: hover) {
   .choice:not(:has(:checked)):hover {
     background: var(--hover);
-  }
-  .wheel-button:hover {
-    background: var(--primary-hover);
   }
 }
 @media (min-width: 640px) {
   .choice-group.of-4 {
     grid-template-columns: repeat(4, 1fr);
+  }
+  .choice-group.of-5 {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .of-5 .choice:nth-of-type(n) {
+    grid-column: auto;
   }
   .plan-numbers {
     grid-template-columns: 1fr 1fr;
@@ -293,28 +222,5 @@
   .plan-results {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 24px 18px;
-  }
-}
-@media (min-width: 768px) {
-  .spin-stage {
-    grid-template-columns: minmax(0, 440px) minmax(0, 420px);
-    justify-content: center;
-    gap: clamp(32px, 5vw, 56px);
-    margin-top: 12px;
-  }
-  .wheel {
-    width: 100%;
-  }
-  .wheel-button {
-    width: 124px;
-    height: 124px;
-    font-size: 25px;
-  }
-  .landing-title {
-    font-size: 26px;
-    text-align: left;
-  }
-  .landing-empty {
-    min-height: 320px;
   }
 }

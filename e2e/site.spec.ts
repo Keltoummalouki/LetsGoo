@@ -23,6 +23,8 @@ test("signing in returns to the place, where it can be saved", async ({ page }) 
   ).toBeVisible();
   await page.goto("/saved");
   await expect(page.getByRole("link", { name: place.name })).toBeVisible();
+  await page.goto("/account");
+  await expect(page.getByRole("region", { name: "Your shortlist" })).toContainText(place.name);
   const { data } = await server().from("favorites").select("place_id").eq("user_id", reader.id);
   expect(data).toEqual([{ place_id: place.id }]);
 });
@@ -81,7 +83,11 @@ test("a review waits for approval, then can be reported and hidden", async ({ pa
   await page.getByLabel("Your experience").fill(text);
   await page.getByRole("button", { name: "Send review" }).click();
   await expect(page.locator(".notice")).toContainText("once our team has checked it");
-  await expect(page.getByLabel("Your review")).toContainText("Waiting for approval");
+  await expect(page.getByLabel("Your review", { exact: true })).toContainText("Waiting for approval");
+  await page.goto("/account");
+  const latest = page.getByRole("region", { name: "Your latest reviews" });
+  await expect(latest).toContainText(place.name);
+  await expect(latest).toContainText("Waiting for approval");
 
   const open = async (email: string, path: string) => {
     const other = await (await browser.newContext()).newPage();
@@ -179,6 +185,59 @@ test("search runs in the database and pages stay in range", async ({ page }) => 
   await expect(page).toHaveURL(/sort=name/);
 });
 
+test("saved places are split into pages, and removing the last one steps back", async ({ page }) => {
+  const reader = await member();
+  const tag = crypto.randomUUID().slice(0, 8);
+  const places = await Promise.all(
+    Array.from({ length: 13 }, (_, i) =>
+      newPlace({ name: `Saved ${tag} ${String(i).padStart(2, "0")}` }),
+    ),
+  );
+  await must(
+    server()
+      .from("favorites")
+      .insert(places.map((place) => ({ user_id: reader.id, place_id: place.id }))),
+  );
+  await page.goto("/account?next=/saved");
+  await signIn(page, reader.email);
+  await expect(page).toHaveURL("/saved");
+  const cards = page.locator(".place-card h3");
+  await expect(cards).toHaveCount(12);
+  await expect(page.getByText("1–12 of 13 places")).toBeVisible();
+  await page.getByRole("link", { name: /Next/ }).click();
+  await expect(page).toHaveURL("/saved?page=2");
+  await expect(cards).toHaveText([`Saved ${tag} 12`]);
+  await expect(page.getByText("13–13 of 13 places")).toBeFocused();
+  await page.reload();
+  await expect(cards).toHaveText([`Saved ${tag} 12`]);
+  await page.getByRole("button", { name: `Unsave Saved ${tag} 12` }).click();
+  await expect(cards).toHaveCount(12);
+  await expect(page.getByRole("navigation", { name: "Result pages" })).toHaveCount(0);
+});
+
+test("offers are split into pages", async ({ page }) => {
+  const place = await newPlace();
+  await must(
+    server()
+      .from("deals")
+      .insert(
+        Array.from({ length: 13 }, (_, i) => ({
+          place_id: place.id,
+          title: `Offer ${i}`,
+          expires_at: "2099-12-31",
+        })),
+      ),
+  );
+  await page.goto("/deals");
+  const offers = page.locator(".deal-item");
+  await expect(offers).toHaveCount(12);
+  await page.getByRole("link", { name: /Next/ }).click();
+  await expect(page).toHaveURL("/deals?page=2");
+  await expect(page.getByText(/^13–\d+ of \d+ offers$/)).toBeFocused();
+  await expect(offers.first()).toBeVisible();
+  await must(server().from("places").delete().eq("id", place.id));
+});
+
 // A city of its own keeps other tests' places out of the answers.
 async function newCity() {
   const city = `E2E ${crypto.randomUUID().slice(0, 8)}`;
@@ -213,7 +272,7 @@ test("the plan turns answers into three places that fit", async ({ page }) => {
   await town.choose(page);
   await page.getByRole("radio", { name: "With family" }).check();
   await page.getByRole("radio", { name: "Yes, with kids" }).check();
-  await page.getByRole("radio", { name: "Play" }).check();
+  await page.getByRole("checkbox", { name: "Games & fun" }).check();
   await page.getByLabel(/Average age/).fill("20");
   await page.getByLabel(/Budget per person/).fill("150");
   await page.getByRole("radio", { name: "No, tram, bus or taxi" }).check();
@@ -221,7 +280,7 @@ test("the plan turns answers into three places that fit", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your 3 best options");
   await expect(page.locator(".plan-results h3")).toHaveText([best.name, far.name, museum.name]);
   await expect(page.getByText("Tramway · T1 · Port").first()).toBeVisible();
-  await expect(page.getByText("Not really a place to play")).toHaveCount(1);
+  await expect(page.getByText("Not quite what you feel like")).toHaveCount(1);
   await page.goBack();
   await expect(page.getByLabel(/Budget per person/)).toHaveValue("150");
   await expect(page.getByRole("radio", { name: "Yes, with kids" })).toBeChecked();

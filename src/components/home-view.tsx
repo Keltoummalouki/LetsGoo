@@ -6,30 +6,13 @@ import { LoadProblem } from "@/components/loading-skeleton";
 import { HomeHero } from "@/components/home-hero";
 import { CardSkeletons, PlaceCard } from "@/components/place-card";
 import { DealCard } from "@/components/deal-card";
+import { SectionHeading } from "@/components/section-heading";
 import { Sparks } from "@/components/sparks";
 import { categoriesIn, categoryStyle } from "@/components/category-icon";
 import { homePicks } from "@/lib/catalog";
 import { defaultCity } from "@/lib/data";
 import { exploreHref } from "@/lib/discovery";
 
-function SectionHeading({
-  id,
-  title,
-  href,
-}: {
-  id: string;
-  title: string;
-  href: string;
-}) {
-  return (
-    <div className="section-heading">
-      <h2 id={id}>{title}</h2>
-      <Link href={href} aria-label={`See all: ${title}`}>
-        See all <ArrowRight size={18} aria-hidden="true" />
-      </Link>
-    </div>
-  );
-}
 type Picks = Awaited<ReturnType<typeof homePicks>>;
 export function HomeView({ first }: { first?: Picks }) {
   const { facets, cities, demo } = useCatalog();

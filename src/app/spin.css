@@ -1,0 +1,500 @@
+/* The wheel at /spin. Its parts are sized in cqw, hundredths of its own width, so
+   they all grow with it. */
+.spin-page {
+  /* The burst flies past the edge of small screens. */
+  overflow-x: clip;
+}
+.spin-page .field {
+  max-width: 320px;
+  margin-top: 16px;
+}
+.spin-page .demo-banner {
+  margin: 16px 0 0;
+}
+.spin-stage > .empty-state {
+  align-self: center;
+  margin-top: 28px;
+}
+
+/* The words above the wheel. Room for three lines, so the wheel stays in place
+   when they change. Shorter news sits close to the wheel. */
+.spin-head {
+  display: grid;
+  align-content: end;
+  min-height: 116px;
+  /* When they do need more room, the browser keeps the wheel in place, not them. */
+  overflow-anchor: none;
+}
+.spin-head h1 {
+  position: relative;
+  width: fit-content;
+}
+.spin-head h1 .sparks {
+  position: absolute;
+  left: calc(100% + 6px);
+  top: -8px;
+  width: 24px;
+}
+.spin-head .page-intro {
+  margin-bottom: 0;
+}
+.spin-head .is-news {
+  animation: spin-news 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.spin-head .is-long {
+  font-size: 28px;
+}
+/* The name starts on its own line, and each of its lines is underlined. */
+.landing-name {
+  display: block;
+}
+.landing-name span {
+  background: linear-gradient(var(--orange), var(--orange)) 0 100% / 100% 3px
+    no-repeat;
+  animation: spin-underline 0.7s 0.25s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+/* Wheel */
+.wheel {
+  /* Letters and drawings on the bright ring. */
+  --on-tone: #fff;
+  position: relative;
+  container-type: inline-size;
+  /* What the headline, the result and the tab bar leave of a phone screen. */
+  width: min(100%, clamp(200px, 100svh - 350px, 340px));
+  aspect-ratio: 1;
+  margin: 36px auto 0;
+  /* Room for the result and the tab bar, when the page moves to show the wheel. */
+  scroll-margin-bottom: calc(var(--tab-bar) + env(safe-area-inset-bottom) + 140px);
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  /* A sideways flick turns the wheel. Up and down still scrolls the page. */
+  touch-action: pan-y;
+}
+[data-theme="dark"] .wheel,
+.wheel .tone-yellow {
+  --on-tone: var(--ink);
+}
+/* White letters need the deeper of the two oranges. */
+.wheel .tone-orange {
+  --tone: var(--orange-ink);
+}
+.wheel:active {
+  cursor: grabbing;
+}
+.wheel-disc {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* The rim touches the edge, which would shave it on half pixels. */
+  overflow: visible;
+}
+.wheel-rim {
+  fill: var(--primary);
+}
+.wheel-peg {
+  fill: var(--background);
+}
+.wheel-slice > path {
+  stroke: var(--background);
+  stroke-width: 1.4;
+  transition: fill 0.25s;
+}
+.wheel-slice text {
+  fill: var(--on-tone);
+  font-weight: 800;
+  text-anchor: middle;
+  transition:
+    fill 0.25s,
+    opacity 0.25s;
+}
+.wheel-slice > svg {
+  color: var(--tone);
+  transition: color 0.25s;
+}
+.slice-ring {
+  fill: var(--tone);
+}
+.slice-face {
+  fill: var(--tint);
+}
+/* The winning slice lights up and the others step back. */
+.wheel-slice.is-won > .slice-face {
+  fill: var(--tone);
+}
+.wheel-slice.is-won > svg {
+  color: var(--on-tone);
+}
+.wheel-disc:has(.is-won) .wheel-slice:not(.is-won) > .slice-ring {
+  fill: var(--tint);
+}
+.wheel-disc:has(.is-won) .wheel-slice:not(.is-won) text {
+  fill: var(--tone);
+}
+.wheel-pointer {
+  position: absolute;
+  z-index: 2;
+  top: -11cqw;
+  left: 42cqw;
+  width: 16cqw;
+  /* Swings from the middle of its head. */
+  transform-origin: 50% 42%;
+  pointer-events: none;
+}
+.wheel-pointer svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  fill: var(--orange);
+  stroke: var(--background);
+  stroke-width: 1.5;
+}
+.wheel-pointer circle {
+  fill: var(--background);
+}
+.wheel-button {
+  position: absolute;
+  z-index: 1;
+  inset: 35.5cqw;
+  border: 1.8cqw solid var(--background);
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 6.6cqw;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  transition:
+    transform 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+    scale 0.15s,
+    background 0.18s;
+}
+.wheel-button:active,
+.wheel-button[aria-disabled="true"] {
+  scale: 0.94;
+}
+.wheel-button[aria-disabled="true"] {
+  cursor: default;
+}
+.wheel-button:disabled {
+  opacity: 1;
+}
+/* The face opens, and the button moves down to the rim to clear the photo. */
+.wheel.is-open .wheel-button {
+  transform: translateY(46cqw) scale(0.8);
+}
+.wheel.is-open .is-under text {
+  opacity: 0;
+}
+.wheel-photo {
+  position: absolute;
+  inset: 11.5cqw;
+  overflow: hidden;
+  border: 1cqw solid var(--background);
+  border-radius: 50%;
+  background: var(--skeleton);
+  clip-path: circle(0);
+  pointer-events: none;
+  transition: clip-path 0.25s ease-in;
+}
+.wheel-photo img {
+  height: 100%;
+  transform: scale(1.25);
+  transition: transform 0.25s ease-in;
+}
+.wheel-photo.is-open {
+  clip-path: circle(50%);
+  pointer-events: auto;
+  transition: clip-path 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.wheel-photo.is-open img {
+  transform: none;
+  transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.wheel-burst {
+  position: absolute;
+  inset: -15cqw;
+  width: 130cqw;
+  height: 130cqw;
+  pointer-events: none;
+}
+.wheel-burst line {
+  stroke: var(--tone);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 0.45 2;
+  stroke-dashoffset: 0.45;
+  opacity: 0;
+  animation: spin-burst 0.7s calc(var(--after) * 22ms) cubic-bezier(0.16, 1, 0.3, 1);
+}
+.wheel-burst line:nth-child(3n + 1) {
+  stroke: var(--orange);
+}
+.wheel-burst line:nth-child(3n + 2) {
+  stroke: var(--lime);
+}
+
+/* Under the wheel */
+.landing-main {
+  display: grid;
+  align-content: center;
+  min-height: 126px;
+  padding-top: 38px;
+}
+.spin-odds {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  text-align: center;
+}
+.spin-odds strong {
+  padding: 7px 18px;
+  border-radius: 999px;
+  background: var(--lime);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  transform: rotate(-2deg);
+}
+.landing-card {
+  display: grid;
+  gap: 12px;
+  animation: spin-news 0.5s 0.1s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.landing-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.landing-facts > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.landing-facts .price-tag {
+  color: var(--foreground);
+}
+/* Phones read the kind off the wheel, right above. Screen readers cannot. */
+.landing-facts .landing-kind {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.landing-activities {
+  order: 1;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.landing-actions {
+  display: flex;
+  gap: 10px;
+  /* The card is 10px low as it appears, so this too ends 14px above the tab bar. */
+  scroll-margin-bottom: calc(var(--tab-bar) + env(safe-area-inset-bottom) + 4px);
+}
+.landing-actions .button-primary {
+  flex: 1;
+}
+.landing-save {
+  flex-shrink: 0;
+  width: 48px;
+  padding: 0;
+}
+.landing-save.is-saved {
+  color: var(--orange);
+}
+
+/* Small copies of the wheel's photo, for the places it already gave. */
+.earlier {
+  margin-top: 28px;
+}
+.earlier h2 {
+  font-size: 17px;
+  letter-spacing: -0.012em;
+}
+.earlier ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 88px));
+  gap: 10px;
+  margin-top: 12px;
+}
+.earlier a {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+.earlier img {
+  width: 60px;
+  height: 60px;
+  padding: 2px;
+  border: 3px solid var(--tone);
+  border-radius: 50%;
+}
+.earlier span {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+@keyframes spin-news {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes spin-underline {
+  from {
+    background-size: 0 3px;
+  }
+}
+@keyframes spin-burst {
+  from {
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+
+@media (hover: hover) {
+  .wheel-button:hover {
+    background: var(--primary-hover);
+  }
+  .earlier a:hover span {
+    text-decoration: underline;
+  }
+}
+@media (min-width: 768px) {
+  .spin-stage {
+    max-width: 640px;
+    margin-inline: auto;
+  }
+  .spin-head {
+    min-height: 135px;
+  }
+  .spin-head .is-long {
+    font-size: 40px;
+  }
+  .wheel {
+    width: clamp(280px, 56svh, 460px);
+    margin-top: 60px;
+  }
+  .landing-facts .landing-kind {
+    position: static;
+    width: auto;
+    height: auto;
+    padding: 4px 11px 4px 8px;
+    border-radius: 999px;
+    background: var(--tint);
+    clip-path: none;
+    color: var(--foreground);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .landing-kind svg {
+    color: var(--tone);
+  }
+}
+/* The words and the wheel side by side. Both halves of the text meet at the middle
+   of the wheel, so neither moves when the other changes. Also on phones held
+   sideways. */
+@media (min-width: 1024px), (min-width: 600px) and (max-height: 500px) {
+  .spin-stage {
+    grid-template: "head wheel" 1fr "landing wheel" 1fr / minmax(0, 1fr) auto;
+    display: grid;
+    column-gap: clamp(40px, 6vw, 96px);
+    max-width: none;
+  }
+  .spin-head {
+    grid-area: head;
+    min-height: 0;
+  }
+  .spin-head h1 {
+    font-size: clamp(36px, 4.6vw, 62px);
+    font-weight: 850;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+  .spin-head .is-long {
+    font-size: clamp(30px, 3.7vw, 50px);
+  }
+  .spin-head h1 .sparks {
+    left: calc(100% + 10px);
+    width: 36px;
+  }
+  .landing-name span {
+    background-size: 100% 5px;
+  }
+  .wheel,
+  .spin-stage > .empty-state {
+    grid-area: wheel;
+  }
+  .wheel {
+    width: clamp(230px, min(100svh - 210px, 46vw), 600px);
+    margin-top: 40px;
+    scroll-margin-bottom: var(--tab-bar);
+  }
+  .landing {
+    grid-area: landing;
+  }
+  .landing-main {
+    align-content: start;
+    min-height: 0;
+    padding-top: 26px;
+  }
+  .spin-odds {
+    justify-items: start;
+    gap: 14px;
+    font-size: 17px;
+    text-align: left;
+  }
+  .spin-odds strong {
+    font-size: 18px;
+  }
+  .landing-card {
+    gap: 16px;
+  }
+  .landing-facts,
+  .landing-activities {
+    font-size: 17px;
+  }
+  .landing-activities {
+    order: 0;
+    max-width: 52ch;
+  }
+  .landing-actions .button-primary {
+    flex: none;
+    padding-inline: 32px;
+  }
+}
+/* A phone held sideways has little height to give away. */
+@media (min-width: 600px) and (max-width: 1023px) and (max-height: 500px) {
+  .spin-stage {
+    grid-template-rows: auto 1fr;
+  }
+  .spin-head {
+    min-height: 90px;
+  }
+  .wheel {
+    width: clamp(200px, 100svh - 134px, 300px);
+    margin-top: 30px;
+  }
+  .landing-activities {
+    order: 1;
+  }
+}

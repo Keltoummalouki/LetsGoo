@@ -1,6 +1,7 @@
 "use client";
 import { scheduleText } from "@/lib/deal-schedule";
 import { LoadingSkeleton, LoadProblem } from "@/components/loading-skeleton";
+import { PagedList } from "@/components/paged-list";
 import { DealCard } from "@/components/deal-card";
 import Link from "next/link";
 import { Tag } from "lucide-react";
@@ -21,21 +22,25 @@ export default function Deals() {
       ) : loading && !active.length ? (
         <LoadingSkeleton label="Loading offers" />
       ) : active.length ? (
-        <div className="deal-list">
-          {active.map(({ deal, place }) => (
-            <div className="deal-item" key={deal.id}>
-              <DealCard deal={deal} place={place} />
-              <div className="deal-terms">
-                {deal.description && <p>{deal.description}</p>}
-                <p>
-                  <strong>Conditions:</strong>{" "}
-                  {deal.conditions || "Ask the venue for full conditions."}
-                </p>
-                <p>{scheduleText(deal)}</p>
-              </div>
+        <PagedList items={active} path="/deals" noun="offers">
+          {(offers) => (
+            <div className="deal-list">
+              {offers.map(({ deal, place }) => (
+                <div className="deal-item" key={deal.id}>
+                  <DealCard deal={deal} place={place} />
+                  <div className="deal-terms">
+                    {deal.description && <p>{deal.description}</p>}
+                    <p>
+                      <strong>Conditions:</strong>{" "}
+                      {deal.conditions || "Ask the venue for full conditions."}
+                    </p>
+                    <p>{scheduleText(deal)}</p>
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          )}
+        </PagedList>
       ) : (
         <div className="empty-state">
           <Tag size={36} aria-hidden="true" />

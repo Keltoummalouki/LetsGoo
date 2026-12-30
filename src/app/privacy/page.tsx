@@ -47,7 +47,8 @@ export default function PrivacyPage() {
         <li>
           <strong>Google sign-in, if you use it:</strong> Google sends us your
           email address, name, profile photo address and Google account number.
-          We use them to sign you in. We never see your Google password.
+          We use them to sign you in and greet you by name. We never see your
+          Google password.
         </li>
         <li>
           <strong>Saved places:</strong> the places you save, to show you your

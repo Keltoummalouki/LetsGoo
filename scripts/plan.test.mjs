@@ -11,14 +11,15 @@ const place = (id, more = {}) => ({
   transport: "Tramway · Line: T1 · Station: Marché Central", parking: "Parking unconfirmed",
   ...more,
 });
-const friends = { city: "", group: "Friends", kids: false, age: 35, budget: 100, motorized: false, mood: "play" };
+const friends = { city: "", group: "Friends", kids: false, age: 35, budget: 100, motorized: false, moods: ["play"] };
 const ids = (plan, places) => suggest({ ...friends, ...plan }, places).map((s) => s.place.id);
 const read = (query) => completePlan(readAnswers(new URLSearchParams(query)));
 
 test("a plan survives the trip through the URL", () => {
   for (const plan of [
     friends,
-    { ...friends, group: "Family", kids: true, budget: 0, motorized: true, mood: "eat", city: "Rabat" },
+    { ...friends, group: "Family", kids: true, budget: 0, motorized: true, moods: ["eat", "watch"], city: "Rabat" },
+    { ...friends, age: undefined },
   ])
     assert.deepEqual(read(planHref(plan).split("?")[1]), plan);
 });
@@ -26,10 +27,18 @@ test("missing or impossible answers leave the plan incomplete", () => {
   const good = "group=Friends&age=30&budget=100&motorized=no&mood=eat";
   assert.ok(read(good));
   for (const [from, to] of [
-    ["Friends", "Family"], ["Friends", "Pets"], ["age=30", "age=0"], ["age=30", "age=abc"],
+    ["Friends", "Family"], ["Friends", "Pets"],
     ["budget=100", "budget=-5"], ["budget=100", "budget="], ["motorized=no", ""], ["mood=eat", "mood=nap"],
   ])
     assert.equal(read(good.replace(from, to)), null, to);
+});
+test("the age is optional, and an impossible one is ignored", () => {
+  for (const age of ["", "&age=", "&age=0", "&age=abc"])
+    assert.equal(read(`group=Friends&budget=100&motorized=no&mood=eat${age}`)?.age, undefined, age);
+  assert.deepEqual(ids({ age: undefined }, [place("adults", { kid_friendly: false })]), ["adults"]);
+});
+test("ticking free wins over an amount left in the budget field", () => {
+  assert.equal(read("group=Friends&budget=0&budget=150&motorized=no&mood=eat").budget, 0);
 });
 test("company, children and budget are never bent", () => {
   const places = [
@@ -55,9 +64,27 @@ test("what people want to do comes first, and fill-ins say they are not it", () 
     place("food", { activities: "Street food" }),
     place("far", { activities: "Restaurants", transport: "Best reached by car or taxi." }),
   ];
-  const found = suggest({ ...friends, mood: "eat" }, places);
+  const found = suggest({ ...friends, moods: ["eat"] }, places);
   assert.deepEqual(found.map((s) => [s.place.id, s.fitsMood]), [["food", true], ["far", true], ["museum", false]]);
-  assert.deepEqual(found[2].reasons[0], { good: false, text: "Not really a place to eat" });
+  assert.deepEqual(found[2].reasons[0], { good: false, text: "Not quite what you feel like" });
+});
+test("several moods each get a place before one mood gets two", () => {
+  const places = [
+    place("a-bowling"), place("b-bowling"), place("c-bowling"),
+    place("films", { activities: "Films", transport: "Best reached by car or taxi." }),
+    place("cafe", { activities: "Coffee, Bookshop", price: null }),
+  ];
+  assert.deepEqual(ids({}, places), ["a-bowling", "b-bowling", "c-bowling"]);
+  assert.deepEqual(ids({ moods: ["play", "watch"] }, places), ["a-bowling", "films", "b-bowling"]);
+  assert.deepEqual(new Set(ids({ moods: ["play", "chill", "watch"] }, places)), new Set(["a-bowling", "cafe", "films"]));
+});
+test("chilling and watching are read from the activities", () => {
+  const fits = (mood, activities) =>
+    suggest({ ...friends, moods: [mood] }, [place("x", { activities })])[0].fitsMood;
+  for (const name of ["Coffee", "Café terrace", "Ocean views", "Garden"]) assert.ok(fits("chill", name), name);
+  for (const name of ["IMAX films", "Comedy shows", "Theatre", "Live events"]) assert.ok(fits("watch", name), name);
+  assert.equal(fits("chill", "Bowling"), false);
+  assert.equal(fits("watch", "Show-jumping events"), false);
 });
 test("without a car, places on a line win; with one, distance does not matter", () => {
   const places = [

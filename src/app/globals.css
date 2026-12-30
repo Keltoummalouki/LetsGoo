@@ -803,6 +803,15 @@ legend {
   }
 }
 @media (max-width: 767px) {
+  /* Logo and links share a row, with the tagline below. */
+  .footer-inner {
+    gap: 4px 16px;
+    padding-block: 16px 20px;
+  }
+  .footer-inner p {
+    order: 1;
+    width: 100%;
+  }
   .header-inner {
     gap: 10px;
   }

@@ -4,6 +4,7 @@ import { Heart } from "lucide-react";
 import { useCatalog, useCatalogData } from "@/components/catalog-provider";
 import { LoadProblem } from "@/components/loading-skeleton";
 import { SignInLink } from "@/components/sign-in-link";
+import { PagedList } from "@/components/paged-list";
 import { PlaceCard } from "@/components/place-card";
 export default function Saved() {
   const {
@@ -42,11 +43,15 @@ export default function Saved() {
       ) : failed ? (
         <LoadProblem what="your saved places" onRetry={retry} />
       ) : list.length ? (
-        <div className="place-grid">
-          {list.map((p) => (
-            <PlaceCard key={p.id} place={p} />
-          ))}
-        </div>
+        <PagedList items={list} path="/saved" noun="places">
+          {(places) => (
+            <div className="place-grid">
+              {places.map((p) => (
+                <PlaceCard key={p.id} place={p} />
+              ))}
+            </div>
+          )}
+        </PagedList>
       ) : (
         <div className="empty-state">
           <Heart size={35} />

@@ -1,49 +1,64 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { MapPin } from "lucide-react";
+import { ArrowRight, MapPin, Star } from "lucide-react";
 import { useCatalog, useCatalogData } from "./catalog-provider";
 import { categoriesIn, categoryStyle } from "./category-icon";
 import { CityField, useStartCity } from "./city-field";
 import { LoadProblem } from "./loading-skeleton";
-import { jumpTo } from "./motion-provider";
-import { PlaceCard } from "./place-card";
+import { glideTo } from "./motion-provider";
+import { PlaceImage, PriceTag, SaveButton } from "./place-card";
+import { Sparks } from "./sparks";
+import { Wheel } from "./wheel";
 import type { Candidate } from "@/lib/catalog";
-import { pickRandom, spinTo, wheelSlices } from "@/lib/spin";
+import { pickRandom, wheelSlices } from "@/lib/spin";
 
-// Matches the .wheel-disc transition in choose.css.
-const spinTime = 3600;
+// The photo fills a circle by its height, so it is half as wide again.
+const photoSizes = "(min-width: 1024px) 700px, (min-width: 768px) 560px, 400px";
+const earlierShown = 4;
+// Letters that fit on one line of a phone at full size.
+const longName = 19;
+// Every place drawn during this visit, the latest last. Kept outside the page, so
+// they are still here after a look at one of them.
+let drawnBefore: Candidate[] = [];
 
-// A point on the wheel, clockwise from the top. Rounded, so the server and the
-// browser write the same numbers.
-function point(angle: number, radius: number) {
-  const turn = (angle * Math.PI) / 180;
-  return [radius * Math.sin(turn), -radius * Math.cos(turn)].map((n) => n.toFixed(2));
-}
-function Wheel({ slices, angle }: { slices: string[]; angle: number }) {
-  const width = 360 / slices.length;
+function Landing({ place }: { place: Candidate }) {
+  const { cities } = useCatalog();
+  const { Icon, tone } = categoryStyle(place.category);
+  const actions = useRef<HTMLDivElement>(null);
+  // The page made room when the spin started. It moves again only if that was too
+  // little, on a phone held sideways for example.
+  useEffect(() => glideTo(actions.current!), []);
   return (
-    <svg
-      className="wheel-disc"
-      viewBox="-100 -100 200 200"
-      style={{ transform: `rotate(${angle}deg)` }}
-      aria-hidden="true"
-    >
-      {slices.map((category, i) => {
-        const { Icon, tone } = categoryStyle(category);
-        const middle = i * width;
-        const from = point(middle - width / 2, 98);
-        const to = point(middle + width / 2, 98);
-        return (
-          <g key={i} className={`tone-${tone}`}>
-            <path d={`M0 0L${from}A98 98 0 0 1 ${to}Z`} />
-            <g transform={`rotate(${middle}) translate(-11 -79)`}>
-              <Icon size={22} />
-            </g>
-          </g>
-        );
-      })}
-    </svg>
+    <div className="landing-card">
+      <p className="landing-facts">
+        <span className={`landing-kind tone-${tone}`}>
+          <Icon size={17} aria-hidden="true" /> {place.category}
+        </span>
+        <span>
+          <MapPin size={17} aria-hidden="true" /> {place.neighborhood}
+          {cities.length > 1 && `, ${place.city}`}
+        </span>
+        <PriceTag price={place.price} />
+        {place.rating !== null && (
+          <span>
+            <Star size={17} fill="currentColor" aria-hidden="true" />{" "}
+            {place.rating.toFixed(1)}
+          </span>
+        )}
+      </p>
+      {place.activities && <p className="landing-activities">{place.activities}</p>}
+      <div className="landing-actions" ref={actions}>
+        <Link
+          className="button button-primary"
+          href={`/places/${place.slug}`}
+          aria-label={`See the place: ${place.name}`}
+        >
+          See the place <ArrowRight size={19} aria-hidden="true" />
+        </Link>
+        <SaveButton place={place} className="button button-outline landing-save" />
+      </div>
+    </div>
   );
 }
 
@@ -58,59 +73,75 @@ export function SpinView() {
   const here = <T extends { city: string }>(list: T[]) =>
     city ? list.filter((item) => item.city === city) : list;
   const places = here(data ?? []);
+  const known = here(facets ?? []);
   // The wheel shows kinds of place. Each place keeps an equal chance, because
   // the place is drawn first and the wheel then stops on its kind.
-  const slices = wheelSlices(categoriesIn(data ? places : here(facets ?? [])));
+  const slices = wheelSlices(categoriesIn(data ? places : known));
+  const total = data ? places.length : known.reduce((sum, facet) => sum + facet.places, 0);
 
-  const [angle, setAngle] = useState(0);
-  const [spinning, setSpinning] = useState(false);
-  const [result, setResult] = useState<Candidate | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const landing = useRef<HTMLDivElement>(null);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  // On phones the place appears under the wheel, partly off screen.
+  const [phase, setPhase] = useState<"ready" | "turning" | "landed">("ready");
+  const [drawn, setDrawn] = useState(drawnBefore);
   useEffect(() => {
-    if (result && landing.current) jumpTo(landing.current, "nearest");
-  }, [result]);
+    drawnBefore = drawn;
+  }, [drawn]);
+  const place = phase === "ready" ? undefined : drawn.at(-1);
+  // The one being drawn stays a secret until the wheel stops.
+  const earlier = (place ? drawn.slice(0, -1) : drawn).slice(-earlierShown).reverse();
 
-  const spin = () => {
-    const place = pickRandom(places, result?.id);
-    if (!place || spinning) return;
-    const matching = slices.flatMap((category, i) => (category === place.category ? [i] : []));
-    const slice = matching[Math.floor(Math.random() * matching.length)];
-    setAngle(spinTo(angle, slice, slices.length));
-    setSpinning(true);
-    setResult(null);
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    timer.current = setTimeout(
-      () => {
-        setSpinning(false);
-        setResult(place);
-      },
-      still ? 0 : spinTime,
-    );
+  const draw = () => {
+    const next = pickRandom(places, drawn.at(-1)?.id);
+    if (!next) return;
+    setDrawn([...drawn.filter(({ id }) => id !== next.id), next]);
+    setPhase("turning");
+    const matching = slices.flatMap((kind, i) => (kind === next.category ? [i] : []));
+    return matching[Math.floor(Math.random() * matching.length)];
   };
   const empty = !!data && !places.length;
   return (
-    <>
-      <h1>Let luck decide.</h1>
-      <p className="page-intro">
-        Spin the wheel and we’ll send you somewhere at random.
-      </p>
-      <CityField
-        value={city}
-        disabled={spinning}
-        onChange={(next) => {
-          setCity(next);
-          setResult(null);
-        }}
-      />
-      {demo && (
-        <p className="demo-banner">
-          You’re exploring the sample catalog. Places, prices, and photos are
-          illustrative, not verified venue information.
-        </p>
-      )}
+    <div className="spin-stage">
+      <div className="spin-head">
+        <div role="status">
+          {phase === "landed" && place ? (
+            <h1
+              key="landed"
+              className={`is-news ${place.name.length > longName ? "is-long" : ""}`}
+            >
+              You’re going to{" "}
+              <span className="landing-name">
+                <span>{place.name}!</span>
+              </span>
+            </h1>
+          ) : phase === "turning" ? (
+            <h1 key="turning" className="is-news">
+              Round and round it goes…
+            </h1>
+          ) : (
+            <>
+              <h1>
+                Let luck decide.
+                <Sparks />
+              </h1>
+              <p className="page-intro">
+                Spin the wheel and we’ll send you somewhere at random.
+              </p>
+            </>
+          )}
+        </div>
+        <CityField
+          value={city}
+          disabled={phase === "turning"}
+          onChange={(next) => {
+            setCity(next);
+            setPhase("ready");
+          }}
+        />
+        {demo && (
+          <p className="demo-banner">
+            You’re exploring the sample catalog. Places, prices, and photos are
+            illustrative, not verified venue information.
+          </p>
+        )}
+      </div>
       {failed ? (
         <LoadProblem what="the places" onRetry={retry} />
       ) : empty ? (
@@ -119,48 +150,67 @@ export function SpinView() {
           <p>An administrator can add the first verified places.</p>
         </div>
       ) : (
-        <div className="spin-stage">
-          <div className="wheel">
-            <Wheel slices={slices} angle={angle} />
-            <span className="wheel-pointer" aria-hidden="true" />
-            {/* Not disabled while it turns, which would drop the keyboard focus. */}
-            <button
-              className="wheel-button"
-              onClick={spin}
-              disabled={loading && !data}
-              aria-disabled={spinning}
-              aria-label={spinning ? "Spinning" : result ? "Spin again" : "Spin the wheel"}
-            >
-              {result ? "Again" : "Spin"}
-            </button>
-          </div>
-          <div className="landing" ref={landing}>
-            <p className="landing-title" role="status">
-              {spinning
-                ? "Round and round it goes…"
-                : result
-                  ? `You’re going to ${result.name}!`
-                  : ""}
-            </p>
-            {result ? (
-              <div className="place-grid landing-card">
-                <PlaceCard key={result.id} place={result} eager />
-              </div>
+        <Wheel
+          key={city}
+          slices={slices}
+          open={phase === "landed"}
+          disabled={loading && !data}
+          onDraw={draw}
+          onLand={() => setPhase("landed")}
+        >
+          {/* The next photo loads while the wheel turns, and the last one closes. */}
+          {place &&
+            drawn.slice(-2).map((shown) => (
+              <Link
+                key={shown.id}
+                className={`wheel-photo ${phase === "landed" && shown === place ? "is-open" : ""}`}
+                href={`/places/${shown.slug}`}
+                // The button under the wheel leads to the same page.
+                tabIndex={-1}
+                aria-hidden="true"
+              >
+                <PlaceImage src={shown.image} sizes={photoSizes} eager />
+              </Link>
+            ))}
+        </Wheel>
+      )}
+      <div className="landing">
+        {!failed && !empty && (
+          <div className="landing-main">
+            {phase === "landed" && place ? (
+              <Landing key={place.id} place={place} />
             ) : (
-              <div className="landing-empty">
-                <MapPin size={30} aria-hidden="true" />
-                <p>Your place will show up here.</p>
-              </div>
+              <p className="spin-odds">
+                {total > 1 && (
+                  <strong>{total} places. Same chance for each.</strong>
+                )}
+                <span>Press Spin, or give the wheel a flick.</span>
+              </p>
             )}
           </div>
-        </div>
-      )}
-      <p className="plan-other">
-        Want something that suits your group?{" "}
-        <Link className="text-link" href="/plan">
-          Answer a few questions
-        </Link>
-      </p>
-    </>
+        )}
+        {earlier.length > 0 && (
+          <section className="earlier" aria-labelledby="earlier">
+            <h2 id="earlier">Earlier spins</h2>
+            <ul>
+              {earlier.map(({ id, slug, name, image, category }) => (
+                <li key={id}>
+                  <Link className={`tone-${categoryStyle(category).tone}`} href={`/places/${slug}`}>
+                    <PlaceImage src={image} sizes="96px" />
+                    <span>{name}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <p className="plan-other">
+          Want something that suits your group?{" "}
+          <Link className="text-link" href="/plan">
+            Answer a few questions
+          </Link>
+        </p>
+      </div>
+    </div>
   );
 }

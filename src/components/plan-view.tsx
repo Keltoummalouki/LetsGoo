@@ -1,12 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import {
   Baby,
   Bus,
   Car,
   Check,
+  Clapperboard,
+  Coffee,
   Dumbbell,
   Gamepad2,
   Heart,
@@ -14,6 +16,7 @@ import {
   Info,
   PartyPopper,
   Search,
+  Ticket,
   User,
   Users,
   Utensils,
@@ -49,9 +52,11 @@ const kidsOptions: Option<"yes" | "no">[] = [
   { value: "no", label: "No, adults only", Icon: Users },
 ];
 const moodOptions: Option<Mood>[] = [
-  { value: "play", label: "Play", Icon: Gamepad2 },
-  { value: "train", label: "Train", Icon: Dumbbell },
-  { value: "eat", label: "Eat", Icon: Utensils },
+  { value: "play", label: "Games & fun", Icon: Gamepad2 },
+  { value: "train", label: "Sports", Icon: Dumbbell },
+  { value: "eat", label: "Food", Icon: Utensils },
+  { value: "chill", label: "Coffee & chill", Icon: Coffee },
+  { value: "watch", label: "Movies & shows", Icon: Clapperboard },
 ];
 const rideOptions: Option<"yes" | "no">[] = [
   { value: "yes", label: "Yes, car or motorbike", Icon: Car },
@@ -60,6 +65,19 @@ const rideOptions: Option<"yes" | "no">[] = [
 const yesNo = (value?: boolean) =>
   value === undefined ? undefined : value ? "yes" : "no";
 
+function Tile({
+  label,
+  Icon,
+  ...input
+}: Omit<Option<string>, "value"> & ComponentProps<"input">) {
+  return (
+    <label className="choice">
+      <input {...input} />
+      <Icon size={22} aria-hidden="true" />
+      <span>{label}</span>
+    </label>
+  );
+}
 function Choice<T extends string>({
   legend,
   name,
@@ -76,21 +94,90 @@ function Choice<T extends string>({
   return (
     <fieldset className={`choice-group of-${options.length}`}>
       <legend>{legend}</legend>
-      {options.map(({ value, label, Icon }) => (
-        <label className="choice" key={value}>
-          <input
-            type="radio"
-            name={name}
-            value={value}
-            defaultChecked={value === chosen}
-            onChange={() => onChoose?.(value)}
-            required
-          />
-          <Icon size={22} aria-hidden="true" />
-          <span>{label}</span>
-        </label>
+      {options.map((option) => (
+        <Tile
+          key={option.value}
+          {...option}
+          type="radio"
+          name={name}
+          defaultChecked={option.value === chosen}
+          onChange={() => onChoose?.(option.value)}
+          required
+        />
       ))}
     </fieldset>
+  );
+}
+
+// "Required" on a checkbox means that very box, so the rule is set by hand.
+function requireOne(group: HTMLFieldSetElement) {
+  group
+    .querySelector("input")
+    ?.setCustomValidity(group.querySelector(":checked") ? "" : "Pick at least one.");
+}
+function MoodChoice({ chosen }: { chosen: Mood[] }) {
+  const group = useRef<HTMLFieldSetElement>(null);
+  useEffect(() => {
+    if (group.current) requireOne(group.current);
+  }, []);
+  return (
+    <fieldset
+      ref={group}
+      className={`choice-group of-${moodOptions.length}`}
+      onChange={(e) => requireOne(e.currentTarget)}
+    >
+      <legend>
+        What do you feel like? <small>Pick as many as you like.</small>
+      </legend>
+      {moodOptions.map((option) => (
+        <Tile
+          key={option.value}
+          {...option}
+          type="checkbox"
+          name="mood"
+          defaultChecked={chosen.includes(option.value)}
+        />
+      ))}
+    </fieldset>
+  );
+}
+
+function BudgetField({ chosen }: { chosen?: number }) {
+  const [free, setFree] = useState(chosen === 0);
+  return (
+    <div className="field">
+      <label htmlFor="budget">Budget per person (MAD)</label>
+      <div className="budget">
+        {/* Shares the budget's name and comes first, so when ticked it wins. */}
+        <Tile
+          label="Free only"
+          Icon={Ticket}
+          type="checkbox"
+          name="budget"
+          value="0"
+          defaultChecked={free}
+          onChange={(e) => setFree(e.currentTarget.checked)}
+          aria-describedby="budget-hint"
+        />
+        <input
+          id="budget"
+          type="number"
+          name="budget"
+          inputMode="numeric"
+          min={0}
+          max={maxBudget}
+          step={1}
+          defaultValue={chosen || undefined}
+          placeholder="150"
+          aria-describedby="budget-hint"
+          disabled={free}
+          required
+        />
+      </div>
+      <small id="budget-hint">
+        {free ? "Only places that are free to enter." : "The most you’d like to spend."}
+      </small>
+    </div>
   );
 }
 
@@ -119,7 +206,10 @@ function PlanForm({
           e.preventDefault();
           const data = new FormData(e.currentTarget);
           const plan = completePlan(
-            readAnswers({ get: (name) => data.get(name)?.toString() ?? null }),
+            readAnswers({
+              get: (name) => data.get(name)?.toString() ?? null,
+              getAll: (name) => data.getAll(name).map(String),
+            }),
           );
           if (plan) onDone(plan);
         }}
@@ -140,15 +230,12 @@ function PlanForm({
             chosen={yesNo(answers.kids)}
           />
         )}
-        <Choice
-          legend="What do you feel like?"
-          name="mood"
-          options={moodOptions}
-          chosen={answers.mood}
-        />
+        <MoodChoice chosen={answers.moods} />
         <div className="plan-numbers">
           <label className="field">
-            <span>{group === "Solo" ? "Your age" : "Average age of the group"}</span>
+            <span>
+              {group === "Solo" ? "Your age" : "Average age of the group"} (optional)
+            </span>
             <input
               type="number"
               name="age"
@@ -159,28 +246,10 @@ function PlanForm({
               defaultValue={answers.age}
               placeholder="25"
               aria-describedby="age-hint"
-              required
             />
-            <small id="age-hint">
-              {group === "Solo" ? "In years." : "A rough guess is fine."}
-            </small>
+            <small id="age-hint">Helps us choose between lively and calm places.</small>
           </label>
-          <label className="field">
-            <span>Budget per person (MAD)</span>
-            <input
-              type="number"
-              name="budget"
-              inputMode="numeric"
-              min={0}
-              max={maxBudget}
-              step={1}
-              defaultValue={answers.budget}
-              placeholder="150"
-              aria-describedby="budget-hint"
-              required
-            />
-            <small id="budget-hint">Enter 0 for free places only.</small>
-          </label>
+          <BudgetField chosen={answers.budget} />
         </div>
         <Choice
           legend="Do you have your own transport?"
@@ -220,8 +289,8 @@ function PlanResults({ plan, arrived }: { plan: Plan; arrived: boolean }) {
     plan.city,
     groupOptions.find(({ value }) => value === plan.group)!.label,
     plan.group === "Family" && (plan.kids ? "Kids coming" : "Adults only"),
-    moodOptions.find(({ value }) => value === plan.mood)!.label,
-    plan.group === "Solo" ? `Age ${plan.age}` : `Average age ${plan.age}`,
+    ...moodOptions.filter(({ value }) => plan.moods.includes(value)).map(({ label }) => label),
+    plan.age !== undefined && `${plan.group === "Solo" ? "Age" : "Average age"} ${plan.age}`,
     plan.budget === 0 ? "Free only" : `Up to ${plan.budget} MAD each`,
     plan.motorized ? "Own transport" : "No car",
   ].filter(Boolean);
@@ -278,8 +347,9 @@ function PlanResults({ plan, arrived }: { plan: Plan; arrived: boolean }) {
             ))}
           </ol>
           <p className="muted plan-note">
-            Venues don’t tell us an age range, so age only helps us choose between
-            lively and calm places. Check the place’s page for prices and hours
+            {plan.age !== undefined &&
+              "Venues don’t tell us an age range, so age only helps us choose between lively and calm places. "}
+            Check the place’s page for prices and hours
             before you go.
           </p>
         </>

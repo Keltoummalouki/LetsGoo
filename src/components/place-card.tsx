@@ -33,6 +33,30 @@ export function PriceTag({ price }: { price: number | null }) {
     <span className="price-tag">From {price} MAD</span>
   );
 }
+export function SaveButton({
+  place,
+  className = "save-button",
+}: {
+  place: Pick<Card, "id" | "name">;
+  className?: string;
+}) {
+  const { saved, toggleSave, pendingSaves, authLoading, savedLoading } =
+    useCatalog();
+  const isSaved = saved.includes(place.id);
+  const pending = pendingSaves.includes(place.id);
+  return (
+    <button
+      className={`${className} ${isSaved ? "is-saved" : ""}`}
+      aria-label={`${isSaved ? "Unsave" : "Save"} ${place.name}`}
+      aria-pressed={isSaved}
+      disabled={pending || authLoading || savedLoading}
+      aria-busy={pending}
+      onClick={() => void toggleSave(place.id)}
+    >
+      <Heart size={21} fill={isSaved ? "currentColor" : "none"} />
+    </button>
+  );
+}
 export function PlaceCard({
   place,
   heart = "body",
@@ -43,17 +67,7 @@ export function PlaceCard({
   // For cards on screen from the start, so their photos do not wait.
   eager?: boolean;
 }) {
-  const {
-    saved,
-    toggleSave,
-    cities,
-    demo,
-    pendingSaves,
-    authLoading,
-    savedLoading,
-  } = useCatalog();
-  const isSaved = saved.includes(place.id);
-  const pending = pendingSaves.includes(place.id);
+  const { cities, demo } = useCatalog();
   const average = place.rating?.toFixed(1);
   return (
     <article className={`place-card heart-${heart}`}>
@@ -84,16 +98,7 @@ export function PlaceCard({
         </p>
         <PriceTag price={place.price} />
       </div>
-      <button
-        className={`save-button ${isSaved ? "is-saved" : ""}`}
-        aria-label={`${isSaved ? "Unsave" : "Save"} ${place.name}`}
-        aria-pressed={isSaved}
-        disabled={pending || authLoading || savedLoading}
-        aria-busy={pending}
-        onClick={() => void toggleSave(place.id)}
-      >
-        <Heart size={21} fill={isSaved ? "currentColor" : "none"} />
-      </button>
+      <SaveButton place={place} />
     </article>
   );
 }

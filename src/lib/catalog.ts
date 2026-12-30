@@ -38,6 +38,7 @@ export type Facet = {
   places: number;
 };
 export type Offer = { deal: Deal; place: Card };
+export type OwnReview = { review: Review; place: Card };
 export type Results = {
   items: Card[];
   total: number;
@@ -68,9 +69,12 @@ export interface Catalog {
   place(slug: string): Promise<PlaceDetails | null>;
   reviews(placeId: string, offset: number): Promise<{ items: Review[]; more: boolean }>;
   ownReview(placeId: string, userId: string): Promise<Review | null>;
+  // Someone's latest reviews, whatever their status.
+  ownReviews(userId: string): Promise<OwnReview[]>;
 }
 
 export const reviewsPerPage = 10;
+const latestReviews = 5;
 const company = ["Friends", "Family", "Couple"];
 const cardColumns =
   "id,slug,name,category,neighborhood,city,address,price,image,activities,review_count,rating";
@@ -266,6 +270,18 @@ export function liveCatalog(client: SupabaseClient, facets: Facet[]): Catalog {
           .eq("user_id", userId)
           .maybeSingle(),
       ),
+    async ownReviews(userId) {
+      const found = await rows<Review[]>(
+        client
+          .from("reviews")
+          .select("*")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false })
+          .order("id")
+          .limit(latestReviews),
+      );
+      return reviewed(found, await cards(found.map((review) => review.place_id)));
+    },
   };
 }
 
@@ -333,9 +349,21 @@ export function localCatalog(
     },
     ownReview: async (placeId, userId) =>
       forPlace(placeId).find((review) => review.user_id === userId) ?? null,
+    ownReviews: async (userId) =>
+      reviewed(
+        reviews.filter((review) => review.user_id === userId),
+        places.map(card),
+      ).slice(0, latestReviews),
   };
 }
 
+function reviewed(reviews: Review[], places: Card[]): OwnReview[] {
+  const byId = new Map(places.map((place) => [place.id, place]));
+  return reviews.flatMap((review) => {
+    const place = byId.get(review.place_id);
+    return place ? [{ review, place }] : [];
+  });
+}
 function withPlaces(deals: Deal[], places: Card[]): Offer[] {
   const byId = new Map(places.map((place) => [place.id, place]));
   return deals.flatMap((deal) => {

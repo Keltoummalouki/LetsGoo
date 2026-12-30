@@ -9,6 +9,12 @@ export function jumpTo(element: Element, block: ScrollLogicalPosition = "start")
   element.scrollIntoView({ block });
   smooth?.scrollTo(window.scrollY, { immediate: true });
 }
+// Moves the page only as far as it takes to show all of an element, unless told where
+// the element belongs.
+export function glideTo(element: Element, block: ScrollLogicalPosition = "nearest") {
+  const still = window.matchMedia(query).matches;
+  element.scrollIntoView({ block, behavior: still ? "auto" : "smooth" });
+}
 function subscribe(callback: () => void) {
   const media = window.matchMedia(query);
   media.addEventListener("change", callback);
