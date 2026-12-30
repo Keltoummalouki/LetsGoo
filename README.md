@@ -301,6 +301,13 @@ Run `npm run db:check` to confirm the tables and columns are in place.
 
 In **Supabase Dashboard → Authentication → URL Configuration**, set the Site URL to `http://localhost:3000` and add `http://localhost:3000/account` to the redirect URLs. Sign-up confirmation and password reset emails both return there. Do the same with your production address when you deploy.
 
+Supabase sends these emails, and their live copies are in **Supabase Dashboard → Authentication → Emails**. To change one, edit its file in `supabase/templates/` and paste the whole file into the matching template:
+
+| File | Supabase template | Subject |
+| --- | --- | --- |
+| `confirm-signup.html` | Confirm sign up | Confirm your email address |
+| `reset-password.html` | Reset password | Reset your password |
+
 ### 4. Start the development server
 
 ```bash
