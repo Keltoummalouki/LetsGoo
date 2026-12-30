@@ -1,10 +1,12 @@
 "use client";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, Shapes, SlidersHorizontal, X } from "lucide-react";
 import { useCatalog } from "./catalog-provider";
 import { AreaSelect } from "./area-select";
 import { Dropdown } from "./dropdown";
+import { jumpTo } from "./motion-provider";
+import { Pagination } from "./pagination";
 import { CardSkeletons, PlaceCard } from "./place-card";
 import { Button } from "./ui/button";
 import { categoryOrder, categoryStyle } from "./category-icon";
@@ -12,8 +14,10 @@ import {
   emptyFilters,
   exploreHref,
   filterPlaces,
+  paginate,
   ratingsByPlace,
   readFilters,
+  readPage,
   type Filters,
 } from "@/lib/discovery";
 
@@ -39,7 +43,9 @@ const chipLabel: Partial<Record<keyof Filters, (value: string) => string>> = {
 
 export function ExploreView() {
   const { places, reviews, demo, loading } = useCatalog();
-  const filters = readFilters(useSearchParams());
+  const params = useSearchParams();
+  const filters = readFilters(params);
+  const heading = useRef<HTMLHeadingElement>(null);
   const [open, setOpen] = useState(false);
   // Type into local state, then publish to the URL once typing pauses.
   const [query, setQuery] = useState(filters.q);
@@ -72,6 +78,18 @@ export function ExploreView() {
   const ratings = useMemo(() => ratingsByPlace(reviews), [reviews]);
   const active = { ...filters, q: query };
   const results = filterPlaces(places, ratings, active);
+  // A search still being typed is not in the URL yet, so its page is stale.
+  const { page, pages, start, items } = paginate(
+    results,
+    query.trim() === filters.q ? readPage(params) : 1,
+  );
+  const total = `${results.length} ${results.length === 1 ? "place" : "places"}`;
+  const goToPage = (href: string) => {
+    window.history.pushState(null, "", href);
+    if (!heading.current) return;
+    heading.current.focus({ preventScroll: true });
+    jumpTo(heading.current);
+  };
   const categories = [
     ...new Set([
       ...categoryOrder,
@@ -224,12 +242,14 @@ export function ExploreView() {
         </div>
       )}
       <div className="results-heading">
-        <h2>
+        <h2 ref={heading} tabIndex={-1}>
           {filters.category || "All places"}{" "}
           <span role="status" aria-live="polite" aria-atomic="true">
             {loading
               ? "Loading…"
-              : `${results.length} ${results.length === 1 ? "place" : "places"}`}
+              : pages > 1
+                ? `${start + 1}–${start + items.length} of ${total}`
+                : total}
           </span>
         </h2>
         <label>
@@ -256,11 +276,19 @@ export function ExploreView() {
           <CardSkeletons count={6} />
         </div>
       ) : results.length ? (
-        <div className="place-grid">
-          {results.map((p) => (
-            <PlaceCard key={p.id} place={p} />
-          ))}
-        </div>
+        <>
+          <div className="place-grid">
+            {items.map((p) => (
+              <PlaceCard key={p.id} place={p} />
+            ))}
+          </div>
+          <Pagination
+            page={page}
+            pages={pages}
+            href={(n) => exploreHref({ ...filters, q: query.trim() }, n)}
+            onNavigate={goToPage}
+          />
+        </>
       ) : (
         <div className="empty-state">
           <Search size={32} aria-hidden="true" />

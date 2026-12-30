@@ -295,11 +295,16 @@ In the **Supabase SQL Editor**, run these files in order:
 
 Each migration is meant to run once. On an existing project, run only the ones it does not have yet.
 
-The seed script provides the starter categories and Casablanca neighborhoods. For a first set of places, you can also run `supabase/casablanca-activities.sql`, which publishes four listings checked on 2 November 2026.
+The seed script provides the starter categories and Casablanca neighborhoods. For the real Casablanca catalog, run `supabase/casablanca-places.sql`, which publishes 57 places researched on 30 December 2026. It replaces every existing place, deal, category, and neighborhood, along with their reviews and saved places. User accounts and administrators are kept.
 
 Run `npm run db:check` to confirm the tables and columns are in place.
 
-In **Supabase Dashboard → Authentication → URL Configuration**, set the Site URL to `http://localhost:3000` and add `http://localhost:3000/account` to the redirect URLs. Sign-up confirmation and password reset emails both return there. Do the same with your production address when you deploy.
+In **Supabase Dashboard → Authentication → URL Configuration**, set:
+
+- **Site URL:** `https://letsgoo.keltoummalouki.com`
+- **Redirect URLs:** `https://letsgoo.keltoummalouki.com/account` and `http://localhost:3000/account`
+
+Sign-up confirmation and password reset emails return to `/account` on the site that requested them. If that address is not in the redirect URLs, Supabase sends people to the Site URL instead, so never leave the live project's Site URL on localhost.
 
 Supabase sends these emails, and their live copies are in **Supabase Dashboard → Authentication → Emails**. To change one, edit its file in `supabase/templates/` and paste the whole file into the matching template:
 

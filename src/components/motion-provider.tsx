@@ -1,6 +1,14 @@
 "use client";
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import type Lenis from "lenis";
 const query = "(prefers-reduced-motion: reduce)";
+let smooth: Lenis | null = null;
+
+// Lenis would carry on with any wheel inertia, so move it to the new position too.
+export function jumpTo(element: Element) {
+  element.scrollIntoView();
+  smooth?.scrollTo(window.scrollY, { immediate: true });
+}
 function subscribe(callback: () => void) {
   const media = window.matchMedia(query);
   media.addEventListener("change", callback);
@@ -26,11 +34,13 @@ export function MotionProvider({ children }: { children: ReactNode }) {
           anchors: { offset: -28 },
           prevent: (node) => ["SELECT", "TEXTAREA"].includes(node.tagName),
         });
+        smooth = lenis;
         const tick = (time: number) => lenis.raf(time * 1000);
         gsap.ticker.add(tick);
         cleanup = () => {
           gsap.ticker.remove(tick);
           lenis.destroy();
+          smooth = null;
         };
       })
       .catch(() => {

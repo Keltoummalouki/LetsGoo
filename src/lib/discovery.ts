@@ -32,11 +32,42 @@ export function readFilters(params: { get(name: string): string | null }) {
   for (const key of filterKeys) filters[key] = params.get(key) ?? "";
   return filters;
 }
-export function exploreHref(filters: Partial<Filters> = {}) {
+// The page sits outside the filters, so any filter change starts again at page 1.
+export function exploreHref(filters: Partial<Filters> = {}, page = 1) {
   const params = new URLSearchParams();
   for (const key of filterKeys) if (filters[key]) params.set(key, filters[key]);
+  if (page > 1) params.set("page", String(page));
   const query = params.toString();
   return query ? `/explore?${query}` : "/explore";
+}
+
+// Divides evenly into the two- and three-column grids.
+export const pageSize = 12;
+
+export function readPage(params: { get(name: string): string | null }) {
+  const page = Number(params.get("page"));
+  return Number.isSafeInteger(page) && page > 0 ? page : 1;
+}
+// Pages past the end, as in an old shared link, show the last page.
+export function paginate<T>(items: T[], requested: number, size = pageSize) {
+  const pages = Math.max(1, Math.ceil(items.length / size));
+  const page = Math.min(requested, pages);
+  const start = (page - 1) * size;
+  return { page, pages, start, items: items.slice(start, start + size) };
+}
+// First, last and the pages around the current one. null marks a gap.
+export function pageNumbers(page: number, pages: number): (number | null)[] {
+  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
+  const from = Math.max(2, Math.min(page - 1, pages - 4));
+  const to = Math.min(pages - 1, Math.max(page + 1, 5));
+  const middle = Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  return [
+    1,
+    ...(from > 2 ? [null] : []),
+    ...middle,
+    ...(to < pages - 1 ? [null] : []),
+    pages,
+  ];
 }
 
 export type Rating = { average: number; count: number };
