@@ -18,8 +18,9 @@ export function HomeHero() {
           src="/images/hassan-ii-mosque.webp"
           width={2200}
           height={1461}
-          sizes="(min-width: 768px) 900px, 640px"
+          sizes="(min-width: 1440px) 780px, (min-width: 768px) 60vw, 400px"
           preload
+          fetchPriority="high"
           alt="The Hassan II Mosque and its minaret under a blue sky in Casablanca"
         />
       </div>

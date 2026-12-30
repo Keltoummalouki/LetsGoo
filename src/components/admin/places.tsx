@@ -144,7 +144,7 @@ export function Places({
           return (
             <article className="desk-row" key={p.id}>
               <div className="desk-thumb">
-                <PlaceImage src={p.image} />
+                <PlaceImage src={p.image} sizes="90px" />
               </div>
               <div className="desk-row-main">
                 <h3>

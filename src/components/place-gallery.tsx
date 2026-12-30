@@ -1,23 +1,8 @@
 "use client";
-import Image from "next/image";
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Images, X } from "lucide-react";
+import { Photo } from "./photo";
 
-function Photo({ src, alt, eager }: { src: string; alt: string; eager?: boolean }) {
-  return (
-    <Image
-      unoptimized
-      width={1200}
-      height={800}
-      src={src}
-      alt={alt}
-      loading={eager ? "eager" : "lazy"}
-      onError={(e) => {
-        e.currentTarget.src = "/placeholder.svg";
-      }}
-    />
-  );
-}
 // Phones swipe through every photo. Larger screens show up to three, then a count.
 export function PlaceGallery({
   photos,
@@ -58,7 +43,16 @@ export function PlaceGallery({
             onClick={() => open(i)}
             aria-label={`View photo ${i + 1} of ${total}`}
           >
-            <Photo src={src} alt={label(i)} eager={i === 0} />
+            <Photo
+              src={src}
+              alt={label(i)}
+              sizes={
+                total === 1
+                  ? "100vw"
+                  : `(min-width: 768px) ${i === 0 ? 62 : 38}vw, 100vw`
+              }
+              eager={i === 0}
+            />
           </button>
         ))}
       </div>
@@ -90,7 +84,12 @@ export function PlaceGallery({
           if (e.key === "ArrowLeft") show(index - 1);
         }}
       >
-        <Photo key={photos[index]} src={photos[index]} alt={label(index)} />
+        <Photo
+          key={photos[index]}
+          src={photos[index]}
+          alt={label(index)}
+          sizes="100vw"
+        />
         <button
           type="button"
           className="lightbox-close"
