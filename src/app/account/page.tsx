@@ -3,12 +3,17 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { AccountIntro } from "@/components/account-intro";
 import { useCatalog } from "@/components/catalog-provider";
 import { DeleteAccount } from "@/components/delete-account";
+import { GoogleButton } from "@/components/google-button";
 import { LoadingSkeleton } from "@/components/loading-skeleton";
+import { PasswordField } from "@/components/password-field";
 import { Button } from "@/components/ui/button";
+import { forgetGoogle, hasPassword, readGoogle } from "@/lib/google-return";
 import { legal, termsVersion } from "@/lib/legal";
 import { rememberPath, safePath, takeRememberedPath } from "@/lib/return-path";
+import "../account.css";
 const copy = {
   signin: {
     title: "Welcome back.",
@@ -55,8 +60,24 @@ function Account() {
     [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
     [busy, setBusy] = useState(false),
-    [message, setMessage] = useState("");
+    [message, setMessage] = useState({ text: "", error: false });
+  // Why this tab went to Google, if it just came back.
+  const [google] = useState(() =>
+    typeof window === "undefined" ? null : readGoogle(),
+  );
   const choosingPassword = !!user && authLink === "recovery";
+  // Google can open an account in one step, so note the terms shown beside its button.
+  useEffect(() => {
+    if (!google || authLoading) return;
+    forgetGoogle();
+    if (
+      user &&
+      !authLink &&
+      google.terms &&
+      user.user_metadata.terms_version !== google.terms
+    )
+      void supabase?.auth.updateUser({ data: { terms_version: google.terms } });
+  }, [google, user, authLoading, authLink]);
   // Someone who came here to save or review something goes back to it once signed in.
   useEffect(() => {
     if (!user || authLoading || authLink) return;
@@ -65,13 +86,14 @@ function Account() {
   }, [user, authLoading, authLink, next, router]);
   function switchMode(next: keyof typeof copy) {
     setMode(next);
-    setMessage("");
+    setMessage({ text: "", error: false });
   }
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!supabase) return;
     setBusy(true);
-    setMessage("");
+    setMessage({ text: "", error: false });
+    forgetGoogle();
     try {
       const returnTo = window.location.origin + "/account";
       const { error } = choosingPassword
@@ -93,8 +115,9 @@ function Account() {
       if (error) throw error;
       if (mode === "signup" && !choosingPassword && next) rememberPath(next);
       // The reset reply never reveals whether an account exists.
-      setMessage(
-        choosingPassword
+      setMessage({
+        error: false,
+        text: choosingPassword
           ? "Your new password is saved. You’re signed in."
           : {
               signin: "You’re signed in. Your next outing is waiting.",
@@ -103,53 +126,47 @@ function Account() {
               forgot:
                 "If that email has an account, a reset link is on its way. Check your spam folder too.",
             }[mode],
-      );
+      });
       if (choosingPassword) setMode("signin");
       setPassword("");
     } catch (e) {
-      setMessage(
-        e instanceof Error
-          ? e.message
-          : "Something went wrong. Please try again.",
-      );
+      setMessage({
+        error: true,
+        text:
+          e instanceof Error
+            ? e.message
+            : "Something went wrong. Please try again.",
+      });
     } finally {
       setBusy(false);
     }
   }
+  const feedback = message.text && (
+    <p
+      role={message.error ? "alert" : "status"}
+      className={message.error ? "form-message is-error" : "form-message"}
+    >
+      {message.text}
+    </p>
+  );
   return (
     <main id="main" className="page account-page">
-      <div>
-        <h1>
-          A little more
-          <br />
-          to look forward to.
-        </h1>
-        <p className="page-intro">
-          Save the places you love.
-          <br />
-          Share what’s worth knowing.
-        </p>
-      </div>
+      <AccountIntro />
       <section className="account-panel">
         {authLoading ? (
-          <p role="status">Loading your account…</p>
+          <LoadingSkeleton label="Loading your account" />
         ) : choosingPassword ? (
           <>
             <h2>Choose a new password.</h2>
             <p className="wrap-text">For {user.email}</p>
             <form className="stack-form" onSubmit={submit}>
-              <label>
-                New password
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  minLength={8}
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </label>
-              <small>Use at least 8 characters.</small>
+              <PasswordField
+                label="New password"
+                isNew
+                value={password}
+                onChange={setPassword}
+              />
+              {feedback}
               <Button disabled={busy}>
                 {busy ? "One moment…" : "Save new password"}
               </Button>
@@ -159,6 +176,15 @@ function Account() {
           <>
             <h2>You’re in.</h2>
             <p className="wrap-text">{user.email}</p>
+            {feedback}
+            {google?.deleting &&
+              (authLink === "google" || google.deleting !== user.id) && (
+                <p role="alert" className="form-message is-error">
+                  {authLink === "google"
+                    ? "Google didn’t confirm it’s you, so nothing was deleted."
+                    : "You chose a different Google account, so nothing was deleted."}
+                </p>
+              )}
             {accountError && (
               <div>
                 <p role="status">{accountError}</p>
@@ -191,23 +217,58 @@ function Account() {
               </small>
             ) : (
               !accountError &&
-              user.email && <DeleteAccount key={user.id} email={user.email} />
+              user.email && (
+                <DeleteAccount
+                  key={user.id}
+                  id={user.id}
+                  email={user.email}
+                  withGoogle={!hasPassword(user)}
+                  confirmed={!authLink && google?.deleting === user.id}
+                />
+              )
             )}
           </>
         ) : (
           <>
             <h2>{copy[mode].title}</h2>
             <p>{copy[mode].intro}</p>
-            {authLink && !message && (
-              <p role="status" className="demo-banner">
-                That email link is invalid or has expired. Sign in, or request a
-                new password link.
+            {authLink && !message.text && (
+              <p role="status" className="form-message is-error">
+                {authLink === "google"
+                  ? "Google sign-in didn’t finish. Try again, or use your email."
+                  : "That email link is invalid or has expired. Sign in, or request a new password link."}
               </p>
             )}
             {!supabase && (
               <p className="demo-banner">
                 Connect Supabase in .env.local to enable accounts.
               </p>
+            )}
+            {mode !== "forgot" && (
+              <>
+                <GoogleButton
+                  visit={{ terms: termsVersion }}
+                  onStart={() => {
+                    setMessage({ text: "", error: false });
+                    if (next) rememberPath(next);
+                  }}
+                  onError={(text) => setMessage({ text, error: true })}
+                >
+                  Continue with Google
+                </GoogleButton>
+                <small className="google-terms">
+                  By continuing with Google, you accept the{" "}
+                  <Link className="text-link" href="/terms" target="_blank">
+                    terms of use
+                  </Link>{" "}
+                  and the use of your data described on the{" "}
+                  <Link className="text-link" href="/privacy" target="_blank">
+                    privacy page
+                  </Link>
+                  .
+                </small>
+                <p className="or-divider">or use your email</p>
+              </>
             )}
             <form className="stack-form" onSubmit={submit}>
               <label>
@@ -221,23 +282,25 @@ function Account() {
                 />
               </label>
               {mode !== "forgot" && (
-                <label>
-                  Password
-                  <input
-                    type="password"
-                    autoComplete={
-                      mode === "signin" ? "current-password" : "new-password"
-                    }
-                    minLength={mode === "signup" ? 8 : undefined}
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                </label>
+                <PasswordField
+                  key={mode}
+                  label="Password"
+                  isNew={mode === "signup"}
+                  value={password}
+                  onChange={setPassword}
+                />
+              )}
+              {mode === "signin" && (
+                <button
+                  type="button"
+                  className="text-button forgot-link"
+                  onClick={() => switchMode("forgot")}
+                >
+                  Forgot your password?
+                </button>
               )}
               {mode === "signup" && (
                 <>
-                  <small>Use at least 8 characters.</small>
                   <label className="checkbox-label">
                     <input type="checkbox" required />
                     <span>
@@ -259,31 +322,30 @@ function Account() {
                   </small>
                 </>
               )}
+              {feedback}
               <Button disabled={busy || !supabase}>
                 {busy ? "One moment…" : copy[mode].action}
               </Button>
             </form>
-            {mode === "signin" && (
-              <Button variant="ghost" onClick={() => switchMode("forgot")}>
-                Forgot your password?
-              </Button>
-            )}
-            <Button
-              variant="ghost"
-              onClick={() => switchMode(mode === "signin" ? "signup" : "signin")}
-            >
+            <p className="account-switch">
               {mode === "signin"
-                ? "New here? Create an account"
-                : mode === "signup"
-                  ? "Already have an account? Sign in"
-                  : "Back to sign in"}
-            </Button>
+                ? "New here?"
+                : mode === "signup" && "Already have an account?"}
+              <button
+                type="button"
+                className="text-button"
+                onClick={() =>
+                  switchMode(mode === "signin" ? "signup" : "signin")
+                }
+              >
+                {mode === "signin"
+                  ? "Create an account"
+                  : mode === "signup"
+                    ? "Sign in"
+                    : "Back to sign in"}
+              </button>
+            </p>
           </>
-        )}
-        {message && (
-          <p role="status" className="form-message">
-            {message}
-          </p>
         )}
       </section>
     </main>

@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { errorText } from "@/lib/admin";
 import { useCatalog } from "@/components/catalog-provider";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/use-confirm";
 
 type Result = PromiseLike<{
   error: { code?: string; message: string } | null;
@@ -35,59 +36,47 @@ export function Status({
   return <span className={`desk-status is-${tone}`}>{children}</span>;
 }
 
-// Asks once, in place, before doing something that affects visitors or data.
+// Opens a dialog that asks before doing something that affects visitors or data.
 export function ConfirmButton({
   icon,
   label,
   name,
   question,
+  detail,
   confirm,
+  danger,
   onConfirm,
 }: {
   icon: ReactNode;
   label: string;
   name: string;
   question: string;
+  detail?: string;
   confirm: string;
+  danger?: boolean;
   onConfirm: () => Promise<unknown>;
 }) {
-  const [step, setStep] = useState<"idle" | "asking" | "busy" | "back">("idle");
-  if (step === "idle" || step === "back")
-    return (
-      <Button
-        type="button"
-        variant="ghost"
-        aria-label={`${label} ${name}`}
-        autoFocus={step === "back"}
-        onClick={() => setStep("asking")}
-      >
-        {icon} {label}
-      </Button>
-    );
+  const ask = useConfirm();
   return (
-    <div className="desk-confirm" role="group" aria-label={question}>
-      <p>{question}</p>
-      <Button
-        type="button"
-        autoFocus
-        disabled={step === "busy"}
-        onClick={async () => {
-          setStep("busy");
-          await onConfirm();
-          setStep("back");
-        }}
-      >
-        {step === "busy" ? "One moment…" : confirm}
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        disabled={step === "busy"}
-        onClick={() => setStep("back")}
-      >
-        Cancel
-      </Button>
-    </div>
+    <Button
+      type="button"
+      variant="ghost"
+      aria-label={`${label} ${name}`}
+      aria-haspopup="dialog"
+      onClick={() =>
+        void ask({
+          title: question,
+          detail,
+          confirm,
+          danger,
+          run: async () => {
+            await onConfirm();
+          },
+        })
+      }
+    >
+      {icon} {label}
+    </Button>
   );
 }
 
@@ -183,7 +172,9 @@ export function NameRow({
             label="Delete"
             name={name}
             question={`Delete ${name}?`}
+            detail="It can’t be undone."
             confirm="Delete"
+            danger
             onConfirm={onDelete}
           />
         )}

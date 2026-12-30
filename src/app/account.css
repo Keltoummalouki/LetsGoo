@@ -1,0 +1,238 @@
+/* Account page: sign-in, sign-up, password reset and the signed-in panel. */
+.account-page {
+  display: grid;
+  gap: 24px;
+}
+.account-intro h1 {
+  position: relative;
+  width: max-content;
+}
+.account-forward {
+  background: linear-gradient(var(--orange), var(--orange)) 0 100% / 100% 3px
+    no-repeat;
+}
+.account-intro h1 .sparks {
+  position: absolute;
+  left: calc(100% + 4px);
+  bottom: 0.7em;
+  width: 24px;
+}
+.account-intro .page-intro {
+  margin-bottom: 0;
+}
+.shortlist {
+  display: none;
+}
+.shortlist figure {
+  position: relative;
+}
+
+@media (max-width: 359px) {
+  .account-intro h1 .sparks {
+    display: none;
+  }
+}
+
+/* Panel */
+.account-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 24px 20px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.account-panel > h2 + p {
+  margin-top: -4px;
+}
+.account-panel > .button:first-of-type {
+  margin-top: 8px;
+}
+.account-panel .button {
+  align-self: stretch;
+}
+.account-panel .stack-form {
+  margin-top: 0;
+}
+.account-panel :is(input[type="email"], .password-input input) {
+  min-height: 50px;
+  transition: border-color 0.18s;
+}
+.google-button {
+  border-color: var(--field-border);
+}
+.google-terms {
+  color: var(--muted-foreground);
+  text-align: center;
+  text-wrap: balance;
+}
+.or-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 4px 0;
+  font-size: 14px;
+}
+.or-divider::before,
+.or-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border-strong);
+}
+.field {
+  display: grid;
+  gap: 6px;
+}
+.field small {
+  color: var(--muted-foreground);
+}
+.password-input {
+  position: relative;
+}
+.password-input input {
+  padding-right: 54px;
+}
+/* Edge draws its own reveal button beside ours. */
+.password-input input::-ms-reveal {
+  display: none;
+}
+.password-input button {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  border-radius: 10px;
+  color: var(--muted-foreground);
+}
+.password-input button:focus-visible {
+  outline-offset: -3px;
+}
+.text-button {
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+  transition: text-decoration-color 0.18s;
+}
+.forgot-link {
+  justify-self: end;
+  align-self: end;
+  margin-block: -12px -8px;
+  font-size: 14px;
+}
+.account-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 8px;
+  margin: 8px 0 -12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 15px;
+}
+
+@media (hover: hover) {
+  .text-button:hover {
+    text-decoration-color: var(--orange);
+  }
+  .password-input button:hover {
+    color: var(--foreground);
+  }
+  .account-panel :is(input[type="email"], .password-input input):hover {
+    border-color: var(--muted-foreground);
+  }
+}
+@media (min-width: 768px) {
+  .account-page {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+    align-items: start;
+    gap: 40px;
+    padding-top: 64px;
+  }
+  .account-intro h1 {
+    font-size: clamp(34px, 4.3vw, 62px);
+  }
+  .account-panel {
+    padding: 32px;
+  }
+  .shortlist {
+    display: grid;
+    gap: 12px;
+    margin-top: 28px;
+  }
+  .shortlist figure {
+    height: 300px;
+    margin: 0;
+    overflow: hidden;
+    border-radius: 18px;
+    background: var(--skeleton);
+  }
+  .shortlist figcaption {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px 5px 9px;
+    border-radius: 999px;
+    background: var(--surface);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  .shortlist figcaption svg {
+    color: var(--orange);
+    animation: keep 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.35s backwards;
+  }
+  .shortlist small {
+    color: var(--muted-foreground);
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .shortlist figure:not(:first-child) {
+    display: none;
+  }
+}
+@media (min-width: 1024px) {
+  .account-page {
+    grid-template-columns: minmax(0, 1fr) 460px;
+    gap: 72px;
+  }
+  .account-intro h1 .sparks {
+    width: 32px;
+  }
+  .shortlist {
+    grid-template: repeat(2, 178px) auto / 3fr 2fr;
+    margin-top: 32px;
+  }
+  .shortlist figure {
+    height: auto;
+  }
+  .shortlist figure:first-child {
+    grid-row: span 2;
+  }
+  .shortlist figure:nth-child(2) figcaption svg {
+    animation-delay: 0.55s;
+  }
+  .shortlist figure:nth-child(3) figcaption svg {
+    animation-delay: 0.75s;
+  }
+  .shortlist small {
+    grid-column: 1 / -1;
+  }
+}
+/* Each place joins the shortlist: its heart fills in. */
+@keyframes keep {
+  from {
+    transform: scale(0.4);
+    fill: transparent;
+  }
+}

@@ -185,8 +185,10 @@ export function Reviews({
                   icon={<Trash2 size={16} />}
                   label="Delete"
                   name={about}
-                  question="Delete this review for good?"
+                  question="Delete this review?"
+                  detail="It can’t be undone."
                   confirm="Delete review"
+                  danger
                   onConfirm={async () => {
                     if (
                       await act(

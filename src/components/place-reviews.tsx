@@ -10,6 +10,7 @@ import { Dropdown } from "./dropdown";
 import { LoadProblem } from "./loading-skeleton";
 import { SignInLink } from "./sign-in-link";
 import { Button } from "./ui/button";
+import { useConfirm } from "./use-confirm";
 
 function ReviewEditor({
   placeId,
@@ -240,6 +241,7 @@ export function PlaceReviews({
   demo: boolean;
 }) {
   const { catalog, user, reload, setNotice } = useCatalog();
+  const ask = useConfirm();
   const [pages, setPages] = useState(1);
   const list = useCatalogData(`reviews:${placeId}:${pages}`, async (source) => {
     const batches = await Promise.all(
@@ -278,7 +280,19 @@ export function PlaceReviews({
         <article className="review" aria-label="Your review">
           <ReviewBody review={own} />
           {status && <p className="review-status">{status}</p>}
-          <Button variant="ghost" onClick={() => void removeReview(own.id)}>
+          <Button
+            variant="ghost"
+            aria-haspopup="dialog"
+            onClick={() =>
+              void ask({
+                title: "Delete your review?",
+                detail: "It can’t be undone.",
+                confirm: "Delete review",
+                danger: true,
+                run: () => removeReview(own.id),
+              })
+            }
+          >
             <Trash2 size={16} /> Delete my review
           </Button>
         </article>

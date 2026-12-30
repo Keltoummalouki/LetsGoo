@@ -146,8 +146,13 @@ export function Users() {
                     name={name}
                     question={
                       member.suspended
-                        ? `Let ${name} sign in again?`
-                        : `Suspend ${name}? They are signed out and can’t save or review.`
+                        ? `Reactivate ${name}?`
+                        : `Suspend ${name}?`
+                    }
+                    detail={
+                      member.suspended
+                        ? "They can sign in again."
+                        : "They are signed out and can’t save or review."
                     }
                     confirm={member.suspended ? "Reactivate" : "Suspend"}
                     onConfirm={() =>
@@ -166,8 +171,10 @@ export function Users() {
                     icon={<Trash2 size={16} />}
                     label="Delete"
                     name={name}
-                    question={`Delete ${name} for good, with their ${reviews} and saved places?`}
+                    question={`Delete ${name}?`}
+                    detail={`This also deletes their ${reviews} and saved places. It can’t be undone.`}
                     confirm="Delete user"
+                    danger
                     onConfirm={async () => {
                       await change(
                         supabase!.rpc("admin_delete_account", {

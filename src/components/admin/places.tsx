@@ -225,8 +225,10 @@ export function Places({
                   icon={<Trash2 size={16} />}
                   label="Delete"
                   name={p.name}
-                  question={`Delete ${p.name} for good, with its ${plural(placeReviews, "review")} and ${plural(placeDeals, "deal")}?`}
+                  question={`Delete ${p.name}?`}
+                  detail={`This also deletes its ${plural(placeReviews, "review")} and ${plural(placeDeals, "deal")}. It can’t be undone.`}
                   confirm="Delete place"
+                  danger
                   onConfirm={async () => {
                     if (
                       await act(

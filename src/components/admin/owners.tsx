@@ -187,8 +187,13 @@ export function Owners({
                   name={owner.name}
                   question={
                     owner.suspended
-                      ? `Reactivate ${owner.name}? Their published places come back online.`
-                      : `Suspend ${owner.name}? This hides ${owned.length ? plural(owned.length, "place") : "any place they are given"} from visitors, with its deals and reviews.`
+                      ? `Reactivate ${owner.name}?`
+                      : `Suspend ${owner.name}?`
+                  }
+                  detail={
+                    owner.suspended
+                      ? "Their published places come back online."
+                      : `This hides ${owned.length ? plural(owned.length, "place") : "any place they are given"} from visitors, with its deals and reviews.`
                   }
                   confirm={owner.suspended ? "Reactivate" : "Suspend"}
                   onConfirm={async () =>
@@ -209,8 +214,10 @@ export function Owners({
                     icon={<Trash2 size={16} />}
                     label="Delete"
                     name={owner.name}
-                    question={`Delete ${owner.name} and their contact details?`}
+                    question={`Delete ${owner.name}?`}
+                    detail="This also deletes their contact details. It can’t be undone."
                     confirm="Delete owner"
+                    danger
                     onConfirm={async () =>
                       after(
                         await act(

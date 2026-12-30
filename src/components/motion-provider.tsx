@@ -33,7 +33,9 @@ export function MotionProvider({ children }: { children: ReactNode }) {
           smoothWheel: true,
           syncTouch: false,
           anchors: { offset: -28 },
-          prevent: (node) => ["SELECT", "TEXTAREA"].includes(node.tagName),
+          prevent: (node) =>
+            ["SELECT", "TEXTAREA"].includes(node.tagName) ||
+            node.classList.contains("swal2-container"),
         });
         smooth = lenis;
         cleanup = () => {

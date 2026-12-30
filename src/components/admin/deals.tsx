@@ -290,7 +290,9 @@ export function Deals({
                   label="Delete"
                   name={d.title}
                   question={`Delete “${d.title}”?`}
+                  detail="It can’t be undone."
                   confirm="Delete deal"
+                  danger
                   onConfirm={async () => {
                     if (
                       await act(

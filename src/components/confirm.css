@@ -1,0 +1,95 @@
+/* SweetAlert dialogs in the site's own colors, for both themes. */
+.ask {
+  --swal2-width: 440px;
+  --swal2-padding: 28px 24px 24px;
+  --swal2-background: var(--surface);
+  --swal2-color: var(--foreground);
+  --swal2-border: 1px solid var(--border);
+  --swal2-border-radius: 24px;
+  --swal2-backdrop: #0e101699;
+  --swal2-icon-zoom: 0.75;
+  --swal2-title-padding: 4px 0 0;
+  --swal2-html-container-padding: 8px 0 0;
+  --swal2-actions-width: 100%;
+  --swal2-actions-margin: 24px 0 0;
+  --swal2-input-border: 1px solid var(--field-border);
+  --swal2-input-focus-border: 1px solid var(--field-border);
+  --swal2-input-border-radius: 12px;
+  --swal2-input-background: var(--surface);
+  --swal2-validation-message-background: var(--rose-tint);
+  --swal2-validation-message-color: var(--foreground);
+}
+.ask .swal2-popup {
+  font-family: var(--font-sans);
+  font-size: 16px;
+}
+.ask .swal2-icon {
+  margin: 0 auto 4px;
+}
+.ask .swal2-title {
+  font-size: 22px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.ask .swal2-html-container {
+  color: var(--muted-foreground);
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.ask .swal2-input-label {
+  justify-content: flex-start;
+  margin: 20px 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ask .swal2-input {
+  width: 100%;
+  height: 50px;
+  margin: 0;
+  padding: 0 14px;
+  font-size: 16px;
+}
+.ask .swal2-validation-message {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+.ask .swal2-actions {
+  gap: 10px;
+}
+.ask .swal2-actions .button {
+  flex: 1 1 150px;
+  margin: 0;
+  padding-inline: 14px;
+}
+/* Cancel keeps its place while the spinner stands in for the other button. */
+.ask .swal2-loading .button {
+  flex: 0 1 calc(50% - 5px);
+}
+.ask .swal2-loader {
+  margin: 0 auto;
+  border-color: var(--orange) transparent;
+}
+.ask .ask-danger {
+  background: var(--tone);
+  color: var(--background);
+}
+@media (hover: hover) {
+  .ask .ask-danger:hover {
+    background: color-mix(in srgb, var(--tone), var(--foreground) 14%);
+    color: var(--background);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ask {
+    --swal2-show-animation: none;
+    --swal2-hide-animation: none;
+  }
+  .ask .swal2-icon,
+  .ask .swal2-icon * {
+    animation: none !important;
+  }
+}

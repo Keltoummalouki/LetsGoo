@@ -58,14 +58,10 @@
 .desk-report svg { flex-shrink: 0; color: var(--orange-ink); }
 .desk-row-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-left: -12px; }
 .is-short .desk-row-actions { margin: 0 -12px 0 0; }
-.desk-row .desk-row-actions:has(.desk-confirm) { flex: 1 1 100%; margin: 0 0 0 -12px; }
 .desk-row-actions .button-ghost { min-height: 44px; padding: 8px 12px; font-size: 14px; }
 .desk-status { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--muted); color: var(--muted-foreground); font-size: 12.5px; font-weight: 700; letter-spacing: 0; line-height: 1.55; vertical-align: 1px; }
 .desk-status.is-on { background: var(--green-tint); color: var(--green-ink); }
 .desk-status.is-warn { background: var(--amber-tint); color: var(--foreground); }
-.desk-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 1 100%; margin-left: 12px; padding: 14px; border-radius: 14px; background: var(--muted); }
-.desk-confirm p { width: 100%; color: var(--foreground); font-size: 15px; overflow-wrap: anywhere; }
-.desk-confirm .button { min-height: 44px; }
 .desk-rename { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .desk-rows .desk-rename { margin: 0; padding: 14px 0; }
 .desk-rename input { flex: 1 1 200px; }

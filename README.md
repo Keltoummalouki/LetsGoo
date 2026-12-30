@@ -306,6 +306,18 @@ Supabase sends these emails, and their live copies are in **Supabase Dashboard �
 | `confirm-signup.html` | Confirm sign up | Confirm your email address |
 | `reset-password.html` | Reset password | Reset your password |
 
+#### Google sign-in
+
+"Continue with Google" stays unavailable, and says so, until Google is switched on in Supabase. For each project:
+
+1. In [Google Auth Platform](https://console.cloud.google.com/auth/clients), set up the consent screen (External) and create an OAuth client of type **Web application**.
+2. Under **Authorized JavaScript origins**, add the Site URL from the table above.
+3. Under **Authorized redirect URIs**, add `https://<project-ref>.supabase.co/auth/v1/callback`. Supabase shows the exact address on its Google provider page.
+4. In **Supabase Dashboard → Authentication → Sign In / Providers → Google**, turn it on and paste the client ID and secret. The secret belongs only there, never in this repository.
+5. Publish the consent screen before launch. While it is in testing, only the test users you list can sign in.
+
+Google returns to `/account`, so the redirect URLs above must match the address you use. If the dev server runs on another port, such as 3001, add `http://localhost:3001/account` too.
+
 ### 4. Start the development server
 
 ```bash

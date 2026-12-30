@@ -45,6 +45,11 @@ export default function PrivacyPage() {
           for security.
         </li>
         <li>
+          <strong>Google sign-in, if you use it:</strong> Google sends us your
+          email address, name, profile photo address and Google account number.
+          We use them to sign you in. We never see your Google password.
+        </li>
+        <li>
           <strong>Saved places:</strong> the places you save, to show you your
           list.
         </li>
@@ -71,8 +76,8 @@ export default function PrivacyPage() {
         </li>
       </ul>
       <p>
-        An email address and password are required to open an account. Without
-        them you can still browse, but not save places or post reviews.
+        An email address, with a password or a Google account, is required to
+        open an account. Without one you can still browse, but not save places or post reviews.
         Everything else is optional.
       </p>
       <p>
@@ -110,6 +115,7 @@ export default function PrivacyPage() {
         <li>
           Google, when the map on a place page loads. Google then receives your
           IP address and may use its own cookies, under its own privacy policy.
+          If you sign in with Google, it also knows that you use LetsGoo.
         </li>
         <li>
           Sites that host some photos, such as Wikimedia Commons, when a photo
@@ -124,8 +130,9 @@ export default function PrivacyPage() {
       <h2>On your device</h2>
       <p>
         LetsGoo saves your sign-in session and your light or dark theme in your
-        browser. When you create an account, it also saves the page to bring you
-        back to, and ignores it after an hour. All are needed for features you
+        browser. When you create an account or continue with Google, it also saves
+        the page to bring you back to, and ignores it after an hour. While you are
+        at Google, it notes why you went until you return or close the tab. All are needed for features you
         choose to use. Signing out removes the session, and clearing your
         browser’s site data removes everything.
       </p>

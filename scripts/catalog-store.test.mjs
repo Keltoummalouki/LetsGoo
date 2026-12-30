@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readAuthLink } from "../src/lib/auth-link.ts";
+import { hasPassword } from "../src/lib/google-return.ts";
 import { CatalogStore } from "../src/lib/catalog-store.ts";
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
@@ -400,6 +401,20 @@ test("reads the outcome of a Supabase email link", () => {
   );
   assert.equal(readAuthLink("#main"), null);
   assert.equal(readAuthLink(""), null);
+});
+
+test("tells a failed Google sign-in from a failed email link", () => {
+  assert.equal(readAuthLink("#error=access_denied", true), "google");
+  assert.equal(readAuthLink("#access_token=t", true), null);
+  assert.equal(readAuthLink("#access_token=t&type=recovery", true), "recovery");
+});
+
+test("only accounts without a password confirm a deletion with Google", () => {
+  const having = (providers) => hasPassword({ app_metadata: { providers } });
+  assert.equal(having(["google"]), false);
+  assert.equal(having(["email", "google"]), true);
+  assert.equal(having(["email"]), true);
+  assert.equal(having(undefined), true);
 });
 
 test("a recovery link stays open until the password is updated", async (t) => {

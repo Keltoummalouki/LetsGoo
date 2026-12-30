@@ -3,7 +3,7 @@ import { member, must, newPlace, password, reviewText, server } from "./data";
 
 async function signIn(page: Page, email: string) {
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 
@@ -31,12 +31,38 @@ test("a wrong password keeps people on the form, and outside links are ignored",
   const reader = await member();
   await page.goto("/account?next=//evil.example/places");
   await page.getByLabel("Email").fill(reader.email);
-  await page.getByLabel("Password").fill("not-the-password");
+  await page.getByLabel("Password", { exact: true }).fill("not-the-password");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByText("Invalid login credentials")).toBeVisible();
   await signIn(page, reader.email);
   await expect(page.getByRole("heading", { name: "You’re in." })).toBeVisible();
   await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/account/);
+});
+
+test("Google sign-in opens Google and comes back to the account page", async ({ page }) => {
+  // The local Supabase has no Google keys, so stand in for its two answers.
+  await page.route("**/auth/v1/settings", (route) =>
+    route.fulfill({ json: { external: { google: true } } }),
+  );
+  await page.route("**/auth/v1/authorize**", (route) => {
+    const back = new URL(new URL(route.request().url()).searchParams.get("redirect_to")!);
+    expect(back.pathname).toBe("/account");
+    back.search = back.hash = "error=access_denied&error_description=Cancelled";
+    return route.fulfill({ status: 302, headers: { location: back.href } });
+  });
+  await page.goto("/account?next=/deals");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await expect(page.getByText("Google sign-in didn’t finish.")).toBeVisible();
+  await expect(page).toHaveURL(/\/account$/);
+  // Signing in another way still returns to the page they came from.
+  await signIn(page, (await member()).email);
+  await expect(page).toHaveURL("/deals");
+});
+
+test("Google sign-in says so when it is switched off", async ({ page }) => {
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await expect(page.getByText("Google sign-in isn’t available yet.")).toBeVisible();
 });
 
 test("a review waits for approval, then can be reported and hidden", async ({ page, browser }) => {

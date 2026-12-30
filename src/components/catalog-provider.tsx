@@ -111,9 +111,16 @@ export function CatalogProvider({
     [facets],
   );
   // Supabase clears its sign-in tokens from the URL, but the router restores them.
+  // A failed Google sign-in also leaves its error in the query.
   useEffect(() => {
-    if (!state.authLoading && /[#&](access_token|error)=/.test(location.hash))
-      window.history.replaceState(null, "", location.pathname + location.search);
+    if (state.authLoading || !/[#&](access_token|error)=/.test(location.hash)) return;
+    const query = new URLSearchParams(location.search);
+    for (const name of ["error", "error_code", "error_description"]) query.delete(name);
+    window.history.replaceState(
+      null,
+      "",
+      location.pathname + (query.size ? `?${query}` : ""),
+    );
   }, [state.authLoading]);
   return (
     <Context.Provider
