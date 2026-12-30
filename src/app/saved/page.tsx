@@ -1,27 +1,32 @@
 "use client";
 import Link from "next/link";
 import { Heart } from "lucide-react";
-import { useCatalog } from "@/components/catalog-provider";
+import { useCatalog, useCatalogData } from "@/components/catalog-provider";
+import { LoadProblem } from "@/components/loading-skeleton";
+import { SignInLink } from "@/components/sign-in-link";
 import { PlaceCard } from "@/components/place-card";
 export default function Saved() {
   const {
-    places,
     saved,
     user,
-    loading,
     authLoading,
     savedLoading,
     accountError,
     retryAccount,
   } = useCatalog();
-  const list = places.filter((p) => saved.includes(p.id) && p.published);
+  const { data, loading, failed, retry } = useCatalogData(
+    `saved:${[...saved].sort().join()}`,
+    (catalog) => catalog.cards(saved),
+  );
+  // Keep the rest in place while a removed card is on its way out.
+  const list = (data ?? []).filter((p) => saved.includes(p.id));
   return (
     <main id="main" className="page">
       <h1>Your next good days.</h1>
       <p className="page-intro">
         A little shortlist of places you’d love to go.
       </p>
-      {loading || authLoading || savedLoading ? (
+      {(loading && !list.length) || authLoading || savedLoading ? (
         <p>Loading your shortlist…</p>
       ) : accountError ? (
         <div className="empty-state">
@@ -34,6 +39,8 @@ export default function Saved() {
             Try again
           </button>
         </div>
+      ) : failed ? (
+        <LoadProblem what="your saved places" onRetry={retry} />
       ) : list.length ? (
         <div className="place-grid">
           {list.map((p) => (
@@ -53,12 +60,15 @@ export default function Saved() {
               ? "Tap the heart on a place to save it here."
               : "Sign in to keep your favorite places together across devices."}
           </p>
-          <Link
-            className="button button-primary"
-            href={user ? "/explore" : "/account"}
-          >
-            {user ? "Discover places" : "Sign in to save places"}
-          </Link>
+          {user ? (
+            <Link className="button button-primary" href="/explore">
+              Discover places
+            </Link>
+          ) : (
+            <SignInLink className="button button-primary">
+              Sign in to save places
+            </SignInLink>
+          )}
         </div>
       )}
     </main>

@@ -1,21 +1,24 @@
 "use client";
-import { availableToday, scheduleText } from "@/lib/deal-schedule";
-import { LoadingSkeleton } from "@/components/loading-skeleton";
+import { scheduleText } from "@/lib/deal-schedule";
+import { LoadingSkeleton, LoadProblem } from "@/components/loading-skeleton";
 import { DealCard } from "@/components/deal-card";
 import Link from "next/link";
 import { Tag } from "lucide-react";
-import { useCatalog } from "@/components/catalog-provider";
+import { useCatalogData } from "@/components/catalog-provider";
 export default function Deals() {
-  const { deals, places, loading } = useCatalog();
-  const active = deals.filter((d) => availableToday(d)).flatMap((deal) => {
-    const place = places.find((p) => p.id === deal.place_id && p.published);
-    return place ? [{ deal, place }] : [];
-  });
+  const {
+    data: active = [],
+    loading,
+    failed,
+    retry,
+  } = useCatalogData("offers", (catalog) => catalog.offers());
   return (
     <main id="main" className="page">
       <h1>Good plans. Better prices.</h1>
       <p className="page-intro">A little extra reason to get out there.</p>
-      {loading ? (
+      {failed ? (
+        <LoadProblem what="the offers" onRetry={retry} />
+      ) : loading && !active.length ? (
         <LoadingSkeleton label="Loading offers" />
       ) : active.length ? (
         <div className="deal-list">

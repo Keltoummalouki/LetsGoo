@@ -134,7 +134,12 @@ export async function checkDatabase(
     {
       table: "reviews",
       label: "Reviews",
-      query: { select: "id,place_id,display_name" },
+      query: { select: "id,place_id,display_name,status" },
+    },
+    {
+      table: "place_cards",
+      label: "Place search",
+      query: { select: "id" },
     },
     {
       table: "deals",
@@ -145,6 +150,12 @@ export async function checkDatabase(
       table: "places",
       label: "Draft place visibility",
       query: { select: "id", published: "eq.false" },
+      mustBeEmpty: true,
+    },
+    {
+      table: "reviews",
+      label: "Unapproved review visibility",
+      query: { select: "id", status: "neq.published" },
       mustBeEmpty: true,
     },
     {
@@ -253,7 +264,7 @@ async function main() {
     return;
   }
   console.log(
-    "PASS Configuration: project origin and public key format validated",
+    `PASS Configuration: checking ${new URL(config.url).host}`,
   );
   const results = await checkDatabase(config);
   for (const result of results) {

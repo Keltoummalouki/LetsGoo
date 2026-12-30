@@ -9,11 +9,14 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "node --test scripts/*.test.mjs",
+    "test:e2e": "playwright test",
+    "photos": "node scripts/host-photos.mjs",
     "db:types": "node scripts/db-types.mjs",
     "db:check": "node scripts/db-check.mjs",
     "format": "prettier --write src"
   },
   "dependencies": {
+    "@sentry/nextjs": "11.30.0",
     "@supabase/supabase-js": "2.118.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
@@ -26,6 +29,7 @@
     "tailwind-merge": "3.7.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@tailwindcss/postcss": "4.3.3",
     "@types/node": "26.6.5",
     "@types/react": "19.3.0",
@@ -33,6 +37,8 @@
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.3",
     "prettier": "3.9.10",
+    "sharp": "0.35.6",
+    "supabase": "3.8.0",
     "tailwindcss": "4.3.3",
     "typescript": "6.0.3"
   }

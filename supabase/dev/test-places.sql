@@ -1,12 +1,14 @@
--- LetsGoo: expanded Casablanca discovery/search test catalog
+-- DEV ONLY. Extra places for testing search and filters. Run dev/mark-as-dev.sql once first.
 -- Research checked: 28 December 2026. This is a TEST seed, not a guarantee of live operations.
 -- Source links are stored in website where available. Reconfirm prices, hours and availability before production use.
--- Schema compatibility: this seed makes places.price nullable so unknown prices are not incorrectly indexed as FREE.
--- Update the UI to render NULL as 'Price not confirmed' before running the price-filter tests.
 
 BEGIN;
 
-ALTER TABLE public.places ALTER COLUMN price DROP NOT NULL;
+do $$ begin
+  if to_regnamespace('this_is_dev') is null then
+    raise exception 'Stopped: this project is not marked as dev. Nothing was changed.';
+  end if;
+end $$;
 
 INSERT INTO public.categories(name) VALUES
   ('Outdoors'), ('Culture'), ('Entertainment'), ('Sports & activities'),

@@ -1,4 +1,5 @@
-import type { Deal } from "./data";
+import type { Deal } from "./data.ts";
+import { casablancaDate } from "./deal-schedule.ts";
 
 export type Area = { name: string; city: string };
 export type Owner = {
@@ -10,8 +11,9 @@ export type Owner = {
   suspended: boolean;
   created_at: string;
 };
-export const defaultCity = "Casablanca";
+export { defaultCity } from "./data.ts";
 export const migrationFile = "20261229000000_admin_dashboard.sql";
+export const reviewsMigrationFile = "20261230010000_reviews_and_search.sql";
 
 export function adminHref(
   section: string,
@@ -35,9 +37,7 @@ export function plural(count: number, one: string, many = `${one}s`) {
 }
 export type DealState = "live" | "scheduled" | "ended";
 export function dealState(deal: Deal, now = new Date()): DealState {
-  const today = now.toLocaleDateString("en-CA", {
-    timeZone: "Africa/Casablanca",
-  });
+  const today = casablancaDate(now);
   if (deal.expires_at < today) return "ended";
   return deal.starts_on && deal.starts_on > today ? "scheduled" : "live";
 }
@@ -55,7 +55,7 @@ export const isOutdated = (error: DatabaseError | null) =>
   !!error?.code && outdated.includes(error.code);
 export function errorText(error: DatabaseError) {
   if (isOutdated(error))
-    return `Your database needs an update first. Run ${migrationFile} in the Supabase SQL editor.`;
+    return `Your database needs an update first. Run ${migrationFile} and the files after it that you have not run yet, in the Supabase SQL editor.`;
   if (error.code === "23503")
     return "This is still in use. Move or remove what depends on it first.";
   if (error.code === "23505") return "That name or link is already used.";

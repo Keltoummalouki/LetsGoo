@@ -13,9 +13,10 @@ import {
   Tag,
   Users as UsersIcon,
 } from "lucide-react";
-import { adminHref, migrationFile } from "@/lib/admin";
+import { adminHref, migrationFile, reviewsMigrationFile } from "@/lib/admin";
 import { useCatalog } from "@/components/catalog-provider";
 import { LoadingSkeleton } from "@/components/loading-skeleton";
+import { SignInLink } from "@/components/sign-in-link";
 import { Button } from "@/components/ui/button";
 import { Categories } from "@/components/admin/categories";
 import { Deals } from "@/components/admin/deals";
@@ -60,9 +61,7 @@ function Gate() {
       <main id="main" className="page empty-state">
         <h1>Dashboard</h1>
         <p>Sign in with an administrator account to continue.</p>
-        <Link href="/account" className="button button-primary">
-          Sign in
-        </Link>
+        <SignInLink className="button button-primary">Sign in</SignInLink>
       </main>
     );
   if (!admin && accountError)
@@ -88,7 +87,8 @@ function Gate() {
 }
 function Dashboard({ userId }: { userId: string }) {
   const params = useSearchParams();
-  const { places: all, demo, loading } = useCatalog();
+  const { places, deskLoading, loadDesk, catalog } = useCatalog();
+  useEffect(() => void loadDesk(), [loadDesk]);
   const directory = useDirectory(userId);
   const current =
     sections.find(({ key }) => key === params.get("section")) ?? sections[0];
@@ -100,13 +100,10 @@ function Dashboard({ userId }: { userId: string }) {
       nav.current!.scrollLeft =
         tab.offsetLeft - (nav.current!.clientWidth - tab.offsetWidth) / 2;
   }, [current.key]);
-  // Sample places stand in for an unreachable catalog; they can't be managed.
-  const places = demo ? [] : all;
   const edit = params.get("edit") ?? "";
   const placeId = params.get("place") ?? "";
   const status = params.get("status") ?? "";
-  const waiting =
-    directory.status === "loading" || (loading && !places.length && !demo);
+  const waiting = directory.status === "loading" || deskLoading;
   return (
     <main id="main" className="page admin-page city-desk">
       <aside className="desk-rail">
@@ -132,6 +129,13 @@ function Dashboard({ userId }: { userId: string }) {
             Owners, cities and the user list need a database update. Run{" "}
             <code>{migrationFile}</code> in the Supabase SQL editor, then reload
             this page.
+          </p>
+        )}
+        {directory.upgraded && catalog && !catalog.moderated && (
+          <p className="desk-alert" role="status">
+            Review approval, reports and fast search need a database update. Run{" "}
+            <code>{reviewsMigrationFile}</code> in the Supabase SQL editor, then
+            reload this page.
           </p>
         )}
         {directory.status === "error" && (
@@ -166,7 +170,7 @@ function Dashboard({ userId }: { userId: string }) {
               />
             )}
             {current.key === "reviews" && (
-              <Reviews places={places} placeId={placeId} />
+              <Reviews places={places} placeId={placeId} status={status} />
             )}
             {current.key === "owners" && directory.upgraded && (
               <Owners places={places} directory={directory} edit={edit} />

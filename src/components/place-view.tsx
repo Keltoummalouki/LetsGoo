@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   CalendarCheck,
-  Check,
   ChevronRight,
   Clock,
   Coins,
@@ -20,24 +19,22 @@ import {
   Smile,
   Star,
   Tag,
-  Trash2,
   User,
   Users,
 } from "lucide-react";
-import { availableToday, scheduleText } from "@/lib/deal-schedule";
+import { scheduleText } from "@/lib/deal-schedule";
 import { exploreHref } from "@/lib/discovery";
 import { days, openStatus, casablancaNow } from "@/lib/visit";
-import { supabase } from "@/lib/supabase";
-import type { Place, Review } from "@/lib/data";
-import { useCatalog } from "@/components/catalog-provider";
+import { defaultCity, type Place } from "@/lib/data";
+import { useCatalog, useCatalogData } from "@/components/catalog-provider";
 import { categoryStyle } from "@/components/category-icon";
 import { ActivityIcon } from "@/components/activity-icon";
-import { LoadingSkeleton } from "@/components/loading-skeleton";
+import { LoadingSkeleton, LoadProblem } from "@/components/loading-skeleton";
 import { PlaceGallery } from "@/components/place-gallery";
 import { PlaceLocation } from "@/components/place-location";
+import { PlaceReviews } from "@/components/place-reviews";
 import { PlaceTabs } from "@/components/place-tabs";
 import { Brand } from "@/components/shell";
-import { Button } from "@/components/ui/button";
 
 const audienceLabels: Record<string, { label: string; Icon: typeof Users; tone: string }> = {
   Solo: { label: "Solo", Icon: User, tone: "blue" },
@@ -54,133 +51,87 @@ function shiftText(place: Place, day: (typeof days)[number]) {
     ? `${shift.open} – ${shift.pause.start}, ${shift.pause.end} – ${shift.close}`
     : `${shift.open} – ${shift.close}`;
 }
-function ReviewEditor({
-  placeId,
-  userId,
-  existing,
-}: {
-  placeId: string;
-  userId: string;
-  existing: Review | undefined;
-}) {
-  const { reload, setNotice } = useCatalog();
-  const [body, setBody] = useState(existing?.body ?? ""),
-    [rating, setRating] = useState(String(existing?.rating ?? 5)),
-    [busy, setBusy] = useState(false);
-
-  const [name,setName] = useState(existing?.display_name ?? "");
-  const [errorText,setErrorText] = useState("");
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!supabase || busy) return;
-    if(body.trim().length < 10) { setErrorText("Describe your visit in at least 10 characters."); return; }
-    setErrorText(""); setBusy(true);
-    try {
-      const { error } = await supabase.from("reviews").upsert(
-        {
-          ...(existing ? { id: existing.id } : {}),
-          place_id: placeId,
-          user_id: userId,
-          rating: Number(rating),
-          body:body.trim(),
-          ...(name.trim() || existing?.display_name ? {display_name:name.trim() || null} : {}),
-        },
-        { onConflict: "user_id,place_id" },
-      );
-      if (error) throw new Error(error.message);
-      await reload();
-      setNotice("Your review was published as a community report.");
-    } catch (e) {
-      setErrorText(
-        e instanceof Error
-          ? e.message
-          : "Could not publish your review. Try again.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
+function BackBar() {
+  const router = useRouter();
   return (
-    <form className="stack-form" onSubmit={submit}>
-      <h3>{existing ? "Update your review" : "How was your visit?"}</h3>
-      <fieldset><legend>Rating</legend><div className="review-stars">{[1,2,3,4,5].map(n=><label key={n} className="star-choice"><input type="radio" name="rating" aria-label={n+" stars"} checked={Number(rating)===n} onChange={()=>setRating(String(n))}/><Star aria-hidden="true" fill={Number(rating)>=n?"currentColor":"none"}/></label>)}</div></fieldset>
-      <label>Public name (optional)<input value={name} maxLength={80} onChange={e=>setName(e.target.value)} placeholder="Leave blank for an anonymous review"/></label>
-      <label>
-        Your experience
-        <textarea
-          required
-          aria-describedby="review-length"
-          maxLength={2000}
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          placeholder="What should the next visitor know?"
-        />
-      </label>
-      <small id="review-length">At least 10 characters · {body.trim().length}/2000</small>
-      {errorText && <p role="alert">{errorText}</p>}
-      <Button disabled={busy}><Check size={16}/>
-        {busy ? "Publishing…" : existing ? "Update review" : "Publish review"}
-      </Button>
-    </form>
+    <button
+      className="icon-button"
+      aria-label="Back"
+      onClick={() => {
+        if (window.history.length > 1) router.back();
+        else router.push("/explore");
+      }}
+    >
+      <ArrowLeft />
+    </button>
   );
 }
-export function PlaceView({ slug }: { slug: string }) {
-  const router = useRouter();
+function PlaceMissing({
+  loading,
+  failed,
+  onRetry,
+}: {
+  loading: boolean;
+  failed: boolean;
+  onRetry: () => void;
+}) {
+  return (
+    <main id="main" className="page">
+      <div className="place-bar">
+        <BackBar />
+        <Brand />
+      </div>
+      {loading ? (
+        <LoadingSkeleton label="Loading place" />
+      ) : failed ? (
+        <LoadProblem what="this place" onRetry={onRetry} />
+      ) : (
+        <div className="empty-state">
+          <h1>Place not found</h1>
+          <p>It may have been moved or unpublished.</p>
+          <Link className="button button-primary" href="/explore">
+            Explore places
+          </Link>
+        </div>
+      )}
+    </main>
+  );
+}
+// The server sends the place itself. Reviews, deals and saves load in the browser.
+export function PlaceView({
+  slug,
+  initialPlace,
+}: {
+  slug: string;
+  initialPlace?: Place;
+}) {
   const [allActivities, setAllActivities] = useState(false);
   const {
-    places,
-    reviews,
-    deals,
-    loading,
-    demo,
+    cities,
+    demo: sampleCatalog,
     saved,
     toggleSave,
     pendingSaves,
     authLoading,
     savedLoading,
-    user,
-    reload,
     setNotice,
   } = useCatalog();
-  const place = places.find((p) => p.slug === slug && p.published);
-  const goBack = () => {
-    if (window.history.length > 1) router.back();
-    else router.push("/explore");
-  };
-  if (loading || !place)
-    return (
-      <main id="main" className="page">
-        <div className="place-bar">
-          <button className="icon-button" aria-label="Back" onClick={goBack}>
-            <ArrowLeft />
-          </button>
-          <Brand />
-        </div>
-        {loading ? (
-          <LoadingSkeleton label="Loading place" />
-        ) : (
-          <div className="empty-state">
-            <h1>Place not found</h1>
-            <p>It may have been moved or unpublished.</p>
-            <Link className="button button-primary" href="/explore">
-              Explore places
-            </Link>
-          </div>
-        )}
-      </main>
-    );
+  const {
+    data: details,
+    loading,
+    failed,
+    retry,
+  } = useCatalogData(`place:${slug}`, (catalog) => catalog.place(slug));
+  const place = details?.place ?? initialPlace;
+  if (!place)
+    return <PlaceMissing loading={loading} failed={failed} onRetry={retry} />;
+  // Samples replace the catalog when it is unreachable, but not a real place.
+  const demo = sampleCatalog && !!details;
 
   const visit = place.visit ?? {};
-  const placeReviews = reviews.filter((r) => r.place_id === place.id);
-  const average = placeReviews.length
-    ? placeReviews.reduce((sum, r) => sum + r.rating, 0) / placeReviews.length
-    : 0;
-  const reviewCount = `${placeReviews.length} ${placeReviews.length === 1 ? "review" : "reviews"}`;
-  const existing = placeReviews.find((r) => r.user_id === user?.id);
-  const offers = deals.filter(
-    (d) => d.place_id === place.id && availableToday(d),
-  );
+  const reviewTotal = details?.review_count ?? 0;
+  const reviewCount = `${reviewTotal} ${reviewTotal === 1 ? "review" : "reviews"}`;
+  const offers = details?.deals ?? [];
   const photos = [
     ...new Set([place.image || "/placeholder.svg", ...(visit.photos ?? [])]),
   ];
@@ -188,7 +139,7 @@ export function PlaceView({ slug }: { slug: string }) {
     .split(",")
     .map((a) => a.trim())
     .filter(Boolean);
-  const city = place.city ?? "Casablanca";
+  const city = place.city ?? defaultCity;
   const address =
     place.address.trim() || [place.name, place.neighborhood].join(", ");
   const destination = encodeURIComponent(
@@ -213,14 +164,7 @@ export function PlaceView({ slug }: { slug: string }) {
   const status = openStatus(visit.schedule);
   const today = casablancaNow().day;
   const franchise = visit.franchise?.trim();
-  const branches = franchise
-    ? places.filter(
-        (p) =>
-          p.id !== place.id &&
-          p.published &&
-          p.visit?.franchise?.trim().toLowerCase() === franchise.toLowerCase(),
-      )
-    : [];
+  const branches = details?.branches ?? [];
   const { Icon: CategoryIcon } = categoryStyle(place.category);
   const isSaved = saved.includes(place.id);
   const saveProps = {
@@ -244,12 +188,6 @@ export function PlaceView({ slug }: { slug: string }) {
       setNotice("Couldn’t share this page. Copy the address from your browser.");
     }
   }
-  async function removeReview(id: string) {
-    if (!supabase) return;
-    const { error } = await supabase.from("reviews").delete().eq("id", id);
-    if (error) setNotice(error.message);
-    else await reload();
-  }
   const mainAction = booking ? (
     <a className="button button-orange" href={booking} target="_blank" rel="noreferrer">
       <CalendarCheck size={21} aria-hidden="true" /> Check availability
@@ -262,9 +200,7 @@ export function PlaceView({ slug }: { slug: string }) {
   return (
     <main id="main" className="page place-page">
       <div className="place-bar">
-        <button className="icon-button" aria-label="Back" onClick={goBack}>
-          <ArrowLeft />
-        </button>
+        <BackBar />
         <Brand />
         <button
           {...saveProps}
@@ -301,10 +237,10 @@ export function PlaceView({ slug }: { slug: string }) {
             <div>
               <h1>{place.name}</h1>
               <p className="place-facts">
-                {placeReviews.length > 0 && (
+                {!!details?.rating && (
                   <a className="place-rating" href="#reviews">
                     <Star size={19} fill="currentColor" aria-hidden="true" />
-                    <strong>{average.toFixed(1)}</strong>
+                    <strong>{details.rating.toFixed(1)}</strong>
                     <span>({reviewCount})</span>
                   </a>
                 )}
@@ -313,7 +249,10 @@ export function PlaceView({ slug }: { slug: string }) {
                 </Link>
               </p>
               <p className="place-facts">
-                <Link href={exploreHref({ area: place.neighborhood })}>
+                <Link href={exploreHref({
+                    city: cities.length > 1 ? city : "",
+                    area: place.neighborhood,
+                  })}>
                   <MapPin size={18} aria-hidden="true" /> {place.neighborhood}, {city}
                 </Link>
                 {status && (
@@ -371,7 +310,7 @@ export function PlaceView({ slug }: { slug: string }) {
             { id: "tips", label: "Tips", underInfo: true },
             {
               id: "reviews",
-              label: `Reviews (${placeReviews.length})`,
+              label: details ? `Reviews (${reviewTotal})` : "Reviews",
               short: "Reviews",
             },
           ]}
@@ -561,7 +500,7 @@ export function PlaceView({ slug }: { slug: string }) {
             )}
             <small>
               {place.verified_at
-                ? `Information reviewed ${new Date(place.verified_at).toLocaleDateString("en-GB")}.`
+                ? `Information reviewed ${new Date(place.verified_at).toLocaleDateString("en-GB", { timeZone: "Africa/Casablanca" })}.`
                 : "Information not yet verified."}{" "}
               Prices and hours can change. Confirm with the venue.
             </small>
@@ -600,57 +539,7 @@ export function PlaceView({ slug }: { slug: string }) {
               </ul>
             </section>
           )}
-          <section id="reviews">
-            <h2>
-              Reviews <span className="count">{placeReviews.length}</span>
-            </h2>
-            <p className="muted">
-              Visitor reports are personal experiences and have not been
-              verified by LetsGoo.
-            </p>
-            {placeReviews.map((r) => (
-              <article className="review" key={r.id}>
-                <div>
-                  <strong>
-                    <span className="review-stars" aria-label={r.rating+" out of 5 stars"}>{[1,2,3,4,5].map(n=><Star key={n} size={16} fill={n<=r.rating?"currentColor":"none"}/>)}</span> {r.display_name || "Anonymous visitor"}
-                  </strong>
-                  <span>
-                    {new Date(r.created_at).toLocaleDateString("en-GB")}
-                  </span>
-                </div>
-                <p>{r.body}</p>
-                {r.user_id === user?.id && (
-                  <Button
-                    variant="ghost"
-                    onClick={() => void removeReview(r.id)}
-                  >
-                    <Trash2 size={16}/> Delete my review
-                  </Button>
-                )}
-              </article>
-            ))}
-            {!placeReviews.length && (
-              <p>No reviews yet. Be the first to share something useful.</p>
-            )}
-            {!demo && user ? (
-              <ReviewEditor
-                key={`${place.id}:${user.id}:${existing?.id ?? "new"}`}
-                placeId={place.id}
-                userId={user.id}
-                existing={existing}
-              />
-            ) : (
-              <p className="muted">
-                {demo ? (
-                  "Reviews are available on real listings."
-                ) : (
-                  <Link href="/account">
-                    Sign in to share your experience →
-                  </Link>
-                )}
-              </p>
-            )}
-          </section>
+          <PlaceReviews placeId={place.id} count={reviewTotal} demo={demo} />
         </div>
       </div>
       <div className="place-cta">

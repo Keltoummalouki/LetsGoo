@@ -1,8 +1,9 @@
-import type { Deal, Place, Review } from "./data";
+import { defaultCity, type Deal, type Place, type Review } from "./data.ts";
 
 export type Filters = {
   q: string;
   category: string;
+  city: string;
   area: string;
   group: string;
   budget: string;
@@ -15,6 +16,7 @@ export type Filters = {
 export const emptyFilters: Filters = {
   q: "",
   category: "",
+  city: "",
   area: "",
   group: "",
   budget: "",
@@ -109,15 +111,15 @@ function plain(text: string) {
     .replace(/æ/g, "ae")
     .replace(/['’‘-]/g, " ");
 }
+export const searchWords = (search: string) =>
+  plain(search).split(/\s+/).filter(Boolean);
 // Every word must appear somewhere, in any order.
 export function matches(
   search: string,
   ...fields: (string | null | undefined)[]
 ) {
   const text = plain(fields.filter(Boolean).join(" "));
-  return plain(search)
-    .split(/\s+/)
-    .every((word) => text.includes(word));
+  return searchWords(search).every((word) => text.includes(word));
 }
 
 export function filterPlaces(
@@ -135,8 +137,10 @@ export function filterPlaces(
         p.description,
         p.activities,
         p.neighborhood,
+        p.city,
         p.category,
       ) &&
+      (!f.city || (p.city ?? defaultCity) === f.city) &&
       (!f.area || p.neighborhood === f.area) &&
       (!f.group || p.audience.includes(f.group)) &&
       (!f.budget || (p.price !== null && p.price <= Number(f.budget))) &&

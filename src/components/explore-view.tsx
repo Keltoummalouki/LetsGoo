@@ -1,21 +1,21 @@
 "use client";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Search, Shapes, SlidersHorizontal, X } from "lucide-react";
-import { useCatalog } from "./catalog-provider";
+import { useCatalog, useCatalogData, type Seed } from "./catalog-provider";
 import { AreaSelect } from "./area-select";
 import { Dropdown } from "./dropdown";
+import { LoadProblem } from "./loading-skeleton";
 import { jumpTo } from "./motion-provider";
 import { Pagination } from "./pagination";
 import { CardSkeletons, PlaceCard } from "./place-card";
 import { Button } from "./ui/button";
-import { categoryOrder, categoryStyle } from "./category-icon";
+import { categoriesIn, categoryStyle } from "./category-icon";
+import type { Results } from "@/lib/catalog";
+import { defaultCity } from "@/lib/data";
 import {
   emptyFilters,
   exploreHref,
-  filterPlaces,
-  paginate,
-  ratingsByPlace,
   readFilters,
   readPage,
   type Filters,
@@ -32,6 +32,7 @@ const panelKeys = [
 const chipLabel: Partial<Record<keyof Filters, (value: string) => string>> = {
   q: (v) => `“${v}”`,
   category: (v) => v,
+  city: (v) => v,
   area: (v) => v,
   group: (v) => v,
   budget: (v) => (Number(v) === 0 ? "No cost" : `Up to ${v} MAD`),
@@ -41,8 +42,11 @@ const chipLabel: Partial<Record<keyof Filters, (value: string) => string>> = {
   rating: (v) => `${v}+ stars`,
 };
 
-export function ExploreView() {
-  const { places, reviews, demo, loading } = useCatalog();
+// The first row on phones. More would hold up the styles on a slow connection.
+const firstRow = 2;
+
+export function ExploreView({ first }: { first?: Seed<Results> }) {
+  const { facets: known, cities, demo } = useCatalog();
   const params = useSearchParams();
   const filters = readFilters(params);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -75,15 +79,17 @@ export function ExploreView() {
     return () => clearTimeout(timer);
   }, [query, seen]);
 
-  const ratings = useMemo(() => ratingsByPlace(reviews), [reviews]);
-  const active = { ...filters, q: query };
-  const results = filterPlaces(places, ratings, active);
-  // A search still being typed is not in the URL yet, so its page is stale.
-  const { page, pages, start, items } = paginate(
-    results,
-    query.trim() === filters.q ? readPage(params) : 1,
+  const requested = readPage(params);
+  const { data, loading, failed, retry } = useCatalogData(
+    exploreHref(filters, requested),
+    (source) => source.search(filters, requested),
+    first,
   );
-  const total = `${results.length} ${results.length === 1 ? "place" : "places"}`;
+  const { items, page, pages, start } = data ?? { items: [], page: 1, pages: 1, start: 0 };
+  const total = `${data?.total ?? 0} ${data?.total === 1 ? "place" : "places"}`;
+  const facets = known ?? [];
+  const place =
+    filters.city || (cities.length > 1 ? "Morocco" : (cities[0] ?? defaultCity));
   const goToPage = (href: string) => {
     window.history.pushState(null, "", href);
     if (!heading.current) return;
@@ -92,17 +98,18 @@ export function ExploreView() {
   };
   const categories = [
     ...new Set([
-      ...categoryOrder,
-      ...places.filter((p) => p.published).map((p) => p.category),
+      ...categoriesIn(facets),
+      ...(filters.category ? [filters.category] : []),
     ]),
   ];
   const chips = (Object.keys(chipLabel) as (keyof Filters)[]).filter((key) =>
-    active[key].trim(),
+    filters[key].trim(),
   );
   const panelCount = panelKeys.filter((key) => filters[key]).length;
   const clear = () => apply({ ...emptyFilters, sort: filters.sort });
   return (
     <>
+      <h1>Explore {place}</h1>
       <div className="explore-bar">
         <div className="explore-search">
           <Search size={21} aria-hidden="true" />
@@ -116,8 +123,8 @@ export function ExploreView() {
           />
           <AreaSelect
             className="explore-area"
-            value={filters.area}
-            onChange={(area) => apply({ area })}
+            value={filters}
+            onChange={apply}
           />
         </div>
         <button
@@ -225,7 +232,7 @@ export function ExploreView() {
       {chips.length > 0 && (
         <div className="active-filters" role="group" aria-label="Active filters">
           {chips.map((key) => {
-            const label = chipLabel[key]!(active[key]);
+            const label = chipLabel[key]!(filters[key]);
             return (
               <button
                 key={key}
@@ -245,8 +252,10 @@ export function ExploreView() {
         <h2 ref={heading} tabIndex={-1}>
           {filters.category || "All places"}{" "}
           <span role="status" aria-live="polite" aria-atomic="true">
-            {loading
-              ? "Loading…"
+            {loading || !data
+              ? failed
+                ? ""
+                : "Loading…"
               : pages > 1
                 ? `${start + 1}–${start + items.length} of ${total}`
                 : total}
@@ -255,6 +264,7 @@ export function ExploreView() {
         <label>
           <span>Sort by</span>
           <Dropdown
+            aria-label="Sort by"
             value={filters.sort}
             onChange={(e) => apply({ sort: e.target.value })}
           >
@@ -265,21 +275,23 @@ export function ExploreView() {
           </Dropdown>
         </label>
       </div>
-      {demo && !loading && (
+      {demo && (
         <p className="demo-banner">
           You’re exploring the sample catalog. Places, prices, and photos are
           illustrative, not verified venue information.
         </p>
       )}
-      {loading ? (
+      {failed ? (
+        <LoadProblem what="these places" onRetry={retry} />
+      ) : !data ? (
         <div className="place-grid">
           <CardSkeletons count={6} />
         </div>
-      ) : results.length ? (
+      ) : items.length ? (
         <>
-          <div className="place-grid">
-            {items.map((p) => (
-              <PlaceCard key={p.id} place={p} />
+          <div className="place-grid" aria-busy={loading}>
+            {items.map((p, i) => (
+              <PlaceCard key={p.id} place={p} eager={i < firstRow} />
             ))}
           </div>
           <Pagination
@@ -293,16 +305,16 @@ export function ExploreView() {
         <div className="empty-state">
           <Search size={32} aria-hidden="true" />
           <h2>
-            {places.length
+            {facets.length
               ? "No places match just yet."
-              : "Your Casablanca catalog starts here."}
+              : `Your ${place} catalog starts here.`}
           </h2>
           <p>
-            {places.length
+            {facets.length
               ? "Try a different neighborhood or a little more room in your budget."
               : "An administrator can add the first verified places."}
           </p>
-          {places.length > 0 && <Button onClick={clear}>Clear filters</Button>}
+          {facets.length > 0 && <Button onClick={clear}>Clear filters</Button>}
         </div>
       )}
     </>

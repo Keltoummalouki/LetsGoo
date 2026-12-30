@@ -1,11 +1,34 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
-import type { AuthLink } from "./auth-link";
-import type { Deal, Place, Review } from "./data";
+import { isOutdated } from "./admin.ts";
+import type { AuthLink } from "./auth-link.ts";
+import {
+  allRows,
+  liveCatalog,
+  localCatalog,
+  openCatalog,
+  type Catalog,
+  type Facet,
+} from "./catalog.ts";
+import type { Deal, Place, Report, Review } from "./data.ts";
 
-export type CatalogState = {
+// What the dashboard manages: every row, drafts included. Visitors never load it.
+type Desk = {
   places: Place[];
   deals: Deal[];
   reviews: Review[];
+  reports: Report[];
+  deskLoading: boolean;
+};
+const emptyDesk: Desk = {
+  places: [],
+  deals: [],
+  reviews: [],
+  reports: [],
+  deskLoading: true,
+};
+export type CatalogState = Desk & {
+  // Null until the first load settles. Pages ask it for just what they show.
+  catalog: Catalog | null;
   saved: string[];
   user: User | null;
   authLink: AuthLink;
@@ -21,6 +44,7 @@ export type CatalogState = {
 };
 
 // Discard responses from previous sessions, including late requests after sign-out.
+export const signInNotice = "Sign in to save places to your shortlist.";
 export class CatalogStore {
   private state: CatalogState;
   private initial: CatalogState;
@@ -29,22 +53,30 @@ export class CatalogStore {
   private generation = 0;
   private catalogRequest = 0;
   private accountRequest = 0;
+  private deskRequest = 0;
+  private deskOpen = false;
   private active = false;
   private identity: string | null | undefined;
   private client: SupabaseClient | null;
-  private samples: Place[];
+  private samples: Catalog;
+  private open: (client: SupabaseClient) => Promise<Catalog>;
+  // What the server already put on screen.
+  private facets: Facet[] | null;
 
   constructor(
     client: SupabaseClient | null,
     samples: Place[],
     authLink: AuthLink = null,
+    open = openCatalog,
+    facets: Facet[] | null = null,
   ) {
     this.client = client;
-    this.samples = samples;
+    this.samples = localCatalog(samples);
+    this.open = open;
+    this.facets = facets;
     this.state = this.initial = {
-      places: client ? [] : samples,
-      deals: [],
-      reviews: [],
+      ...emptyDesk,
+      catalog: client ? null : this.samples,
       saved: [],
       user: null,
       authLink,
@@ -81,6 +113,7 @@ export class CatalogStore {
       return () => {
         this.active = false;
       };
+    void this.refresh();
     const {
       data: { subscription },
     } = this.client.auth.onAuthStateChange((event, session) => {
@@ -102,8 +135,9 @@ export class CatalogStore {
       }
       this.identity = identity;
       const generation = ++this.generation;
-      ++this.catalogRequest;
       ++this.accountRequest;
+      ++this.deskRequest;
+      this.deskOpen = false;
       this.pending.clear();
       this.update({
         user,
@@ -114,73 +148,93 @@ export class CatalogStore {
         accountError: "",
         authLoading: !!user,
         savedLoading: !!user,
-        places: [],
-        deals: [],
-        reviews: [],
-        loading: true,
-        catalogError: "",
+        ...emptyDesk,
       });
       // Keep auth callbacks synchronous; query after Supabase releases its lock.
       queueMicrotask(() => {
         if (!this.active || generation !== this.generation) return;
-        void this.reload();
         if (user) void this.retryAccount();
       });
     });
     return () => {
       this.active = false;
       ++this.generation;
+      ++this.catalogRequest;
       subscription.unsubscribe();
     };
   };
 
   reload = async () => {
+    await Promise.all([this.refresh(), this.deskOpen && this.loadDesk()]);
+  };
+
+  private refresh = async () => {
     if (!this.client || !this.active) return;
-    const generation = this.generation;
     const request = ++this.catalogRequest;
-    const current = () =>
-      this.active &&
-      generation === this.generation &&
-      request === this.catalogRequest;
+    const current = () => this.active && request === this.catalogRequest;
     this.update({ loading: true, catalogError: "" });
     try {
-      const [places, deals, reviews] = await Promise.all([
-        this.client.from("places").select("*").order("name"),
-        this.client.from("deals").select("*"),
-        this.client
-          .from("reviews")
-          .select("*")
-          .order("created_at", { ascending: false }),
-      ]);
-      if (!current()) return;
-      const failed = [
-        deals.error && "offers",
-        reviews.error && "reviews",
-      ].filter(Boolean);
-      this.update({
-        places: places.error ? this.samples : (places.data ?? []),
-        demo: !!places.error,
-        deals: places.error || deals.error ? [] : (deals.data ?? []),
-        reviews: places.error || reviews.error ? [] : (reviews.data ?? []),
-        catalogError: places.error
-          ? "Live places are unavailable right now. You can still explore the sample ideas."
-          : failed.length
-            ? `We couldn’t load ${failed.join(" and ")}. Please try again.`
-            : "",
-      });
+      const catalog = await this.open(this.client);
+      if (current()) this.update({ catalog, demo: false });
     } catch {
       if (!current()) return;
-      this.update({
-        places: this.samples,
-        deals: [],
-        reviews: [],
-        demo: true,
-        catalogError:
-          "Live places are unavailable right now. You can still explore the sample ideas.",
-      });
+      // Real places already on screen beat samples.
+      const onScreen = this.state.demo ? null : this.state.catalog;
+      if (onScreen || this.facets)
+        this.update({
+          catalog: onScreen ?? liveCatalog(this.client, this.facets!),
+          demo: false,
+          catalogError: "We couldn’t refresh the places. Please try again.",
+        });
+      else
+        this.update({
+          catalog: this.samples,
+          demo: true,
+          catalogError:
+            "Live places are unavailable right now. You can still explore the sample ideas.",
+        });
     } finally {
       if (current()) this.update({ loading: false });
     }
+  };
+
+  // Row-level security decides which rows come back; this only avoids pointless requests.
+  loadDesk = async () => {
+    const { client } = this;
+    if (!client || !this.active || !this.state.admin) return;
+    this.deskOpen = true;
+    const request = ++this.deskRequest;
+    const current = () => this.active && request === this.deskRequest;
+    const failed: string[] = [];
+    const list = async <T>(table: string, label: string, order: string, ascending: boolean) => {
+      try {
+        return await allRows<T>((from, to) =>
+          client.from(table).select("*").order(order, { ascending }).order("id").range(from, to),
+        );
+      } catch (error) {
+        // Reports arrive with the reviews migration.
+        if (table !== "review_reports" || !isOutdated(error as { code?: string; message: string }))
+          failed.push(label);
+        return null;
+      }
+    };
+    const [places, deals, reviews, reports] = await Promise.all([
+      list<Place>("places", "places", "name", true),
+      list<Deal>("deals", "offers", "expires_at", false),
+      list<Review>("reviews", "reviews", "created_at", false),
+      list<Report>("review_reports", "reports", "created_at", false),
+    ]);
+    if (!current()) return;
+    this.update({
+      places: places ?? this.state.places,
+      deals: deals ?? this.state.deals,
+      reviews: reviews ?? this.state.reviews,
+      reports: reports ?? [],
+      deskLoading: false,
+      ...(failed.length && {
+        catalogError: `We couldn’t load ${failed.join(" and ")}. Please try again.`,
+      }),
+    });
   };
 
   retryAccount = async () => {
@@ -236,7 +290,7 @@ export class CatalogStore {
       return;
     }
     if (!user || !this.client) {
-      this.setNotice("Sign in from Account to save places to your shortlist.");
+      this.setNotice(signInNotice);
       return;
     }
     if (authLoading || savedLoading || accountError) {

@@ -10,7 +10,7 @@ import { exploreHref } from "@/lib/discovery";
 export function HomeHero() {
   const router = useRouter();
   const [q, setQ] = useState("");
-  const [area, setArea] = useState("");
+  const [where, setWhere] = useState({ city: "", area: "" });
   return (
     <section className="hero" aria-labelledby="hero-heading">
       <div className="hero-photo">
@@ -42,7 +42,7 @@ export function HomeHero() {
           role="search"
           onSubmit={(e) => {
             e.preventDefault();
-            router.push(exploreHref({ q: q.trim(), area }));
+            router.push(exploreHref({ q: q.trim(), ...where }));
           }}
         >
           <Search size={24} aria-hidden="true" />
@@ -54,7 +54,7 @@ export function HomeHero() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
-          <AreaSelect value={area} onChange={setArea} className="hero-area" />
+          <AreaSelect value={where} onChange={setWhere} className="hero-area" />
           <button type="submit" aria-label="Search">
             <Search size={20} aria-hidden="true" />
             <span>Search</span>

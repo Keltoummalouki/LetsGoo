@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { ArrowRight, CalendarDays, MapPin } from "lucide-react";
-import type { Deal, Place } from "@/lib/data";
+import type { Card } from "@/lib/catalog";
+import type { Deal } from "@/lib/data";
 import { dealBadge, untilDate } from "@/lib/discovery";
 import { PlaceImage } from "./place-card";
 
 // Without a deal, the card presents a place with free entry instead.
-export function DealCard({ place, deal }: { place: Place; deal?: Deal }) {
+export function DealCard({ place, deal }: { place: Card; deal?: Deal }) {
   return (
     <article className="deal-card">
       <div className="deal-photo">

@@ -33,6 +33,7 @@ export function Photo({
       sizes={sizes}
       alt={alt}
       loading={eager ? "eager" : "lazy"}
+      fetchPriority={eager ? "high" : undefined}
       onError={() => {
         if (failures < last) setFailed({ src, count: failures + 1 });
       }}

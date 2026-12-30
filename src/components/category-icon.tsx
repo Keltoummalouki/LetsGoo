@@ -9,6 +9,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import type { Facet } from "@/lib/catalog";
+
 type Style = { Icon: LucideIcon; tone: string; short?: string };
 const styles: Record<string, Style> = {
   Entertainment: { Icon: Gamepad2, tone: "pink", short: "Fun" },
@@ -25,4 +27,10 @@ const styles: Record<string, Style> = {
 // Categories added later in the admin still get a presentable tile.
 export const categoryStyle = (name: string): Style =>
   styles[name] ?? { Icon: Shapes, tone: "blue" };
-export const categoryOrder = Object.keys(styles);
+const order = Object.keys(styles);
+const rank = (name: string) => (order.includes(name) ? order.indexOf(name) : order.length);
+// Only categories with published places, so renamed and deleted ones disappear.
+export const categoriesIn = (facets: Facet[]) =>
+  [...new Set(facets.map((facet) => facet.category))].sort(
+    (a, b) => rank(a) - rank(b) || a.localeCompare(b),
+  );

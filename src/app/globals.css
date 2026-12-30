@@ -386,6 +386,22 @@ main {
   font-size: 24px;
 }
 
+.footer-links {
+  display: flex;
+  gap: 4px 20px;
+  margin-left: auto;
+}
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.footer-links a:hover,
+.text-link,
+.legal-page :is(p, li) a {
+  text-decoration: underline;
+}
+
 /* Buttons and messages */
 .button {
   display: inline-flex;
@@ -528,6 +544,37 @@ main {
   color: var(--soft-foreground);
 }
 
+.legal-page {
+  max-width: 800px;
+}
+.legal-page h2 {
+  margin: 36px 0 12px;
+}
+.legal-page :is(p, li) {
+  line-height: 1.6;
+}
+.legal-page > p {
+  margin-bottom: 12px;
+}
+.legal-page ul {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding-left: 22px;
+  list-style: disc;
+  color: var(--muted-foreground);
+}
+.legal-page strong {
+  color: var(--foreground);
+}
+.legal-page > .muted {
+  margin-top: 36px;
+}
+.delete-account {
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+}
+
 /* Tags and reviews */
 .tags {
   display: flex;
@@ -562,6 +609,45 @@ main {
 .review p {
   margin-top: 10px;
   overflow-wrap: anywhere;
+}
+.review-status {
+  color: var(--muted-foreground);
+  font-size: 14px;
+  font-weight: 600;
+}
+.review .button-ghost {
+  min-height: 44px;
+  margin-left: -12px;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+.review > .report-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--muted);
+}
+.report-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.report-form select {
+  min-height: 48px;
+  max-width: 100%;
+  padding: 0 12px;
+  border: 1px solid var(--field-border);
+  border-radius: 12px;
+  background: var(--background);
+}
+.notice-action {
+  flex-shrink: 0;
+  padding: 10px 6px;
+  font-weight: 700;
+  text-decoration: underline;
 }
 .review-stars {
   display: inline-flex;
@@ -675,6 +761,7 @@ label.checkbox-label {
   font-size: 15px;
 }
 .checkbox-label input {
+  flex: none;
   width: 20px;
   height: 20px;
   accent-color: var(--primary);

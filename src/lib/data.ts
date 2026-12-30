@@ -37,7 +37,22 @@ export type Deal = {
   conditions: string;
   expires_at: string;
 };
+export const reportReasons = {
+  spam: "Spam or advertising",
+  offensive: "Offensive or hateful",
+  untrue: "Untrue or misleading",
+  private: "Shares private information",
+} as const;
+export type Report = {
+  id: string;
+  review_id: string;
+  reason: keyof typeof reportReasons;
+  created_at: string;
+};
+export type ReviewStatus = "pending" | "published" | "hidden";
 export type Review = {
+  // Absent until the reviews migration has been run.
+  status?: ReviewStatus;
   display_name?: string | null;
   id: string;
   place_id: string;
@@ -46,22 +61,8 @@ export type Review = {
   body: string;
   created_at: string;
 };
-export const categories = [
-  "All places",
-  "Outdoors",
-  "Culture",
-  "Entertainment",
-  "Sports & activities",
-  "Shopping & leisure",
-  "Hidden gems",
-];
-export const neighborhoods = [
-  "Aïn Diab",
-  "Anfa",
-  "City center",
-  "Habous",
-  "Bouskoura",
-];
+// The launch city. Rows without a city belong to it.
+export const defaultCity = "Casablanca";
 const photo = (id: string) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1100&q=85`;
 export const demoPlaces: Place[] = [

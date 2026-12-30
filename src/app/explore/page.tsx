@@ -1,19 +1,24 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { ExploreView } from "@/components/explore-view";
-import { LoadingSkeleton } from "@/components/loading-skeleton";
+import { exploreHref, readFilters, readPage } from "@/lib/discovery";
+import { firstResults } from "@/lib/first-paint";
 export const metadata: Metadata = {
-  title: "Explore Casablanca — LetsGoo",
+  title: "Explore places — LetsGoo",
   description:
-    "Search Casablanca places by category, neighborhood, budget and company.",
+    "Search places by city, neighborhood, category, budget and company.",
 };
-export default function ExplorePage() {
+type Props = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+export default async function ExplorePage({ searchParams }: Props) {
+  const given = await searchParams;
+  const params = { get: (name: string) => [given[name]].flat()[0] ?? null };
+  const filters = readFilters(params);
+  const page = readPage(params);
+  const data = await firstResults(filters, page);
   return (
     <main id="main" className="page explore-page">
-      <h1>Explore Casablanca</h1>
-      <Suspense fallback={<LoadingSkeleton label="Loading places" />}>
-        <ExploreView />
-      </Suspense>
+      <ExploreView first={data && { key: exploreHref(filters, page), data }} />
     </main>
   );
 }

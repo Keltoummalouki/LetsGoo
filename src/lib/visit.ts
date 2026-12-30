@@ -43,7 +43,7 @@ export function visitFields(v: Visit) {
     if (link && !/^https:\/\//i.test(link)) throw new Error("Use an HTTPS share link for the map location.");
   }
   if (v.bookingUrl && !/^https:\/\//i.test(v.bookingUrl)) throw new Error("Use an HTTPS link for reservations.");
-  if (v.photos?.some(photo => !/^https:\/\//i.test(photo))) throw new Error("Use HTTPS links for photos.");
+  if (v.photos?.some(photo => !/^(https:\/\/|\/images\/)/i.test(photo))) throw new Error("Use HTTPS links for photos.");
   for (const [name, price] of Object.entries(v.prices ?? {})) {
     if (!(price.from.trim() && Number(price.from) >= 0)) throw new Error("Enter a price in MAD for " + name + ".");
   }

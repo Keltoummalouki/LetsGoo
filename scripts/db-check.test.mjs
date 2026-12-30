@@ -127,6 +127,7 @@ test("only makes bounded anonymous GET requests and detects leaked restricted ro
       )
         rows = [{ name: "Starter" }];
       if (url.searchParams.has("published")) rows = [{ id: "hidden-draft" }];
+      if (url.searchParams.has("status")) rows = [{ id: "waiting-review" }];
       if (url.searchParams.has("expires_at")) {
         assert.equal(url.searchParams.get("expires_at"), "lt.2026-10-26");
         rows = [{ id: "expired-deal" }];
@@ -134,8 +135,8 @@ test("only makes bounded anonymous GET requests and detects leaked restricted ro
       return Response.json(rows);
     },
   });
-  assert.equal(results.length, 7);
-  assert.equal(results.filter((result) => !result.ok).length, 2);
+  assert.equal(results.length, 9);
+  assert.equal(results.filter((result) => !result.ok).length, 3);
   assert.match(
     results.find((result) => result.label === "Draft place visibility").detail,
     /publicly readable/,

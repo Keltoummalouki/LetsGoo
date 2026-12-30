@@ -1,3 +1,4 @@
+-- ARCHIVE: do not run. An early preview, replaced by catalog/1-places.sql.
 -- Casablanca activity preview, checked 2 November 2026.
 -- Park information and linked photos: WeCasablanca. Mosque visit: Fondation de la Mosquée Hassan II.
 -- Mosque mosaic photo: Sakina Ben, CC0, Wikimedia Commons.

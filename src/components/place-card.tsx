@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { Heart, MapPin, Star } from "lucide-react";
-import type { Place } from "@/lib/data";
+import type { Card } from "@/lib/catalog";
 import { useCatalog } from "./catalog-provider";
 import { Photo } from "./photo";
 
@@ -14,11 +14,15 @@ const weekendSizes =
 export function PlaceImage({
   src,
   sizes = cardSizes,
+  eager,
 }: {
   src: string;
   sizes?: string;
+  eager?: boolean;
 }) {
-  return <Photo src={src || "/placeholder.svg"} alt="" sizes={sizes} />;
+  return (
+    <Photo src={src || "/placeholder.svg"} alt="" sizes={sizes} eager={eager} />
+  );
 }
 export function PriceTag({ price }: { price: number | null }) {
   if (price === null)
@@ -32,36 +36,37 @@ export function PriceTag({ price }: { price: number | null }) {
 export function PlaceCard({
   place,
   heart = "body",
+  eager,
 }: {
-  place: Place;
+  place: Card;
   heart?: "body" | "photo";
+  // For cards on screen from the start, so their photos do not wait.
+  eager?: boolean;
 }) {
   const {
     saved,
     toggleSave,
-    reviews,
+    cities,
     demo,
     pendingSaves,
     authLoading,
     savedLoading,
   } = useCatalog();
-  const ratings = reviews.filter((r) => r.place_id === place.id);
   const isSaved = saved.includes(place.id);
   const pending = pendingSaves.includes(place.id);
-  const average = ratings.length
-    ? (ratings.reduce((sum, r) => sum + r.rating, 0) / ratings.length).toFixed(1)
-    : null;
+  const average = place.rating?.toFixed(1);
   return (
     <article className={`place-card heart-${heart}`}>
       <div className="card-photo">
         <PlaceImage
           src={place.image}
           sizes={heart === "photo" ? weekendSizes : cardSizes}
+          eager={eager}
         />
         {average && (
           <span
             className="rating-badge"
-            aria-label={`Rated ${average} out of 5 from ${ratings.length} ${ratings.length === 1 ? "review" : "reviews"}`}
+            aria-label={`Rated ${average} out of 5 from ${place.review_count} ${place.review_count === 1 ? "review" : "reviews"}`}
             role="img"
           >
             <Star size={14} fill="currentColor" /> {average}
@@ -75,6 +80,7 @@ export function PlaceCard({
         </h3>
         <p className="card-area">
           <MapPin size={15} aria-hidden="true" /> {place.neighborhood}
+          {cities.length > 1 && `, ${place.city}`}
         </p>
         <PriceTag price={place.price} />
       </div>

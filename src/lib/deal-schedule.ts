@@ -1,7 +1,8 @@
-import type { Deal } from "./data";
+import type { Deal } from "./data.ts";
 export const week = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+export const casablancaDate = (now = new Date()) => now.toLocaleDateString("en-CA",{timeZone:"Africa/Casablanca"});
 export function availableToday(deal: Deal, now = new Date()) {
-  const date = now.toLocaleDateString("en-CA",{timeZone:"Africa/Casablanca"});
+  const date = casablancaDate(now);
   const weekday = (new Date(date+"T12:00:00Z").getUTCDay()+6)%7+1;
   return (!deal.starts_on || date >= deal.starts_on) && date <= deal.expires_at && (!deal.weekdays || deal.weekdays.includes(weekday));
 }

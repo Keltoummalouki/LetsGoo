@@ -21,7 +21,7 @@ export function Overview({
   places: Place[];
   directory: Directory;
 }) {
-  const { deals, reviews } = useCatalog();
+  const { deals, reviews, reports } = useCatalog();
   const published = places.filter((p) => p.published).length;
   const live = deals.filter((d) => dealState(d) === "live").length;
   const suspended = directory.owners.filter((o) => o.suspended).length;
@@ -56,6 +56,12 @@ export function Overview({
     },
   ];
   const count = (test: (p: Place) => boolean) => places.filter(test).length;
+  const pending = reviews.filter((r) => r.status === "pending").length;
+  const reported = new Set(reports.map((r) => r.review_id)).size;
+  const reviewTasks = [
+    { count: pending, text: "waiting for approval", status: "pending" },
+    { count: reported, text: "reported by visitors", status: "reported" },
+  ].filter((task) => task.count > 0);
   const tasks = [
     {
       count: count((p) => !p.image),
@@ -89,8 +95,18 @@ export function Overview({
       <div className="desk-overview">
         <section className="desk-panel">
           <h2>To finish</h2>
-          {tasks.length || ended ? (
+          {tasks.length || reviewTasks.length || ended ? (
             <ul className="desk-tasks">
+              {reviewTasks.map((task) => (
+                <li key={task.status}>
+                  <Link href={adminHref("reviews", { status: task.status })}>
+                    <span>
+                      <strong>{plural(task.count, "review")}</strong> {task.text}
+                    </span>
+                    <ArrowRight size={17} aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
               {tasks.map((task) => (
                 <li key={task.text}>
                   <Link href={task.href}>

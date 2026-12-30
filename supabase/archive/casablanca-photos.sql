@@ -1,3 +1,4 @@
+-- ARCHIVE: do not run. Its photos are already in catalog/1-places.sql.
 -- LetsGoo: photos for the 38 Casablanca places that had none, 30 December 2026.
 --
 -- Run this in the Supabase SQL Editor after casablanca-places.sql. It deletes nothing, and

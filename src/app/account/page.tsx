@@ -1,9 +1,14 @@
 "use client";
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useCatalog } from "@/components/catalog-provider";
+import { DeleteAccount } from "@/components/delete-account";
+import { LoadingSkeleton } from "@/components/loading-skeleton";
 import { Button } from "@/components/ui/button";
+import { legal, termsVersion } from "@/lib/legal";
+import { rememberPath, safePath, takeRememberedPath } from "@/lib/return-path";
 const copy = {
   signin: {
     title: "Welcome back.",
@@ -21,7 +26,22 @@ const copy = {
     action: "Send reset link",
   },
 };
-export default function Account() {
+export default function AccountPage() {
+  return (
+    <Suspense
+      fallback={
+        <main id="main" className="page">
+          <LoadingSkeleton label="Loading your account" />
+        </main>
+      }
+    >
+      <Account />
+    </Suspense>
+  );
+}
+function Account() {
+  const router = useRouter();
+  const next = safePath(useSearchParams().get("next"));
   const {
     user,
     authLink,
@@ -37,6 +57,12 @@ export default function Account() {
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
   const choosingPassword = !!user && authLink === "recovery";
+  // Someone who came here to save or review something goes back to it once signed in.
+  useEffect(() => {
+    if (!user || authLoading || authLink) return;
+    const remembered = takeRememberedPath();
+    if (next || remembered) router.replace(next || remembered);
+  }, [user, authLoading, authLink, next, router]);
   function switchMode(next: keyof typeof copy) {
     setMode(next);
     setMessage("");
@@ -56,12 +82,16 @@ export default function Account() {
             ? await supabase.auth.signUp({
                 email,
                 password,
-                options: { emailRedirectTo: returnTo },
+                options: {
+                  emailRedirectTo: returnTo,
+                  data: { terms_version: termsVersion },
+                },
               })
             : await supabase.auth.resetPasswordForEmail(email, {
                 redirectTo: returnTo,
               });
       if (error) throw error;
+      if (mode === "signup" && !choosingPassword && next) rememberPath(next);
       // The reset reply never reveals whether an account exists.
       setMessage(
         choosingPassword
@@ -154,6 +184,15 @@ export default function Account() {
             >
               Sign out
             </Button>
+            {admin ? (
+              <small>
+                To delete an administrator account, ask another administrator to
+                remove its access first.
+              </small>
+            ) : (
+              !accountError &&
+              user.email && <DeleteAccount key={user.id} email={user.email} />
+            )}
           </>
         ) : (
           <>
@@ -196,7 +235,30 @@ export default function Account() {
                   />
                 </label>
               )}
-              {mode === "signup" && <small>Use at least 8 characters.</small>}
+              {mode === "signup" && (
+                <>
+                  <small>Use at least 8 characters.</small>
+                  <label className="checkbox-label">
+                    <input type="checkbox" required />
+                    <span>
+                      I accept the{" "}
+                      <Link className="text-link" href="/terms" target="_blank">
+                        terms of use
+                      </Link>{" "}
+                      and the use of my data described on the{" "}
+                      <Link className="text-link" href="/privacy" target="_blank">
+                        privacy page
+                      </Link>
+                      .
+                    </span>
+                  </label>
+                  <small>
+                    We use your email to run your account. Under law 09-08 you
+                    can see, correct or delete your data, or object to its use.
+                    {legal.cndpReceipt && ` CNDP receipt: ${legal.cndpReceipt}.`}
+                  </small>
+                </>
+              )}
               <Button disabled={busy || !supabase}>
                 {busy ? "One moment…" : copy[mode].action}
               </Button>

@@ -1,12 +1,8 @@
--- LetsGoo: real Casablanca catalog, researched on 30 December 2026.
+-- DEV and PRODUCTION. The real Casablanca catalog: 57 places, researched on 30 December 2026.
 --
--- WARNING: this replaces the whole catalog. It deletes every place, deal, category and
--- neighborhood, plus the reviews and saved places attached to them. User accounts and
--- administrators are not touched.
--- The first run copies the old rows into the private schema backup_20261230.
---
--- Run the whole file in the Supabase SQL Editor. It is one transaction: if anything
--- fails, nothing changes. It works with or without 20261229000000_admin_dashboard.sql.
+-- Run it once in an empty project, after every file in migrations/. It deletes nothing, and
+-- stops without changing anything if the project already has places. To start again in dev,
+-- run dev/reset-catalog.sql first.
 --
 -- verified_at is set only where prices or hours came from the venue or its public operator.
 -- A null price means no reliable price was found. Tram stops are computed from OpenStreetMap
@@ -14,38 +10,19 @@
 -- credits. Descriptions say when a photo is illustrative and does not show the venue.
 begin;
 
-create schema if not exists backup_20261230;
-revoke all on schema backup_20261230 from public, anon, authenticated;
-create table if not exists backup_20261230.categories as table public.categories;
-create table if not exists backup_20261230.neighborhoods as table public.neighborhoods;
-create table if not exists backup_20261230.places as table public.places;
-create table if not exists backup_20261230.deals as table public.deals;
-create table if not exists backup_20261230.reviews as table public.reviews;
-create table if not exists backup_20261230.favorites as table public.favorites;
-
-delete from public.deals;
-delete from public.reviews;
-delete from public.favorites;
-delete from public.places;
-delete from public.neighborhoods;
-delete from public.categories;
-
--- The dashboard migration adds cities. Keep only Casablanca when it is installed.
 do $$ begin
-  if to_regclass('public.cities') is not null then
-    insert into public.cities(name) values ('Casablanca') on conflict do nothing;
-    delete from public.cities where name <> 'Casablanca';
+  if exists (select 1 from public.places) then
+    raise exception 'This project already has places. Nothing was changed.';
   end if;
 end $$;
 
--- Unknown prices must be null, because 0 means free.
-alter table public.places alter column price drop not null;
-
 insert into public.categories(name) values
-  ('Outdoors'), ('Culture'), ('Entertainment'), ('Sports & activities'), ('Shopping & leisure'), ('Hidden gems');
+  ('Outdoors'), ('Culture'), ('Entertainment'), ('Sports & activities'), ('Shopping & leisure'), ('Hidden gems')
+on conflict do nothing;
 
 insert into public.neighborhoods(name) values
-  ('Aïn Diab'), ('Aïn Sebaâ'), ('Almaz'), ('Anfa'), ('Belvédère'), ('Bouskoura'), ('Californie'), ('City center'), ('Dar Bouazza'), ('El Hank'), ('Habous'), ('Hermitage'), ('Maârif'), ('Mers Sultan'), ('Oasis'), ('Old Medina'), ('Racine'), ('Sidi Belyout'), ('Sidi Maârouf');
+  ('Aïn Diab'), ('Aïn Sebaâ'), ('Almaz'), ('Anfa'), ('Belvédère'), ('Bouskoura'), ('Californie'), ('City center'), ('Dar Bouazza'), ('El Hank'), ('Habous'), ('Hermitage'), ('Maârif'), ('Mers Sultan'), ('Oasis'), ('Old Medina'), ('Racine'), ('Sidi Belyout'), ('Sidi Maârouf')
+on conflict do nothing;
 
 insert into public.places
   (slug, name, category, neighborhood, description, price, image, address, hours, transport, parking,
@@ -350,8 +327,7 @@ Tea time 16:00–19:00.', 'Tramway · Line: T3 · Station: Casa Port', 'Parking 
 
 commit;
 
--- Result check: users and admins should be unchanged.
+-- Result check: 57 places.
 select (select count(*) from public.places) as places,
   (select count(*) from public.neighborhoods) as neighborhoods,
-  (select count(*) from auth.users) as users,
-  (select count(*) from public.admins) as admins;
+  (select count(*) from public.categories) as categories;

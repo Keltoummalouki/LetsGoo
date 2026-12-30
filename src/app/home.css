@@ -169,6 +169,10 @@
   width: 25px;
   height: 25px;
 }
+.tile-loading .tile-icon {
+  min-height: 32px;
+  background: var(--skeleton);
+}
 .tile-full,
 .tile-deals {
   display: none;
@@ -624,6 +628,10 @@
   border-radius: 12px;
   background: var(--surface);
   font-weight: 600;
+}
+.place-grid[aria-busy="true"] {
+  opacity: 0.55;
+  transition: opacity 0.15s 0.15s;
 }
 .place-grid {
   display: grid;

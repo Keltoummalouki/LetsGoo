@@ -5,7 +5,9 @@ import { Heart, House, Tag, User, X } from "lucide-react";
 import { Suspense } from "react";
 import { useCatalog } from "./catalog-provider";
 import { AreaSelect } from "./area-select";
+import { SignInLink } from "./sign-in-link";
 import { ThemeToggle } from "./theme-toggle";
+import { signInNotice } from "@/lib/catalog-store";
 import { exploreHref, readFilters } from "@/lib/discovery";
 
 export function Brand() {
@@ -25,10 +27,13 @@ function HeaderArea() {
     <AreaSelect
       className="header-area"
       label="Browse by neighborhood"
-      value={exploring ? filters.area : ""}
-      onChange={(area) =>
-        router.push(exploreHref(exploring ? { ...filters, area } : { area }))
-      }
+      value={exploring ? filters : { city: "", area: "" }}
+      onChange={(where) => {
+        // Already there: the page follows the address without asking the server.
+        if (exploring)
+          window.history.pushState(null, "", exploreHref({ ...filters, ...where }));
+        else router.push(exploreHref(where));
+      }}
     />
   );
 }
@@ -93,15 +98,26 @@ export function Header() {
               <Heart size={22} />
               {saved.length > 0 && <span aria-hidden="true">{saved.length}</span>}
             </Link>
-            <Link
-              className={user ? "header-account is-signed-in" : "header-account"}
-              href="/account"
-              aria-label={user ? "Your account" : "Sign in"}
-              aria-current={current("/account")}
-            >
-              <User size={18} />
-              <span>{user ? "Account" : "Sign in"}</span>
-            </Link>
+            {user ? (
+              <Link
+                className="header-account is-signed-in"
+                href="/account"
+                aria-label="Your account"
+                aria-current={current("/account")}
+              >
+                <User size={18} />
+                <span>Account</span>
+              </Link>
+            ) : (
+              <SignInLink
+                className="header-account"
+                aria-label="Sign in"
+                aria-current={current("/account")}
+              >
+                <User size={18} />
+                <span>Sign in</span>
+              </SignInLink>
+            )}
           </div>
         </div>
       </header>
@@ -120,6 +136,11 @@ export function Header() {
       {notice && (
         <div className="notice" role="status">
           <span>{notice}</span>
+          {notice === signInNotice && (
+            <SignInLink className="notice-action" onClick={() => setNotice("")}>
+              Sign in
+            </SignInLink>
+          )}
           <button
             aria-label="Dismiss message"
             className="icon-button"
@@ -167,6 +188,10 @@ export function Footer() {
       <div className="footer-inner">
         <Brand />
         <p>Less searching. More exploring.</p>
+        <nav className="footer-links" aria-label="Legal">
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/terms">Terms</Link>
+        </nav>
       </div>
     </footer>
   );

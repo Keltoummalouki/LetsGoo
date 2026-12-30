@@ -275,7 +275,8 @@ export function PlaceForm({
         <label>
           Image URL
           <input
-            type="url"
+            pattern="(https?://|/images/).+"
+            title="A link starting with https://, or a photo path starting with /images/"
             value={form.image}
             onChange={(e) => update("image", e.target.value)}
           />

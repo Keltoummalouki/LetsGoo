@@ -260,7 +260,7 @@ Language availability may vary by development phase.
 
 - **Node.js 24** (tested with 24.21.0)
 - npm
-- A [Supabase](https://supabase.com/) project
+- Two [Supabase](https://supabase.com/) projects, one for development and one for production
 
 ### 1. Install dependencies
 
@@ -278,35 +278,28 @@ cp .env.example .env.local
 
 Open `.env.local` and fill in the Supabase project URL and publishable key using the variable names defined in `.env.example`.
 
+Use the **dev** project here. The production values belong only in Vercel, under **Settings → Environment Variables**, for the Production environment.
+
 `npm run db:check` and Next.js both read `.env.local` first, then `.env`.
 
 > Never commit `.env.local`, `.env`, secret keys, or service-role credentials to version control.
 
 ### 3. Initialize the database
 
-In the **Supabase SQL Editor**, run these files in order:
+Use two Supabase projects: one for development and one for the live site. [supabase/README.md](supabase/README.md) lists which scripts to run in each, and in what order.
 
-1. `supabase/migrations/20260912180000_initial_schema.sql`
-2. `supabase/migrations/20261102000000_account_moderation.sql`
-3. `supabase/migrations/20261102010000_place_visit.sql`
-4. `supabase/migrations/20261102020000_reviews_deals.sql`
-5. `supabase/migrations/20261229000000_admin_dashboard.sql`
-6. `supabase/seed.sql`
-
-Each migration is meant to run once. On an existing project, run only the ones it does not have yet.
-
-The seed script provides the starter categories and Casablanca neighborhoods. For the real Casablanca catalog, run `supabase/casablanca-places.sql`, which publishes 57 places researched on 30 December 2026. It replaces every existing place, deal, category, and neighborhood, along with their reviews and saved places. User accounts and administrators are kept.
-
-Run `npm run db:check` to confirm the tables and columns are in place.
+Run `npm run db:check` to confirm the tables and columns are in place. It names the project it checked.
 
 In **Supabase Dashboard → Authentication → URL Configuration**, set:
 
-- **Site URL:** `https://letsgoo.keltoummalouki.com`
-- **Redirect URLs:** `https://letsgoo.keltoummalouki.com/account` and `http://localhost:3000/account`
+| Project | Site URL | Redirect URL |
+| --- | --- | --- |
+| Dev | `http://localhost:3000` | `http://localhost:3000/account` |
+| Production | `https://letsgoo.keltoummalouki.com` | `https://letsgoo.keltoummalouki.com/account` |
 
 Sign-up confirmation and password reset emails return to `/account` on the site that requested them. If that address is not in the redirect URLs, Supabase sends people to the Site URL instead, so never leave the live project's Site URL on localhost.
 
-Supabase sends these emails, and their live copies are in **Supabase Dashboard → Authentication → Emails**. To change one, edit its file in `supabase/templates/` and paste the whole file into the matching template:
+Supabase sends these emails, and their live copies are in **Supabase Dashboard → Authentication → Emails**. To change one, edit its file in `supabase/templates/` and paste the whole file into the matching template in both projects:
 
 | File | Supabase template | Subject |
 | --- | --- | --- |
@@ -336,6 +329,21 @@ where email = 'you@example.com';
 
 Replace `you@example.com` with the intended administrator's email address. Run this only from the trusted Supabase administration environment, not in client-side application code.
 
+### 6. Complete the privacy and terms pages
+
+Fill in `src/lib/legal.ts`: who runs the site, a contact email, the CNDP receipt and the country where Supabase stores the data. Until all four are set, `/privacy` and `/terms` say they are drafts and stay out of search results.
+
+### 7. Turn on error monitoring (optional)
+
+Create a project in [Sentry](https://sentry.io/), set `NEXT_PUBLIC_SENTRY_DSN` where the site is hosted, and rebuild. Without it, nothing is sent. Reports leave out accounts, cookies, headers, and the search part of page addresses.
+
+## Running the Site
+
+- **Reviews** stay hidden until an administrator approves them in **Admin → Reviews**. Changing a review sends it back for approval. Readers can report a review; reports appear in the same place.
+- **Limits:** each account can send 10 reviews and 20 reports a day.
+- **Cities:** add neighborhoods in a new city in the admin dashboard. A city appears in the public area picker once it has a published place.
+- **Categories:** renaming or deleting one updates the home page and filters. Visitors with a page already open see it after a refresh.
+
 ## Available Commands
 
 | Command | Purpose |
@@ -343,7 +351,9 @@ Replace `you@example.com` with the intended administrator's email address. Run t
 | `npm run dev` | Run the development server |
 | `npm run lint` | Run lint checks |
 | `npm run typecheck` | Check TypeScript types |
-| `npm test` | Run offline account and database-check regressions |
+| `npm test` | Run the offline tests |
+| `npm run test:e2e` | Run the browser tests against a local Supabase (needs Docker; run `npx supabase start` first) |
+| `npm run photos` | Copy and resize catalog photos into `public/images/places/` and write the SQL that points to them |
 | `npm run build` | Create a production build |
 | `npm run db:check` | Check the live schema and catalog with anonymous read-only requests |
 | `npm run db:types` | Regenerate database types after linking Supabase |

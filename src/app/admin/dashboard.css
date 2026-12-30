@@ -54,6 +54,8 @@
 .desk-row p { font-size: 14px; }
 .desk-row-main p a, .desk-row h3 a { text-decoration: underline transparent; }
 .desk-row .desk-quote { margin-top: 6px; color: var(--foreground); font-size: 15px; }
+.desk-row .desk-report { display: flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--foreground); font-weight: 600; }
+.desk-report svg { flex-shrink: 0; color: var(--orange-ink); }
 .desk-row-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-left: -12px; }
 .is-short .desk-row-actions { margin: 0 -12px 0 0; }
 .desk-row .desk-row-actions:has(.desk-confirm) { flex: 1 1 100%; margin: 0 0 0 -12px; }
