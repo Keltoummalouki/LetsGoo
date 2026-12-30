@@ -99,20 +99,44 @@ export function byPopularity(places: Place[], ratings: Map<string, Rating>) {
   });
 }
 
+// Accents, capitals, hyphens and apostrophes never decide a match.
+function plain(text: string) {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/œ/g, "oe")
+    .replace(/æ/g, "ae")
+    .replace(/['’‘-]/g, " ");
+}
+// Every word must appear somewhere, in any order.
+export function matches(
+  search: string,
+  ...fields: (string | null | undefined)[]
+) {
+  const text = plain(fields.filter(Boolean).join(" "));
+  return plain(search)
+    .split(/\s+/)
+    .every((word) => text.includes(word));
+}
+
 export function filterPlaces(
   places: Place[],
   ratings: Map<string, Rating>,
   f: Filters,
 ) {
-  const query = f.q.trim().toLowerCase();
   const result = places.filter(
     (p) =>
       p.published &&
       (!f.category || p.category === f.category) &&
-      (!query ||
-        `${p.name} ${p.description} ${p.activities} ${p.neighborhood} ${p.category}`
-          .toLowerCase()
-          .includes(query)) &&
+      matches(
+        f.q,
+        p.name,
+        p.description,
+        p.activities,
+        p.neighborhood,
+        p.category,
+      ) &&
       (!f.area || p.neighborhood === f.area) &&
       (!f.group || p.audience.includes(f.group)) &&
       (!f.budget || (p.price !== null && p.price <= Number(f.budget))) &&

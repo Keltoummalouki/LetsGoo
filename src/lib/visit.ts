@@ -21,6 +21,23 @@ export type Visit = {
   bookingUrl?: string;
 };
 export const reservations = ["Not needed", "Recommended", "Required"] as const;
+// A closing time earlier than the opening time falls on the next day.
+export const closesNextDay = (shift: Shift) => shift.close < shift.open;
+const dayMinutes = 24 * 60;
+function minutes(time: string) {
+  const [hour, minute] = time.split(":").map(Number);
+  return hour * 60 + minute;
+}
+// Minutes since midnight on the opening day, running past 24 hours when needed.
+function shiftMinutes(shift: Shift) {
+  const open = minutes(shift.open);
+  const after = (time: string) => minutes(time) + (time < shift.open ? dayMinutes : 0);
+  return {
+    open,
+    close: after(shift.close),
+    pause: shift.pause && { start: after(shift.pause.start), end: after(shift.pause.end) },
+  };
+}
 export function visitFields(v: Visit) {
   for (const link of [v.googleMapsUrl, v.wazeUrl]) {
     if (link && !/^https:\/\//i.test(link)) throw new Error("Use an HTTPS share link for the map location.");
@@ -34,10 +51,12 @@ export function visitFields(v: Visit) {
   if (v.schedule) fields.hours = days.map(day => {
     const shift = v.schedule?.[day];
     if (!shift) return day + ": Closed";
-    if (!(shift.open && shift.close && shift.open < shift.close)) throw new Error(day + ": closing time must follow opening time.");
+    if (!shift.open || !shift.close) throw new Error(day + ": enter an opening and a closing time.");
+    if (shift.open === shift.close) throw new Error(day + ": opening and closing times must differ.");
     if (!shift.pause) return day + ": " + shift.open + "–" + shift.close;
     const {start, end} = shift.pause;
-    if (!(shift.open < start && start < end && end < shift.close)) throw new Error(day + ": the midday break must fall inside opening hours.");
+    const span = shiftMinutes(shift);
+    if (!(start && end && span.pause && span.open < span.pause.start && span.pause.start < span.pause.end && span.pause.end < span.close)) throw new Error(day + ": the break must fall inside opening hours.");
     return day + ": " + shift.open + "–" + start + ", " + end + "–" + shift.close;
   }).join("\n");
   if (v.parking) {
@@ -65,18 +84,27 @@ export function casablancaNow(now = new Date()) {
 export function openStatus(schedule: Visit["schedule"], now = new Date()) {
   if (!schedule || !days.some(day => schedule[day])) return null;
   const { day, time } = casablancaNow(now);
-  const shift = schedule[day];
-  if (shift && time < shift.close) {
-    if (time < shift.open) return { open: false, detail: "Opens " + shift.open };
-    if (!shift.pause || time >= shift.pause.end) return { open: true, detail: "Until " + shift.close };
-    if (time < shift.pause.start) return { open: true, detail: "Until " + shift.pause.start };
-    return { open: false, detail: "Opens " + shift.pause.end };
-  }
   const today = days.indexOf(day);
-  for (let ahead = 1; ahead <= 7; ahead++) {
-    const name = days[(today + ahead) % 7];
-    const next = schedule[name];
-    if (next) return { open: false, detail: "Opens " + (ahead === 1 ? "tomorrow" : name) + " " + next.open };
+  const current = minutes(time);
+  // Start from yesterday, whose shift may still be running after midnight.
+  for (let ahead = -1; ahead <= 7; ahead++) {
+    const shift = schedule[days[(today + ahead + 7) % 7]];
+    if (!shift) continue;
+    const { open, close, pause } = shiftMinutes(shift);
+    const periods = pause
+      ? [
+          { start: open, end: pause.start, opens: shift.open, closes: shift.pause!.start },
+          { start: pause.end, end: close, opens: shift.pause!.end, closes: shift.close },
+        ]
+      : [{ start: open, end: close, opens: shift.open, closes: shift.close }];
+    for (const { start, end, opens, closes } of periods) {
+      const offset = ahead * dayMinutes;
+      if (current >= end + offset) continue;
+      if (current >= start + offset) return { open: true, detail: "Until " + closes };
+      const wait = Math.floor((start + offset) / dayMinutes);
+      const when = wait === 0 ? "" : wait === 1 ? "tomorrow " : days[(today + wait) % 7] + " ";
+      return { open: false, detail: "Opens " + when + opens };
+    }
   }
   return null;
 }

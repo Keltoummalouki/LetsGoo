@@ -1,24 +1,24 @@
 "use client";
-import Image from "next/image";
 import Link from "next/link";
 import { Heart, MapPin, Star } from "lucide-react";
 import type { Place } from "@/lib/data";
 import { useCatalog } from "./catalog-provider";
+import { Photo } from "./photo";
 
-export function PlaceImage({ src }: { src: string }) {
-  return (
-    <Image
-      unoptimized
-      width={1200}
-      height={800}
-      src={src || "/placeholder.svg"}
-      alt=""
-      loading="lazy"
-      onError={(e) => {
-        e.currentTarget.src = "/placeholder.svg";
-      }}
-    />
-  );
+// Cards sit three across from 640px, and about two across on phones.
+const cardSizes = "(min-width: 1344px) 430px, (min-width: 640px) 31vw, 50vw";
+// Weekend picks sit four across, and never get narrower than 200px.
+const weekendSizes =
+  "(min-width: 1344px) 320px, (min-width: 800px) 25vw, (min-width: 640px) 200px, 50vw";
+
+export function PlaceImage({
+  src,
+  sizes = cardSizes,
+}: {
+  src: string;
+  sizes?: string;
+}) {
+  return <Photo src={src || "/placeholder.svg"} alt="" sizes={sizes} />;
 }
 export function PriceTag({ price }: { price: number | null }) {
   if (price === null)
@@ -54,7 +54,10 @@ export function PlaceCard({
   return (
     <article className={`place-card heart-${heart}`}>
       <div className="card-photo">
-        <PlaceImage src={place.image} />
+        <PlaceImage
+          src={place.image}
+          sizes={heart === "photo" ? weekendSizes : cardSizes}
+        />
         {average && (
           <span
             className="rating-badge"

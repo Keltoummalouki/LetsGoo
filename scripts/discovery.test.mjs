@@ -41,3 +41,17 @@ test("long page lists collapse around the current page", () => {
   assert.deepEqual(pageNumbers(5, 10), [1, null, 4, 5, 6, null, 10]);
   assert.deepEqual(pageNumbers(10, 10), [1, null, 6, 7, 8, 9, 10]);
 });
+test("search ignores accents, punctuation and word order", () => {
+  const catalog = [
+    { ...place("mosque", 0), name: "Hassan II Mosque", activities: "Guided tour", neighborhood: "Aïn Diab" },
+    { ...place("church", 0), name: "Sacré-Cœur", category: "Musée", neighborhood: "Maârif" },
+    { ...place("studio", 0), name: "L’Atelier" },
+  ];
+  const find = (q) => filterPlaces(catalog, new Map(), { ...none, q }).map((p) => p.id);
+  for (const q of ["Aïn Diab", "ain diab", "DIAB  ain", "ain-diab", "mosque tour", "tour mosque"])
+    assert.deepEqual(find(q), ["mosque"], q);
+  for (const q of ["maarif", "musee", "sacre coeur", "Sacré-Cœur"]) assert.deepEqual(find(q), ["church"], q);
+  assert.deepEqual(find("l'atelier"), ["studio"]);
+  assert.deepEqual(find("mosque bowling"), []);
+  assert.equal(find("  ").length, 3);
+});

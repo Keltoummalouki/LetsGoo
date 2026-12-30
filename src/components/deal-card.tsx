@@ -9,7 +9,7 @@ export function DealCard({ place, deal }: { place: Place; deal?: Deal }) {
   return (
     <article className="deal-card">
       <div className="deal-photo">
-        <PlaceImage src={place.image} />
+        <PlaceImage src={place.image} sizes="(min-width: 1024px) 240px, 40vw" />
       </div>
       <div className="deal-body">
         <span className={deal ? "deal-badge" : "deal-badge is-free"}>

@@ -11,7 +11,8 @@ import {
   Tag,
   Trash2,
 } from "lucide-react";
-import { adminHref, defaultCity, matches, plural } from "@/lib/admin";
+import { adminHref, defaultCity, plural } from "@/lib/admin";
+import { matches } from "@/lib/discovery";
 import type { Place } from "@/lib/data";
 import { supabase } from "@/lib/supabase";
 import { useCatalog } from "@/components/catalog-provider";
@@ -144,7 +145,7 @@ export function Places({
           return (
             <article className="desk-row" key={p.id}>
               <div className="desk-thumb">
-                <PlaceImage src={p.image} />
+                <PlaceImage src={p.image} sizes="90px" />
               </div>
               <div className="desk-row-main">
                 <h3>

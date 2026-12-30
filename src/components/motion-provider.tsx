@@ -24,10 +24,11 @@ export function MotionProvider({ children }: { children: ReactNode }) {
     if (reduced) return;
     let disposed = false;
     let cleanup = () => {};
-    void Promise.all([import("lenis"), import("gsap")])
-      .then(([{ default: Lenis }, { gsap }]) => {
+    void import("lenis")
+      .then(({ default: Lenis }) => {
         if (disposed) return;
         const lenis = new Lenis({
+          autoRaf: true,
           lerp: 0.1,
           smoothWheel: true,
           syncTouch: false,
@@ -35,10 +36,7 @@ export function MotionProvider({ children }: { children: ReactNode }) {
           prevent: (node) => ["SELECT", "TEXTAREA"].includes(node.tagName),
         });
         smooth = lenis;
-        const tick = (time: number) => lenis.raf(time * 1000);
-        gsap.ticker.add(tick);
         cleanup = () => {
-          gsap.ticker.remove(tick);
           lenis.destroy();
           smooth = null;
         };

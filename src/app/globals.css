@@ -43,7 +43,8 @@
   --gutter: 18px;
   --tab-bar: 68px;
   color-scheme: light;
-  --font-sans: "Figtree", sans-serif;
+  /* Set in layout.tsx, with a size-matched fallback. */
+  --font-sans: var(--font-figtree), sans-serif;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -80,20 +81,6 @@
   --hero-sky: #1a2740;
   --hero-haze: #141b2a;
   --shadow: 0 1px 2px #0006, 0 6px 20px #0005;
-}
-@font-face {
-  font-family: "Figtree";
-  src: url("/fonts/figtree-variable.ttf") format("truetype");
-  font-weight: 300 900;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Figtree";
-  src: url("/fonts/figtree-italic-variable.ttf") format("truetype");
-  font-weight: 300 900;
-  font-style: italic;
-  font-display: swap;
 }
 .tone-pink { --tint: #fdeef5; --tone: #d4126a; }
 .tone-green { --tint: #ebf8ed; --tone: #14822b; }

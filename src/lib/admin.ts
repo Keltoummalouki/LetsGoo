@@ -33,17 +33,6 @@ export function slugify(name: string) {
 export function plural(count: number, one: string, many = `${one}s`) {
   return `${count} ${count === 1 ? one : many}`;
 }
-export function matches(
-  search: string,
-  ...fields: (string | null | undefined)[]
-) {
-  const plain = (text: string) =>
-    text
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase();
-  return plain(fields.filter(Boolean).join(" ")).includes(plain(search.trim()));
-}
 export type DealState = "live" | "scheduled" | "ended";
 export function dealState(deal: Deal, now = new Date()): DealState {
   const today = now.toLocaleDateString("en-CA", {

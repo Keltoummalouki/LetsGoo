@@ -4,9 +4,9 @@ import {
   adminHref,
   dealState,
   errorText,
-  matches,
   slugify,
 } from "../src/lib/admin.ts";
+import { matches } from "../src/lib/discovery.ts";
 
 test("slugs are valid for French and Arabic names", () => {
   assert.equal(

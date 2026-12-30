@@ -19,6 +19,33 @@ test("closed places name the next opening day", () => {
   assert.deepEqual(openStatus(schedule, at("20:00")), { open: false, detail: "Opens tomorrow 09:00" });
   assert.deepEqual(openStatus(schedule, at("18:00", "07")), { open: false, detail: "Opens Monday 10:00" });
 });
+test("a shift past midnight stays open into the next day", () => {
+  const late = {
+    Sunday: { open: "18:00", close: "02:00" },
+    Monday: { open: "18:00", close: "00:00" },
+    Tuesday: { open: "19:00", close: "04:00", pause: { start: "23:30", end: "00:30" } },
+  };
+  assert.deepEqual(openStatus(late, at("01:59")), { open: true, detail: "Until 02:00" });
+  assert.deepEqual(openStatus(late, at("02:00")), { open: false, detail: "Opens 18:00" });
+  assert.deepEqual(openStatus(late, at("23:59")), { open: true, detail: "Until 00:00" });
+  assert.deepEqual(openStatus(late, at("00:00", "07")), { open: false, detail: "Opens 19:00" });
+  assert.deepEqual(openStatus(late, at("23:45", "07")), { open: false, detail: "Opens tomorrow 00:30" });
+  assert.deepEqual(openStatus(late, at("00:15", "08")), { open: false, detail: "Opens 00:30" });
+  assert.deepEqual(openStatus(late, at("03:00", "08")), { open: true, detail: "Until 04:00" });
+  assert.deepEqual(openStatus(late, at("04:00", "08")), { open: false, detail: "Opens Sunday 18:00" });
+});
+test("late closing times save, and impossible hours do not", () => {
+  const save = (shift) => visitFields({ schedule: { Friday: shift } }).hours.split("\n")[4];
+  assert.equal(save({ open: "18:00", close: "02:00" }), "Friday: 18:00–02:00");
+  assert.equal(
+    save({ open: "18:00", close: "04:00", pause: { start: "23:30", end: "00:30" } }),
+    "Friday: 18:00–23:30, 00:30–04:00",
+  );
+  assert.throws(() => save({ open: "10:00", close: "10:00" }), /must differ/);
+  assert.throws(() => save({ open: "10:00", close: "" }), /opening and a closing time/);
+  for (const pause of [{ start: "08:00", end: "09:00" }, { start: "14:00", end: "13:00" }, { start: "", end: "13:00" }])
+    assert.throws(() => save({ open: "10:00", close: "18:00", pause }), /break must fall/);
+});
 test("no schedule means no claim about being open", () => {
   assert.equal(openStatus(undefined, at("12:00")), null);
   assert.equal(openStatus({}, at("12:00")), null);
