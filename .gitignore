@@ -9,3 +9,6 @@ out/
 *.tsbuildinfo
 .npm-cache/
 .impeccable/review/
+# The local database and test reports
+.postgres/
+coverage/
