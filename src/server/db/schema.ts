@@ -1,0 +1,304 @@
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  boolean,
+  check,
+  date,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgTable,
+  pgView,
+  doublePrecision,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
+import type { Visit } from "@/lib/visit";
+
+// Property names match the columns, because the pages already use those names.
+const instant = (name: string) => timestamp(name, { withTimezone: true });
+const createdAt = () => instant("created_at").notNull().defaultNow();
+
+// Accounts. Better Auth reads and writes these four tables and rate_limits.
+export const users = pgTable(
+  "users",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull().default(""),
+    email: text("email").notNull().unique(),
+    emailVerified: boolean("email_verified").notNull().default(false),
+    image: text("image"),
+    role: text("role", { enum: ["member", "admin"] }).notNull().default("member"),
+    suspendedAt: instant("suspended_at"),
+    // Which terms its owner agreed to.
+    termsVersion: text("terms_version"),
+    lastSignInAt: instant("last_sign_in_at"),
+    createdAt: createdAt(),
+    updatedAt: instant("updated_at").notNull().defaultNow(),
+  },
+  (t) => [check("users_role_check", sql`${t.role} in ('member', 'admin')`)],
+);
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    token: text("token").notNull().unique(),
+    expiresAt: instant("expires_at").notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    createdAt: createdAt(),
+    updatedAt: instant("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("sessions_user_id_idx").on(t.userId)],
+);
+export const accounts = pgTable(
+  "accounts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: instant("access_token_expires_at"),
+    refreshTokenExpiresAt: instant("refresh_token_expires_at"),
+    scope: text("scope"),
+    // A hash, never the password itself.
+    password: text("password"),
+    createdAt: createdAt(),
+    updatedAt: instant("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("accounts_user_id_idx").on(t.userId),
+    unique("accounts_provider_key").on(t.providerId, t.accountId),
+  ],
+);
+export const verifications = pgTable(
+  "verifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: instant("expires_at").notNull(),
+    createdAt: createdAt(),
+    updatedAt: instant("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("verifications_identifier_idx").on(t.identifier)],
+);
+export const rateLimits = pgTable("rate_limits", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
+});
+
+// Catalog.
+export const categories = pgTable("categories", { name: text("name").primaryKey() });
+export const cities = pgTable("cities", { name: text("name").primaryKey() });
+export const neighborhoods = pgTable(
+  "neighborhoods",
+  {
+    city: text("city")
+      .notNull()
+      .default("Casablanca")
+      .references(() => cities.name, { onUpdate: "cascade" }),
+    name: text("name").notNull(),
+  },
+  // Two cities can each have a "City center".
+  (t) => [primaryKey({ columns: [t.city, t.name] })],
+);
+// Private contact records. Only administrators can read them.
+export const owners = pgTable("owners", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  email: text("email").notNull().default(""),
+  phone: text("phone").notNull().default(""),
+  notes: text("notes").notNull().default(""),
+  suspended: boolean("suspended").notNull().default(false),
+  created_at: createdAt(),
+});
+export const places = pgTable(
+  "places",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slug: text("slug").notNull().unique(),
+    name: text("name").notNull(),
+    category: text("category")
+      .notNull()
+      .references(() => categories.name, { onUpdate: "cascade" }),
+    city: text("city").notNull().default("Casablanca"),
+    neighborhood: text("neighborhood").notNull(),
+    description: text("description").notNull().default(""),
+    // null means nobody has confirmed the price; 0 means free.
+    price: numeric("price", { mode: "number" }),
+    image: text("image").notNull().default(""),
+    address: text("address").notNull().default(""),
+    hours: text("hours").notNull().default(""),
+    transport: text("transport").notNull().default(""),
+    parking: text("parking").notNull().default(""),
+    tips: text("tips").notNull().default(""),
+    audience: text("audience").array().notNull().default([]),
+    outdoor: boolean("outdoor").notNull().default(false),
+    kid_friendly: boolean("kid_friendly").notNull().default(false),
+    verified_at: instant("verified_at"),
+    website: text("website").notNull().default(""),
+    phone: text("phone").notNull().default(""),
+    activities: text("activities").notNull().default(""),
+    published: boolean("published").notNull().default(false),
+    // Restrict, so deleting a suspended owner cannot put their places back online.
+    owner_id: uuid("owner_id").references(() => owners.id, { onDelete: "restrict" }),
+    visit: jsonb("visit").$type<Visit>(),
+    created_at: createdAt(),
+  },
+  (t) => [
+    foreignKey({
+      name: "places_neighborhood_fkey",
+      columns: [t.city, t.neighborhood],
+      foreignColumns: [neighborhoods.city, neighborhoods.name],
+    }).onUpdate("cascade"),
+    check("places_price_check", sql`${t.price} >= 0`),
+    check("places_visit_check", sql`${t.visit} is null or jsonb_typeof(${t.visit}) = 'object'`),
+    index("places_published_category_idx").on(t.published, t.category),
+    index("places_city_neighborhood_idx").on(t.city, t.neighborhood),
+    index("places_owner_id_idx").on(t.owner_id),
+  ],
+);
+export const deals = pgTable(
+  "deals",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    place_id: uuid("place_id")
+      .notNull()
+      .references(() => places.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    conditions: text("conditions").notNull().default(""),
+    starts_on: date("starts_on"),
+    expires_at: date("expires_at").notNull(),
+    min_members: integer("min_members"),
+    // 1 is Monday. null means every day.
+    weekdays: integer("weekdays").array(),
+  },
+  (t) => [
+    check("deals_dates_check", sql`${t.starts_on} <= ${t.expires_at}`),
+    check("deals_min_members_check", sql`${t.min_members} > 0`),
+    check(
+      "deals_weekdays_check",
+      sql`cardinality(${t.weekdays}) > 0 and ${t.weekdays} <@ array[1,2,3,4,5,6,7]`,
+    ),
+    index("deals_place_expiry_idx").on(t.place_id, t.expires_at),
+  ],
+);
+
+// What members add.
+export const favorites = pgTable(
+  "favorites",
+  {
+    user_id: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    place_id: uuid("place_id")
+      .notNull()
+      .references(() => places.id, { onDelete: "cascade" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.user_id, t.place_id] }),
+    index("favorites_place_id_idx").on(t.place_id),
+  ],
+);
+export const reviews = pgTable(
+  "reviews",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    place_id: uuid("place_id")
+      .notNull()
+      .references(() => places.id, { onDelete: "cascade" }),
+    user_id: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    rating: integer("rating").notNull(),
+    body: text("body").notNull(),
+    display_name: text("display_name"),
+    status: text("status", { enum: ["pending", "published", "hidden"] })
+      .notNull()
+      .default("pending"),
+    created_at: createdAt(),
+  },
+  (t) => [
+    unique("reviews_user_place_key").on(t.user_id, t.place_id),
+    check("reviews_rating_check", sql`${t.rating} between 1 and 5`),
+    check("reviews_body_check", sql`char_length(${t.body}) between 10 and 2000`),
+    check("reviews_display_name_check", sql`char_length(${t.display_name}) <= 80`),
+    check("reviews_status_check", sql`${t.status} in ('pending', 'published', 'hidden')`),
+    index("reviews_place_status_idx").on(t.place_id, t.status, t.created_at.desc()),
+  ],
+);
+export const reviewReports = pgTable(
+  "review_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    review_id: uuid("review_id")
+      .notNull()
+      .references(() => reviews.id, { onDelete: "cascade" }),
+    user_id: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    reason: text("reason", { enum: ["spam", "offensive", "untrue", "private"] }).notNull(),
+    created_at: createdAt(),
+  },
+  (t) => [
+    unique("review_reports_review_user_key").on(t.review_id, t.user_id),
+    check(
+      "review_reports_reason_check",
+      sql`${t.reason} in ('spam', 'offensive', 'untrue', 'private')`,
+    ),
+  ],
+);
+// Counts what each member sent in the last day. Deleting a review does not reset it.
+export const memberActivity = pgTable(
+  "member_activity",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    user_id: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["review", "report"] }).notNull(),
+    created_at: createdAt(),
+  },
+  (t) => [index("member_activity_idx").on(t.user_id, t.kind, t.created_at)],
+);
+
+// The only thing visitors read places from: it leaves out drafts and suspended owners.
+// Its SQL is in drizzle/0001_place_cards.sql.
+export const placeCards = pgView("place_cards", {
+  id: uuid("id").notNull(),
+  slug: text("slug").notNull(),
+  name: text("name").notNull(),
+  category: text("category").notNull(),
+  neighborhood: text("neighborhood").notNull(),
+  city: text("city").notNull(),
+  address: text("address").notNull(),
+  price: numeric("price", { mode: "number" }),
+  image: text("image").notNull(),
+  activities: text("activities").notNull(),
+  audience: text("audience").array().notNull(),
+  outdoor: boolean("outdoor").notNull(),
+  kid_friendly: boolean("kid_friendly").notNull(),
+  transport: text("transport").notNull(),
+  parking: text("parking").notNull(),
+  franchise: text("franchise"),
+  search_text: text("search_text").notNull(),
+  review_count: integer("review_count").notNull(),
+  rating: doublePrecision("rating"),
+}).existing();

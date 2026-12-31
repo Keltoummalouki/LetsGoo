@@ -21,6 +21,20 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm audit --omit=dev --audit-level=high
+  # The new backend, against a real PostgreSQL that the tests start themselves.
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Fails when the schema changed without a migration.
+      - run: npm run db:generate && test -z "$(git status --porcelain drizzle)"
+      - run: npm run test:server
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 20

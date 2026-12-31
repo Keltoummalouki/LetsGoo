@@ -1,0 +1,93 @@
+import { eq } from "drizzle-orm";
+import { expect, test } from "vitest";
+import * as me from "@/app/api/me/route";
+import { getDb } from "@/server/db/client";
+import { accounts, favorites, users } from "@/server/db/schema";
+import { auth, call, cookieOf, linksSent, member, newPlace, password, signIn } from "./helpers";
+
+const whoami = async (cookie: string) =>
+  (await call(me.GET, "/api/me", { as: { cookie } })).data.user;
+const userByEmail = async (email: string) =>
+  (await getDb().select().from(users).where(eq(users.email, email)))[0];
+const follow = (link: string) => auth(new URL(link).pathname.replace("/api/auth", "") + new URL(link).search);
+
+test("a new account opens only after its email is confirmed", async () => {
+  const email = "new@example.com";
+  const [link] = await linksSent(async () => {
+    const reply = await auth("/sign-up/email", { name: "", email, password, termsVersion: "2026-12-30" });
+    expect(reply.status).toBe(200);
+    expect(await whoami(cookieOf(reply.headers))).toBeNull();
+  });
+  await linksSent(async () => expect((await signIn(email)).status).toBe(403));
+  const confirmed = await follow(link);
+  expect(await whoami(cookieOf(confirmed.headers))).toMatchObject({ email, admin: false });
+  const user = await userByEmail(email);
+  expect(user.termsVersion).toBe("2026-12-30");
+  expect(user.lastSignInAt).toBeInstanceOf(Date);
+});
+
+test("nobody can make themselves an administrator", async () => {
+  await linksSent(() =>
+    auth("/sign-up/email", { name: "", email: "sly@example.com", password, role: "admin" }),
+  );
+  expect((await userByEmail("sly@example.com"))?.role ?? "member").toBe("member");
+  const sly = await member();
+  await auth("/update-user", { role: "admin", suspendedAt: null }, { as: sly });
+  expect((await userByEmail(sly.email)).role).toBe("member");
+});
+
+test("passwords are stored as hashes, and wrong ones are refused", async () => {
+  const { id, email } = await member();
+  const [account] = await getDb().select().from(accounts).where(eq(accounts.userId, id));
+  expect(account.password).toBeTruthy();
+  expect(account.password).not.toContain(password);
+  expect((await signIn(email, "not-the-password")).status).toBe(401);
+  // The same answer whether or not the account exists.
+  expect((await signIn("nobody@example.com")).status).toBe(401);
+});
+
+test("a reset link changes the password once and signs out other devices", async () => {
+  const { email, cookie } = await member();
+  const [link] = await linksSent(() => auth("/request-password-reset", { email }));
+  const token = new URL(link).pathname.split("/").at(-1);
+  const newPassword = "another-long-password";
+  expect((await auth("/reset-password", { newPassword, token })).status).toBe(200);
+  expect(await whoami(cookie)).toBeNull();
+  expect((await signIn(email)).status).toBe(401);
+  expect((await signIn(email, newPassword)).status).toBe(200);
+  expect((await auth("/reset-password", { newPassword: password, token })).status).toBe(400);
+});
+
+test("asking for a reset does not reveal who has an account", async () => {
+  const { email } = await member();
+  let known, unknown;
+  await linksSent(async () => (known = await auth("/request-password-reset", { email })));
+  const links = await linksSent(
+    async () => (unknown = await auth("/request-password-reset", { email: "nobody@example.com" })),
+  );
+  expect(known!.data).toEqual(unknown!.data);
+  expect(links).toEqual([]);
+});
+
+test("a suspended account is out at once and cannot come back", async () => {
+  const { id, email, cookie } = await member();
+  await getDb().update(users).set({ suspendedAt: new Date() }).where(eq(users.id, id));
+  expect(await whoami(cookie)).toBeNull();
+  expect((await signIn(email)).status).toBe(403);
+});
+
+test("members delete their account with their password, with what they saved", async () => {
+  const [leaving, place] = await Promise.all([member(), newPlace()]);
+  await getDb().insert(favorites).values({ user_id: leaving.id, place_id: place.id });
+  expect((await auth("/delete-user", { password: "wrong-password" }, { as: leaving })).status).toBe(400);
+  expect(await userByEmail(leaving.email)).toBeDefined();
+  expect((await auth("/delete-user", { password }, { as: leaving })).status).toBe(200);
+  expect(await userByEmail(leaving.email)).toBeUndefined();
+  expect(await getDb().select().from(favorites).where(eq(favorites.user_id, leaving.id))).toEqual([]);
+});
+
+test("administrators cannot delete themselves by accident", async () => {
+  const admin = await member({ admin: true });
+  expect((await auth("/delete-user", { password }, { as: admin })).status).toBe(403);
+  expect(await userByEmail(admin.email)).toBeDefined();
+});

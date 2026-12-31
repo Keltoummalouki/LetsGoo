@@ -349,6 +349,8 @@ Fill in `src/lib/legal.ts`: who runs the site, a contact email, the CNDP receipt
 
 Create a project in [Sentry](https://sentry.io/), set `NEXT_PUBLIC_SENTRY_DSN` where the site is hosted, and rebuild. Without it, nothing is sent. Reports leave out accounts, cookies, headers, and the search part of page addresses.
 
+> **On this branch:** a new backend is being built to replace Supabase. See [docs/BACKEND.md](docs/BACKEND.md).
+
 ## Running the Site
 
 - **Reviews** stay hidden until an administrator approves them in **Admin → Reviews**. Changing a review sends it back for approval. Readers can report a review; reports appear in the same place.
@@ -364,6 +366,8 @@ Create a project in [Sentry](https://sentry.io/), set `NEXT_PUBLIC_SENTRY_DSN` w
 | `npm run lint` | Run lint checks |
 | `npm run typecheck` | Check TypeScript types |
 | `npm test` | Run the offline tests |
+| `npm run test:server` | Run the new backend's tests against a temporary PostgreSQL |
+| `npm run db:dev` | Run the new backend's local database |
 | `npm run test:e2e` | Run the browser tests against a local Supabase (needs Docker; run `npx supabase start` first) |
 | `npm run photos` | Copy and resize catalog photos into `public/images/places/` and write the SQL that points to them |
 | `npm run build` | Create a production build |
