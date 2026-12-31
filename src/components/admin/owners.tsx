@@ -146,7 +146,8 @@ export function Owners({
                   {owner.name}{" "}
                   <Status tone={owner.suspended ? "off" : "on"}>
                     {owner.suspended ? "Suspended" : "Active"}
-                  </Status>
+                  </Status>{" "}
+                  {owner.user_id && <Status tone="on">Has an account</Status>}
                 </h3>
                 <p>
                   {[owner.email, owner.phone].filter(Boolean).join(" · ") ||

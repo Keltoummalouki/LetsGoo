@@ -61,14 +61,21 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Reports and limits:</strong> if you report a review, which one
-          and why, so our team can look at it. We also note when you send reviews
-          and reports, to stop spam. Those notes are deleted when you next post
+          and why, so our team can look at it. We also note when you send reviews,
+          reports, business requests and photos, to stop spam. Those notes are deleted when you next post
           after a day has passed, or with your account.
+        </li>
+        <li>
+          <strong>Managing a place:</strong> if you ask to manage a place, your
+          business name, phone number, email address, what you tell us to show
+          that you run it, and our answer. We use them to check your request and
+          to reach you about the page.
         </li>
         <li>
           <strong>Venue contacts:</strong> names, email addresses, phone numbers
           and notes about people who run listed places, to keep listings
           correct. Only administrators can see them.
+          Businesses also see their own details, without our notes.
         </li>
         <li>
           <strong>Technical logs:</strong> our hosts receive your IP address and
@@ -92,7 +99,8 @@ export default function PrivacyPage() {
         Reviews are public once our team has approved them. Before that, only
         you and our administrators can see them. Anyone can then read your rating, text, date and public
         name, or “Anonymous visitor” if you leave the name blank. Who reported a review is only visible to administrators. Your
-        account is never shown with a review. Your email address is never published. Saved places are private.
+        account is never shown with a review. Your email address is never published.
+        What you add to the page of a place you manage is public, including the phone number shown there. Saved places are private.
       </p>
 
       <h2>Who receives data</h2>
@@ -140,9 +148,9 @@ export default function PrivacyPage() {
 
       <h2>How long we keep it</h2>
       <p>
-        We keep your account, saved places and reviews until you delete them,
+        We keep your account, saved places, reviews, business details and requests until you delete them,
         and reports until our team has dealt with them. Deleting your account
-        removes all of these immediately. Copies in our
+        removes all of these immediately. What you added to a place’s page stays. If we suspended your business, we keep its name, so that the suspension still counts. Copies in our
         database provider’s backups disappear when those backups expire.
       </p>
 

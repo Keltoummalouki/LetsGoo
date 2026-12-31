@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { desk, adminHref, defaultCity, plural } from "@/lib/admin";
 import { matches } from "@/lib/discovery";
-import type { Place } from "@/lib/data";
+import { changedByOwner, type Place } from "@/lib/data";
 import { useCatalog } from "@/components/catalog-provider";
 import { Dropdown } from "@/components/dropdown";
 import { LoadingSkeleton } from "@/components/loading-skeleton";
@@ -27,6 +27,7 @@ const filters: Record<string, { label: string; test: (p: Place) => boolean }> =
   {
     published: { label: "Published", test: (p) => p.published },
     draft: { label: "Drafts", test: (p) => !p.published },
+    "owner-changed": { label: "Changed by owner", test: changedByOwner },
     "no-photo": { label: "No photo", test: (p) => !p.image },
     "no-price": { label: "No price", test: (p) => p.price === null },
   };

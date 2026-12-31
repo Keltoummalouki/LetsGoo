@@ -1,7 +1,7 @@
 "use client";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Compass, Dices, LayoutDashboard, LogOut, Plus, Star } from "lucide-react";
+import { Compass, Dices, LayoutDashboard, LogOut, Plus, Star, Store } from "lucide-react";
 import { hasPassword, type Account } from "@/lib/account";
 import type { ReviewStatus } from "@/lib/data";
 import { emptyFilters, exploreHref } from "@/lib/discovery";
@@ -165,6 +165,11 @@ export function AccountHome({
           <h1>{name ? `Hi, ${name}.` : "You’re in."}</h1>
           <p>Where to next?</p>
         </div>
+        {user.business && (
+          <Link className="button button-outline" href="/business">
+            <Store size={18} aria-hidden="true" /> My business
+          </Link>
+        )}
         {admin && (
           <Link className="button button-outline" href="/admin">
             <LayoutDashboard size={18} aria-hidden="true" /> Manage the catalog
@@ -252,6 +257,7 @@ export function AccountHome({
                   email={user.email}
                   withGoogle={!withPassword}
                   confirmed={deleting}
+                  business={user.business}
                 />
               )
             )}

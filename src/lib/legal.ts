@@ -10,7 +10,7 @@ export const legal = {
   // Country where the database host stores the data. Its dashboard calls it the region.
   dataCountry: "",
 };
-export const legalUpdated = "30 December 2026";
+export const legalUpdated = "31 December 2026";
 export const legalReady = Object.values(legal).every((value) => value.trim());
 // Stored with each new account as proof of what its owner agreed to.
-export const termsVersion = "2026-12-30";
+export const termsVersion = "2026-12-31";

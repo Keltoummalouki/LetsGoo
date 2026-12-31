@@ -7,7 +7,7 @@ import type { Place } from "@/lib/data";
 
 type Form = Omit<Place,"id">;
 export function VisitEditor({ form, update, brands, busy, uploadPhotos }: {
-  form: Form; update: (key: keyof Form, value: unknown) => void; brands: string[];
+  form: Form; update: (key: keyof Form, value: unknown) => void; brands?: string[];
   busy: boolean; uploadPhotos: (files: File[]) => void;
 }) {
   const visit = form.visit || {};
@@ -56,7 +56,7 @@ export function VisitEditor({ form, update, brands, busy, uploadPhotos }: {
         <img src={photo} alt={"Extra photo "+(i+1)}/>
         <button type="button" className="button button-outline" onClick={()=>change({photos:visit.photos?.filter(p=>p!==photo)})}>Remove photo {i+1}</button>
       </div>)}</div>}
-      <label>Add photos · up to 5 MB each<input type="file" multiple accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e=>{uploadPhotos(Array.from(e.target.files ?? []));e.target.value="";}}/></label>
+      <label>Add photos · up to 4 MB each<input type="file" multiple accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e=>{uploadPhotos(Array.from(e.target.files ?? []));e.target.value="";}}/></label>
       <small>These appear after the cover photo on the place page.</small>
     </fieldset>
     <fieldset><legend>Reservations</legend>
@@ -67,7 +67,7 @@ export function VisitEditor({ form, update, brands, busy, uploadPhotos }: {
     </fieldset>
     <fieldset><legend>Weekly opening hours</legend>
       {!visit.schedule && form.hours && <p>Current hours: {form.hours}</p>}
-      {!visit.schedule ? <button type="button" onClick={()=>change({schedule:{}})}>Set weekly schedule</button> :
+      {!visit.schedule ? <button type="button" className="button button-outline" onClick={()=>change({schedule:{}})}>Set weekly schedule</button> :
         days.map(day => {
           const s = visit.schedule?.[day];
           return <div className="visit-row" key={day}>
@@ -102,10 +102,10 @@ export function VisitEditor({ form, update, brands, busy, uploadPhotos }: {
         }}/></label>)}</div>;
       })}
     </fieldset>
-    <fieldset><legend>Branch & contact</legend>
-      <label>Franchise name (optional)<input list="place-franchises" value={visit.franchise || ""} onChange={e=>change({franchise:e.target.value})}/></label>
+    <fieldset><legend>{brands ? "Branch & contact" : "Contact"}</legend>
+      {brands && <><label>Franchise name (optional)<input list="place-franchises" value={visit.franchise || ""} onChange={e=>change({franchise:e.target.value})}/></label>
       <datalist id="place-franchises">{brands.map(b=><option key={b} value={b}/>)}</datalist>
-      <p>Use the same franchise name for each branch. Give each location its own listing, address and hours.</p>
+      <p>Use the same franchise name for each branch. Give each location its own listing, address and hours.</p></>}
       <label htmlFor="branch-phone">Phone number</label>
       <div className="branch-phone"><Dropdown aria-label="Country calling code" name="phoneCountry" value={country} onChange={e=>{update("phone",national);setCountry(e.target.value as CountryCode);}}>{getCountries().map(c=><option key={c} value={c}>{c} (+{getCountryCallingCode(c)})</option>)}</Dropdown>
       <input id="branch-phone" type="tel" autoComplete="tel-national" value={national} onChange={e=>update("phone",e.target.value)} onBlur={()=>{

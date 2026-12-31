@@ -3,17 +3,30 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
 import { asc, eq } from "drizzle-orm";
+import { after } from "next/server";
 import type { Account } from "@/lib/account";
 import { getDb } from "./db/client";
-import { accounts, rateLimits, sessions, users, verifications } from "./db/schema";
-import { sendEmail } from "./email";
-import type { Message } from "./email-layout";
+import { accounts, owners, rateLimits, sessions, users, verifications } from "./db/schema";
+import { postEmail } from "./email";
 import { env } from "./env";
 import { AppError } from "./errors";
 
-// Not awaited: a slower answer would reveal which emails have an account.
-const post = (to: string, message: Message) =>
-  void sendEmail(to, message).catch((error) => console.error("Email not sent:", error.message));
+const resetEmail = {
+  subject: "Reset your password",
+  preview: "Choose a new password for your LetsGoo account.",
+  title: "Choose a new password.",
+  text: "We received a request to reset the password for your LetsGoo account. Use the button below to choose a new one.",
+  action: "Reset my password",
+  ignore: "If you didn’t ask for this, you can ignore this email. Your password won’t change.",
+};
+const finishEmail = {
+  subject: "Finish creating your account",
+  preview: "Choose a password and your LetsGoo account is ready.",
+  title: "One step left.",
+  text: "Your LetsGoo account isn’t confirmed yet. Use the button below to choose your password. This also confirms your email.",
+  action: "Choose my password",
+  ignore: "If you didn’t sign up for LetsGoo, you can ignore this email.",
+};
 
 function createAuth() {
   const db = getDb();
@@ -42,15 +55,33 @@ function createAuth() {
       minPasswordLength: 8,
       requireEmailVerification: true,
       revokeSessionsOnPasswordReset: true,
+      // The link reached their inbox, so the address is theirs.
+      onPasswordReset: async ({ user }) => {
+        await db.update(users).set({ emailVerified: true }).where(eq(users.id, user.id));
+      },
+      // The page answers the same whether or not the account exists. Only the inbox tells.
+      onExistingUserSignUp: async ({ user }) =>
+        after(async () => {
+          // They choose the password again: someone else may have picked the first one.
+          if (!user.emailVerified)
+            await getAuth().api.requestPasswordReset({
+              body: { email: user.email, redirectTo: "/account" },
+            });
+          else
+            postEmail(user.email, {
+              subject: "You already have an account",
+              preview: "Sign in to LetsGoo with this email.",
+              title: "You’re already one of us.",
+              text: "Someone tried to create a LetsGoo account with this email, but it already has one. Sign in the way you usually do, or choose “Forgot your password?” on that page.",
+              action: "Sign in",
+              link: `${BETTER_AUTH_URL}/account`,
+              ignore: "If that wasn’t you, you can ignore this email. Nothing has changed.",
+            });
+        }),
       sendResetPassword: async ({ user, url }) =>
-        post(user.email, {
-          subject: "Reset your password",
-          preview: "Choose a new password for your LetsGoo account.",
-          title: "Choose a new password.",
-          text: "We received a request to reset the password for your LetsGoo account. Use the button below to choose a new one.",
-          action: "Reset my password",
+        postEmail(user.email, {
+          ...(user.emailVerified ? resetEmail : finishEmail),
           link: url,
-          ignore: "If you didn’t ask for this, you can ignore this email. Your password won’t change.",
         }),
     },
     emailVerification: {
@@ -58,7 +89,7 @@ function createAuth() {
       sendOnSignIn: true,
       autoSignInAfterVerification: true,
       sendVerificationEmail: async ({ user, url }) =>
-        post(user.email, {
+        postEmail(user.email, {
           subject: "Confirm your email address",
           preview: "One tap and your LetsGoo account is ready.",
           title: "Make yourself at home.",
@@ -130,19 +161,21 @@ export async function currentUser(request: Request): Promise<Actor | null> {
 // What people see about their own account.
 export async function accountOf({ id }: Actor): Promise<Account> {
   const db = getDb();
-  const [[user], ways] = await Promise.all([
+  const [[user], ways, business] = await Promise.all([
     db.select().from(users).where(eq(users.id, id)),
     db
       .select({ provider: accounts.providerId })
       .from(accounts)
       .where(eq(accounts.userId, id))
       .orderBy(asc(accounts.createdAt)),
+    db.$count(owners, eq(owners.user_id, id)),
   ]);
   return {
     id,
     email: user.email,
     name: user.name,
     admin: user.role === "admin",
+    business: business > 0,
     created_at: user.createdAt.toISOString(),
     terms_version: user.termsVersion,
     providers: ways.map((way) => way.provider),

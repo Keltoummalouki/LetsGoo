@@ -108,7 +108,7 @@ function Account() {
           // The page that opens says it.
           signin: "",
           // Neither reply reveals whether the email already has an account.
-          signup: "Almost there. Open the link we sent you to confirm your email.",
+          signup: "Almost there. Open the link we sent you to finish. Check your spam folder too.",
           forgot:
             "If that email has an account, a reset link is on its way. Check your spam folder too.",
         }[task],
@@ -170,7 +170,9 @@ function Account() {
               <p role="status" className="form-message is-error">
                 {authLink === "google"
                   ? "Google sign-in didn’t finish. Try again, or use your email."
-                  : "That email link is invalid or has expired. Sign in, or request a new password link."}
+                  : authLink === "unconfirmed"
+                    ? "This email already has an account that isn’t confirmed. Choose “Forgot your password?” to confirm it. Google will then work too."
+                    : "That email link is invalid or has expired. Sign in, or request a new password link."}
               </p>
             )}
             {accountError && (

@@ -2,24 +2,25 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Upload } from "lucide-react";
-import {
-  parsePhoneNumberFromString,
-  type CountryCode,
-} from "libphonenumber-js";
 import { adminHref, defaultCity, desk, errorText, slugify } from "@/lib/admin";
-import type { Place } from "@/lib/data";
-import { send } from "@/lib/api";
+import { changedByOwner, changedValues, type Place } from "@/lib/data";
 import { visitFields } from "@/lib/visit";
 import { useCatalog } from "@/components/catalog-provider";
 import { Dropdown } from "@/components/dropdown";
 import { Button } from "@/components/ui/button";
-import { VisitEditor } from "@/components/visit-editor";
+import {
+  checkedPhone,
+  ContactFields,
+  CoverPhoto,
+  DetailFields,
+  SettingFields,
+  usePhotoUpload,
+} from "@/components/place-fields";
 import type { Directory } from "./use-directory";
 
 const list = desk("places");
 // The server keeps these itself.
-const fixed = ["id", "created_at"];
+const fixed = ["id", "created_at", "owner_updated_at"];
 const blank: Omit<Place, "id"> = {
   slug: "",
   name: "",
@@ -71,7 +72,11 @@ export function PlaceForm({
       owner_id: null,
     };
   });
-  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const { upload, uploading } = usePhotoUpload("/admin/photos", setForm);
+  const busy = saving || uploading;
+  // The owner's latest changes have not been checked yet.
+  const [unchecked, setUnchecked] = useState(!!place && changedByOwner(place));
   const city = form.city ?? defaultCity;
   const cityAreas = areas.filter((area) => area.city === city);
   const update = (key: keyof typeof form, value: unknown) =>
@@ -86,77 +91,35 @@ export function PlaceForm({
       setNotice("Choose an available category and neighborhood before saving.");
       return;
     }
-    const country = new FormData(e.currentTarget).get("phoneCountry");
-    setBusy(true);
     try {
-      const payload = { ...form, ...visitFields(form.visit || {}) };
-      if (form.phone && form.phone !== place?.phone) {
-        const phone = parsePhoneNumberFromString(
-          form.phone,
-          country as CountryCode,
-        );
-        if (!phone?.isValid())
-          throw new Error(
-            "Enter a valid phone number for the selected country.",
-          );
-        payload.phone = phone.number;
+      const phone = checkedPhone(form, place?.phone, e.currentTarget);
+      const payload = { ...form, ...visitFields(form.visit || {}), phone };
+      const changes = place ? changedValues<Partial<Place>>(place, payload) : payload;
+      setSaving(true);
+      if (Object.keys(changes).length) {
+        const { error } = place
+          ? await list.update({ id: place.id }, changes)
+          : await list.create(changes);
+        if (error) throw new Error(errorText(error));
       }
-      const { error } = place
-        ? await list.update({ id: place.id }, payload)
-        : await list.create(payload);
-      if (error) throw new Error(errorText(error));
       await reload();
       setNotice("Place saved.");
       router.push(adminHref("places"));
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Could not save this place.");
-      setBusy(false);
-    }
-  }
-  async function upload(files: File[], extra = false) {
-    if (!files.length) return;
-    if (
-      files.some(
-        (file) =>
-          !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
-          file.size > 4 * 1024 * 1024,
-      )
-    ) {
-      setNotice("Choose a JPG, PNG, or WebP image smaller than 4 MB.");
-      return;
-    }
-    setBusy(true);
-    try {
-      for (const file of files) {
-        const { data, error } = await send<{ url: string }>(
-          "POST",
-          "/admin/photos",
-          file,
-        );
-        if (error) throw new Error(error.message);
-        const { url } = data;
-        // Read the latest form so edits made during the upload are kept.
-        setForm((f) =>
-          extra
-            ? {
-                ...f,
-                visit: {
-                  ...f.visit,
-                  photos: [...(f.visit?.photos ?? []), url],
-                },
-              }
-            : { ...f, image: url },
-        );
-      }
-    } catch (e) {
-      setNotice(e instanceof Error ? e.message : "Upload failed.");
-    } finally {
-      setBusy(false);
+      setSaving(false);
     }
   }
   return (
     <form className="admin-form desk-panel" onSubmit={save}>
       <h2>{place ? `Edit ${place.name}` : "Add a place"}</h2>
+      {unchecked && (
+        <p className="desk-alert">
+          The owner changed this page on{" "}
+          {new Date(place!.owner_updated_at!).toLocaleDateString("en-GB")}. Once
+          you’ve checked it, tick “I have verified these details” and save.
+        </p>
+      )}
       <div className="form-grid">
         <label>
           Name
@@ -242,36 +205,7 @@ export function PlaceForm({
             ))}
           </Dropdown>
         </label>
-        <label>
-          Address
-          <input
-            value={form.address}
-            onChange={(e) => update("address", e.target.value)}
-          />
-        </label>
-        <label>
-          Website
-          <input
-            type="url"
-            value={form.website}
-            onChange={(e) => update("website", e.target.value)}
-          />
-        </label>
-        <label>
-          Price in MAD per person (0 if free, blank if unknown)
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            value={form.price ?? ""}
-            onChange={(e) =>
-              update(
-                "price",
-                e.target.value === "" ? null : Number(e.target.value),
-              )
-            }
-          />
-        </label>
+        <ContactFields form={form} update={update} />
         <label>
           Image URL
           <input
@@ -281,23 +215,13 @@ export function PlaceForm({
             onChange={(e) => update("image", e.target.value)}
           />
         </label>
-        <label>
-          <span>
-            <Upload size={16} /> Cover photo · up to 4 MB
-          </span>
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            disabled={busy}
-            onChange={(e) => void upload(Array.from(e.target.files ?? []))}
-          />
-        </label>
+        <CoverPhoto busy={busy} upload={(files) => void upload(files)} />
       </div>
-      <VisitEditor
+      <DetailFields
         form={form}
         update={update}
         busy={busy}
-        uploadPhotos={(files) => void upload(files, true)}
+        upload={(files) => void upload(files, true)}
         brands={Array.from(
           new Set(
             places
@@ -306,59 +230,27 @@ export function PlaceForm({
           ),
         )}
       />
-      {(["description", "tips"] as const).map((k) => (
-        <label key={k}>
-          {k}
-          <textarea
-            required
-            value={form[k]}
-            onChange={(e) => update(k, e.target.value)}
-          />
-        </label>
-      ))}
-      <fieldset>
-        <legend>Who is it for?</legend>
-        {["Solo", "Couple", "Friends", "Family"].map((a) => (
-          <label key={a} className="checkbox-label">
-            <input
-              type="checkbox"
-              checked={form.audience.includes(a)}
-              onChange={(e) =>
-                update(
-                  "audience",
-                  e.target.checked
-                    ? [...form.audience, a]
-                    : form.audience.filter((x) => x !== a),
-                )
-              }
-            />
-            {a}
-          </label>
-        ))}
-      </fieldset>
       <div className="check-row">
-        {(["outdoor", "kid_friendly", "published"] as const).map((k) => (
-          <label key={k} className="checkbox-label">
-            <input
-              type="checkbox"
-              checked={form[k]}
-              onChange={(e) => update(k, e.target.checked)}
-            />
-            {k === "published"
-              ? "Published, visible to visitors"
-              : k.replace("_", " ")}
-          </label>
-        ))}
+        <SettingFields form={form} update={update} />
         <label className="checkbox-label">
           <input
             type="checkbox"
-            checked={!!form.verified_at}
-            onChange={(e) =>
+            checked={form.published}
+            onChange={(e) => update("published", e.target.checked)}
+          />
+          Published, visible to visitors
+        </label>
+        <label className="checkbox-label">
+          <input
+            type="checkbox"
+            checked={!!form.verified_at && !unchecked}
+            onChange={(e) => {
+              setUnchecked(false);
               update(
                 "verified_at",
                 e.target.checked ? new Date().toISOString() : null,
-              )
-            }
+              );
+            }}
           />{" "}
           I have verified these details
         </label>

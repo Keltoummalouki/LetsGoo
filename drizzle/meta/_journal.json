@@ -15,6 +15,20 @@
       "when": 1798747539185,
       "tag": "0001_place_cards",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798751261311,
+      "tag": "0002_business_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798751343369,
+      "tag": "0003_owner_accounts",
+      "breakpoints": true
     }
   ]
 }

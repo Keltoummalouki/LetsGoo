@@ -144,6 +144,7 @@ The admin area supports managing and maintaining platform content:
 
 - Places, categories, and locations (cities and their neighborhoods)
 - Place owners, with the option to suspend them and hide their places
+- Requests from businesses that want to manage their place
 - User accounts, with the option to suspend or delete them
 - Prices and opening hours
 - Transportation and parking details
@@ -266,6 +267,8 @@ Language availability may vary by development phase.
 - On Windows, the Microsoft Visual C++ runtime: `winget install Microsoft.VCRedist.2015+.x64`
 
 PostgreSQL comes with the project. Docker is not needed.
+
+> In PowerShell, if `npm` answers that running scripts is disabled, write `npm.cmd` instead, or run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
 
 ### 1. Install dependencies
 

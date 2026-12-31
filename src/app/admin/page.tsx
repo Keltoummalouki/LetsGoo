@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   Compass,
+  Inbox,
   LayoutDashboard,
   Map,
   MapPin,
@@ -24,6 +25,7 @@ import { Locations } from "@/components/admin/locations";
 import { Overview } from "@/components/admin/overview";
 import { Owners } from "@/components/admin/owners";
 import { Places } from "@/components/admin/places";
+import { Requests } from "@/components/admin/requests";
 import { Reviews } from "@/components/admin/reviews";
 import { Users } from "@/components/admin/users";
 import { useDirectory } from "@/components/admin/use-directory";
@@ -34,6 +36,7 @@ const sections = [
   { key: "places", label: "Places", Icon: MapPin },
   { key: "deals", label: "Deals", Icon: Tag },
   { key: "reviews", label: "Reviews", Icon: MessageSquare },
+  { key: "requests", label: "Owner requests", Icon: Inbox },
   { key: "owners", label: "Place owners", Icon: Store },
   { key: "users", label: "Users", Icon: UsersIcon },
   { key: "categories", label: "Categories", Icon: Shapes },
@@ -126,7 +129,7 @@ function Dashboard({ userId }: { userId: string }) {
         <h1>{current.label}</h1>
         {directory.status === "error" && (
           <div className="desk-alert" role="alert">
-            <p>Couldn’t load categories, locations and owners.</p>
+            <p>Couldn’t load categories, locations, owners and requests.</p>
             <Button variant="outline" onClick={() => void directory.reload()}>
               Try again
             </Button>
@@ -157,6 +160,9 @@ function Dashboard({ userId }: { userId: string }) {
             )}
             {current.key === "reviews" && (
               <Reviews places={places} placeId={placeId} status={status} />
+            )}
+            {current.key === "requests" && (
+              <Requests places={places} directory={directory} status={status} />
             )}
             {current.key === "owners" && (
               <Owners places={places} directory={directory} edit={edit} />

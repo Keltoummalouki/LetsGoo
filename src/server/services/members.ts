@@ -6,7 +6,9 @@ import { getDb, type Queries } from "../db/client";
 import {
   favorites,
   memberActivity,
+  owners,
   placeCards as cards,
+  places,
   reviewReports,
   reviews,
 } from "../db/schema";
@@ -22,9 +24,17 @@ export async function savedPlaces(actor: Actor) {
     .where(eq(favorites.user_id, actor.id));
   return rows.map((row) => row.id);
 }
-async function mustBeVisible(db: Queries, placeId: string) {
+export async function mustBeVisible(db: Queries, placeId: string) {
   const [place] = await db.select({ id: cards.id }).from(cards).where(eq(cards.id, placeId));
   if (!place) throw notFound("Place");
+}
+async function mustNotManage(db: Queries, actor: Actor, placeId: string) {
+  const [own] = await db
+    .select({ id: places.id })
+    .from(places)
+    .innerJoin(owners, eq(owners.id, places.owner_id))
+    .where(and(eq(places.id, placeId), eq(owners.user_id, actor.id)));
+  if (own) throw new AppError(403, "not_allowed", "You can’t review a place you manage.");
 }
 export async function savePlace(actor: Actor, placeId: string) {
   const db = getDb();
@@ -40,8 +50,8 @@ export async function unsavePlace(actor: Actor, placeId: string) {
     .where(and(eq(favorites.user_id, actor.id), eq(favorites.place_id, placeId)));
 }
 
-const limits = { review: 10, report: 20 };
-async function spendDailyLimit(db: Queries, actor: Actor, kind: keyof typeof limits) {
+const limits = { review: 10, report: 20, request: 5, photo: 60 };
+export async function spendDailyLimit(db: Queries, actor: Actor, kind: keyof typeof limits) {
   // Parallel requests from one member take turns, so they cannot slip past the count.
   await db.execute(sql`select pg_advisory_xact_lock(hashtextextended(${actor.id}, 0))`);
   const [{ used }] = await db
@@ -89,6 +99,7 @@ export const newReviewInput = z.strictObject({ place_id: z.uuid(), ...reviewText
 export async function writeReview(actor: Actor, input: z.infer<typeof newReviewInput>) {
   return getDb().transaction(async (tx) => {
     await mustBeVisible(tx, input.place_id);
+    await mustNotManage(tx, actor, input.place_id);
     if (!actor.admin) await spendDailyLimit(tx, actor, "review");
     const [review] = await tx
       .insert(reviews)
@@ -114,6 +125,7 @@ export async function changeReview(actor: Actor, id: string, input: z.infer<type
       )
       .for("update", { of: reviews });
     if (!review) throw notFound("Review");
+    await mustNotManage(tx, actor, review.place_id);
     if (
       review.rating === input.rating &&
       review.body === input.body &&

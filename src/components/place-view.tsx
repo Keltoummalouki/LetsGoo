@@ -23,9 +23,10 @@ import {
   Users,
 } from "lucide-react";
 import { scheduleText } from "@/lib/deal-schedule";
+import { businessHref } from "@/lib/business";
 import { exploreHref } from "@/lib/discovery";
 import { days, openStatus, casablancaNow } from "@/lib/visit";
-import { defaultCity, type Place } from "@/lib/data";
+import { changedByOwner, defaultCity, type Place } from "@/lib/data";
 import { useCatalog, useCatalogData } from "@/components/catalog-provider";
 import { categoryStyle } from "@/components/category-icon";
 import { ActivityIcon } from "@/components/activity-icon";
@@ -44,6 +45,8 @@ const audienceLabels: Record<string, { label: string; Icon: typeof Users; tone: 
 };
 const audienceText = (audience: string[]) =>
   audience.map((a) => audienceLabels[a]?.label ?? a).join(", ");
+const dateText = (value: string) =>
+  new Date(value).toLocaleDateString("en-GB", { timeZone: "Africa/Casablanca" });
 function shiftText(place: Place, day: (typeof days)[number]) {
   const shift = place.visit?.schedule?.[day];
   if (!shift) return "Closed";
@@ -499,11 +502,21 @@ export function PlaceView({
               </div>
             )}
             <small>
-              {place.verified_at
-                ? `Information reviewed ${new Date(place.verified_at).toLocaleDateString("en-GB", { timeZone: "Africa/Casablanca" })}.`
-                : "Information not yet verified."}{" "}
+              {changedByOwner(place)
+                ? `Updated by the business on ${dateText(place.owner_updated_at!)}.`
+                : place.verified_at
+                  ? `Information reviewed ${dateText(place.verified_at)}.`
+                  : "Information not yet verified."}{" "}
               Prices and hours can change. Confirm with the venue.
             </small>
+            {details && !details.managed && !demo && (
+              <small>
+                Is this your place?{" "}
+                <Link className="text-link" href={businessHref({ place: place.slug })}>
+                  Manage this page
+                </Link>
+              </small>
+            )}
           </section>
           <PlaceLocation
             place={place}

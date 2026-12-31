@@ -168,7 +168,7 @@ export function Users() {
                     label="Delete"
                     name={name}
                     question={`Delete ${name}?`}
-                    detail={`This also deletes their ${reviews} and saved places. It can’t be undone.`}
+                    detail={`This also deletes their ${reviews} and saved places. If they manage places, those stay listed without an owner. It can’t be undone.`}
                     confirm="Delete user"
                     danger
                     onConfirm={async () => {

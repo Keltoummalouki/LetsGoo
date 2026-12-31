@@ -72,7 +72,9 @@
 .city-desk .admin-form { margin-top: 0; }
 .city-desk .admin-form select { min-height: 48px; }
 .city-desk label { min-width: 0; }
-.city-desk label::first-letter { text-transform: uppercase; }
+.city-desk label > span:has(svg) { display: flex; align-items: center; gap: 6px; }
+.city-desk h2 + .admin-form { margin-top: 14px; }
+.visit-editor fieldset > .button { justify-self: start; }
 .city-desk input[type="file"] { border-style: dashed; background: var(--muted); }
 .city-desk input::file-selector-button { margin-right: 8px; padding: 7px 10px; border: 0; border-radius: 6px; background: var(--hover); color: var(--foreground); }
 

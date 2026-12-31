@@ -1,6 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { insert, member, newPlace, password, remove, reviewText, select, update } from "./data";
 
+// Pages must not wait for Google's servers.
+test.beforeEach(({ context }) =>
+  context.route(/^https:\/\/(www\.google\.com\/maps|maps\.)/, (route) => route.abort()),
+);
+
 async function signIn(page: Page, email: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
@@ -53,6 +58,16 @@ test("Google sign-in opens Google and comes back to the account page", async ({ 
   // Signing in another way still returns to the page they came from.
   await signIn(page, (await member()).email);
   await expect(page).toHaveURL("/deals");
+});
+
+test("Google explains that an unconfirmed account comes first", async ({ page }) => {
+  await page.route("**/api/auth/sign-in/social", (route) => {
+    const { errorCallbackURL } = route.request().postDataJSON();
+    return route.fulfill({ json: { url: `${errorCallbackURL}?error=account_not_linked` } });
+  });
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await expect(page.getByText("already has an account that isn’t confirmed")).toBeVisible();
 });
 
 test("Google sign-in says so when it is switched off", async ({ page }) => {
@@ -388,4 +403,105 @@ test("the dashboard is closed to members", async ({ page }) => {
   await signIn(page, (await member()).email);
   await expect(page.getByRole("heading", { name: "Admin access required" })).toBeVisible();
   expect((await page.request.get("/api/admin/places")).status()).toBe(403);
+});
+
+test("a business claims its place, is approved, and changes its page", async ({ page, browser }) => {
+  const [owner, admin, place] = await Promise.all([member(), member({ admin: true }), newPlace()]);
+  await page.goto(`/places/${place.slug}`);
+  await page.getByRole("link", { name: "Manage this page" }).click();
+  await expect(page.getByRole("heading", { name: "Run a place? Make its page yours." })).toBeVisible();
+  await page.getByRole("link", { name: "Sign in to start" }).click();
+  await signIn(page, owner.email);
+  // Signing in comes back to the same place.
+  await expect(page.getByRole("heading", { name: `Manage ${place.name}` })).toBeVisible();
+  await page.getByLabel("Business name").fill("E2E Leisure");
+  await page.getByLabel("Your phone number").fill("0522 11 22 33");
+  await page.getByLabel("How can we check that you run it?").fill("I am the manager.");
+  await page.getByRole("button", { name: "Send my request" }).click();
+  await expect(page.locator(".notice")).toContainText("Request sent.");
+  await expect(page.getByRole("region", { name: "Your requests" })).toContainText("Waiting for our answer");
+
+  const desk = await (await browser.newContext()).newPage();
+  await desk.goto(`/account?next=${encodeURIComponent("/admin?section=requests&status=pending")}`);
+  await signIn(desk, admin.email);
+  await desk.getByRole("button", { name: `Approve the request for ${place.name}` }).click();
+  await desk.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
+  await expect(desk.locator(".notice")).toContainText(`E2E Leisure now manages ${place.name}.`);
+
+  await page.goto("/business");
+  await page.getByRole("link", { name: `Edit ${place.name}` }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  // Tips are required, and this place has none yet.
+  await page.getByLabel("tips").fill("Ask for lane four.");
+  await page.getByLabel("description").fill("Ten lanes and a café.");
+  await page.getByLabel(/Cover photo/).setInputFiles("public/images/hassan-ii-mosque.webp");
+  await page.getByRole("button", { name: "Set weekly schedule" }).click();
+  await page.getByRole("checkbox", { name: "Monday" }).check();
+  await page.getByLabel("Phone number").fill("0522112233");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.locator(".notice")).toContainText("Visitors see your changes now.");
+  expect(await select("places", { id: place.id })).toMatchObject([
+    { name: place.name, phone: "+212522112233", image: expect.stringMatching(/^\/uploads\//) },
+  ]);
+  await page.goto(`/places/${place.slug}`);
+  await expect(page.getByText("Ten lanes and a café.")).toBeVisible();
+  await expect(page.getByText(/Updated by the business on/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Manage this page" })).toHaveCount(0);
+
+  // The administrator sees what changed, and marks it as checked.
+  await desk.goto("/admin?section=places&status=owner-changed");
+  await desk.getByRole("link", { name: `Edit ${place.name}` }).click();
+  await expect(desk.getByText("The owner changed this page on")).toBeVisible();
+  await desk.getByLabel("I have verified these details").check();
+  await desk.getByRole("button", { name: "Save place" }).click();
+  await expect(desk.locator(".notice")).toContainText("Place saved.");
+  await page.reload();
+  await expect(page.getByText(/Information reviewed/)).toBeVisible();
+});
+
+test("a new place is refused with a reason, then approved as a draft", async ({ page, browser }) => {
+  const [owner, admin] = await Promise.all([member(), member({ admin: true })]);
+  const name = `Studio ${crypto.randomUUID().slice(0, 8)}`;
+  await page.goto("/account?next=/business");
+  await signIn(page, owner.email);
+  const desk = await (await browser.newContext()).newPage();
+  await desk.goto(`/account?next=${encodeURIComponent("/admin?section=requests")}`);
+  await signIn(desk, admin.email);
+  async function ask() {
+    await page.getByLabel("Search by name").fill(name);
+    await expect(page.getByText(`We don’t list “${name}” yet.`)).toBeVisible();
+    await page.getByRole("link", { name: "My place isn’t listed" }).click();
+    await page.getByLabel("Name of the place").fill(name);
+    await page.getByLabel("Category").selectOption("Culture");
+    await page.getByRole("main").getByLabel("Neighborhood").selectOption("Anfa");
+    await page.getByLabel("Address").fill("12 rue du Port");
+    await page.getByLabel("Business name").fill("Studio SARL");
+    await page.getByLabel("Your phone number").fill("0522 11 22 33");
+    await page.getByLabel("How can we check that you run it?").fill("I am the manager.");
+    await page.getByRole("button", { name: "Send my request" }).click();
+    await expect(page.getByText("Waiting for our answer")).toBeVisible();
+    await desk.reload();
+  }
+  await ask();
+  await desk.getByRole("button", { name: `Refuse the request for ${name}` }).click();
+  await desk.getByLabel(/Why you refuse/).fill("Send us a work email.");
+  await desk.getByRole("button", { name: "Refuse", exact: true }).click();
+  await expect(desk.locator(".notice")).toContainText("Request refused.");
+  await page.goto("/business");
+  await expect(page.getByText("Send us a work email.")).toBeVisible();
+
+  await ask();
+  await desk.getByRole("button", { name: `Approve the request for ${name}` }).click();
+  await desk.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
+  await expect(desk.locator(".notice")).toContainText("now manages");
+  await page.goto("/business");
+  await expect(page.getByText("Not online yet")).toBeVisible();
+  await expect(page.getByText("Still missing: a photo, a description")).toBeVisible();
+  expect(await select("places", { name })).toMatchObject([{ published: false, address: "12 rue du Port" }]);
+
+  await page.getByRole("link", { name: "Business details" }).click();
+  await page.getByLabel("Contact email").fill("studio@e2e.test");
+  await page.getByRole("button", { name: "Save details" }).click();
+  await expect(page.locator(".notice")).toContainText("Business details saved.");
+  expect(await select("owners", { user_id: owner.id })).toMatchObject([{ email: "studio@e2e.test" }]);
 });

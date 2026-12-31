@@ -247,6 +247,7 @@ test("reads how an email link or Google ended, then hides it", () => {
   assert.equal(readAuthLink("?token=t"), "recovery");
   assert.equal(readAuthLink("?error=INVALID_TOKEN"), "invalid");
   assert.equal(readAuthLink("?error=access_denied", true), "google");
+  assert.equal(readAuthLink("?error=account_not_linked", true), "unconfirmed");
   assert.equal(readAuthLink("?next=%2Fdeals"), null);
   assert.equal(readAuthLink(""), null);
   assert.equal(withoutOutcome("?token=secret&next=%2Fdeals"), "?next=%2Fdeals");

@@ -60,6 +60,23 @@ export default function TermsPage() {
         and suspend accounts that keep breaking them.
       </p>
 
+      <h2>If you manage a place</h2>
+      <ul>
+        <li>Only ask to manage a place that you own or are allowed to represent.</li>
+        <li>
+          Keep its information true and up to date, and only add photos that you
+          have the right to use.
+        </li>
+        <li>
+          Your changes appear straight away. We may correct or remove them, and
+          we decide the name, category and position of each page.
+        </li>
+        <li>
+          If you break these rules, we can stop you managing the page or hide
+          it.
+        </li>
+      </ul>
+
       <h2>Fair use of the site</h2>
       <p>
         Do not try to break into the site, disrupt it, or access other people’s

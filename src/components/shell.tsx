@@ -82,6 +82,11 @@ export function Header() {
             <Link href="/about" aria-current={current("/about")}>
               About
             </Link>
+            {user?.business && (
+              <Link href="/business" aria-current={current("/business")}>
+                My business
+              </Link>
+            )}
             {admin && (
               <Link href="/admin" aria-current={current("/admin")}>
                 Admin
@@ -199,7 +204,8 @@ export function Footer() {
       <div className="footer-inner">
         <Brand />
         <p>Less searching. More exploring.</p>
-        <nav className="footer-links" aria-label="Legal">
+        <nav className="footer-links" aria-label="More">
+          <Link href="/business">For businesses</Link>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
         </nav>

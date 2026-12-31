@@ -1,4 +1,5 @@
 import { send, type Problem } from "./api.ts";
+import type { RequestStatus } from "./business.ts";
 import type { Deal } from "./data.ts";
 import { casablancaDate } from "./deal-schedule.ts";
 
@@ -10,6 +11,28 @@ export type Owner = {
   phone: string;
   notes: string;
   suspended: boolean;
+  // Set when they manage their places themselves.
+  user_id: string | null;
+  created_at: string;
+};
+// Someone asks to manage a place.
+export type PlaceRequest = {
+  id: string;
+  place_id: string | null;
+  // Only for places that were not listed.
+  proposal: {
+    name: string;
+    category: string;
+    city: string;
+    neighborhood: string;
+    address: string;
+  } | null;
+  email: string;
+  business_name: string;
+  phone: string;
+  proof: string;
+  status: RequestStatus;
+  answer: string;
   created_at: string;
 };
 export { defaultCity } from "./data.ts";

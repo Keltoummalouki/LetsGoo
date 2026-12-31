@@ -1,7 +1,14 @@
 import "server-only";
+import { after } from "next/server";
 import { htmlEmail, plainEmail, type Message } from "./email-layout";
 import { env } from "./env";
 
+// Sent once the visitor has their answer: waiting would slow it down, and reveal which
+// emails have an account.
+export const postEmail = (to: string, message: Message) =>
+  after(() =>
+    sendEmail(to, message).catch((error) => console.error("Email not sent:", error.message)),
+  );
 export async function sendEmail(to: string, message: Message) {
   const { RESEND_API_KEY: key, EMAIL_FROM: from, BETTER_AUTH_URL: site } = env();
   if (!key) {

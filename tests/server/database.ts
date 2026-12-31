@@ -1,7 +1,10 @@
 import { randomUUID } from "node:crypto";
 import pg from "pg";
-import { afterAll, beforeAll, inject } from "vitest";
+import { afterAll, beforeAll, inject, vi } from "vitest";
 import { closeDb } from "@/server/db/client";
+
+// Next.js runs this work once it has answered. Here nothing waits for an answer.
+vi.mock("next/server", () => ({ after: (work: () => unknown) => void work() }));
 
 beforeAll(async () => {
   const name = `test_${randomUUID().replaceAll("-", "")}`;

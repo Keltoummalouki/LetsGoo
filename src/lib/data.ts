@@ -21,11 +21,24 @@ export type Place = {
   outdoor: boolean;
   kid_friendly: boolean;
   verified_at: string | null;
+  // When its business last changed the page. The sample places have none.
+  owner_updated_at?: string | null;
   website: string;
   phone: string;
   activities: string;
   published: boolean;
 };
+// Only what was edited is sent, so saving cannot undo what someone else changed meanwhile.
+export function changedValues<T extends object>(before: T, after: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(after).filter(
+      ([key, value]) => JSON.stringify(value) !== JSON.stringify(before[key as keyof T]),
+    ),
+  ) as Partial<T>;
+}
+// The page then says so, and administrators can check what changed.
+export const changedByOwner = ({ owner_updated_at: changed, verified_at: checked }: Place) =>
+  !!changed && (!checked || Date.parse(changed) > Date.parse(checked));
 export type Deal = {
   starts_on?: string | null;
   min_members?: number | null;

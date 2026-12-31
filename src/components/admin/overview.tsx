@@ -10,7 +10,7 @@ import {
   Tag,
 } from "lucide-react";
 import { adminHref, dealState, plural } from "@/lib/admin";
-import type { Place } from "@/lib/data";
+import { changedByOwner, type Place } from "@/lib/data";
 import { useCatalog } from "@/components/catalog-provider";
 import type { Directory } from "./use-directory";
 
@@ -62,7 +62,13 @@ export function Overview({
     { count: pending, text: "waiting for approval", status: "pending" },
     { count: reported, text: "reported by visitors", status: "reported" },
   ].filter((task) => task.count > 0);
+  const waiting = directory.requests.filter((r) => r.status === "pending").length;
   const tasks = [
+    {
+      count: count(changedByOwner),
+      text: "changed by their owner, to check",
+      href: adminHref("places", { status: "owner-changed" }),
+    },
     {
       count: count((p) => !p.image),
       text: "without a photo",
@@ -95,8 +101,19 @@ export function Overview({
       <div className="desk-overview">
         <section className="desk-panel">
           <h2>To finish</h2>
-          {tasks.length || reviewTasks.length || ended ? (
+          {tasks.length || reviewTasks.length || waiting || ended ? (
             <ul className="desk-tasks">
+              {waiting > 0 && (
+                <li>
+                  <Link href={adminHref("requests", { status: "pending" })}>
+                    <span>
+                      <strong>{plural(waiting, "owner request")}</strong> to
+                      answer
+                    </span>
+                    <ArrowRight size={17} aria-hidden="true" />
+                  </Link>
+                </li>
+              )}
               {reviewTasks.map((task) => (
                 <li key={task.status}>
                   <Link href={adminHref("reviews", { status: task.status })}>

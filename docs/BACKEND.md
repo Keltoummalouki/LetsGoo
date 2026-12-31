@@ -4,6 +4,8 @@ On this branch the whole site runs on a backend of our own, under `/api`. `main`
 
 ## Start it
 
+If PowerShell answers that `npm.ps1` cannot be loaded, write `npm.cmd` instead of `npm`, or allow local scripts once with `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
 On Windows, PostgreSQL needs the Microsoft Visual C++ runtime. Install it once with `winget install Microsoft.VCRedist.2015+.x64`.
 
 1. Run `npm run db:dev` and leave it open. It starts a real PostgreSQL in `.postgres/`, creates the tables and adds the 57 Casablanca places. It needs neither Docker nor an installation.
@@ -19,7 +21,7 @@ To make an account an administrator, confirm its email first, then run `npm run 
 | Where | What it does |
 | --- | --- |
 | `src/app/api/` | The addresses. Each handler checks who is asking, checks the input and calls a service |
-| `src/server/services/` | The rules: `catalog` for visitors, `members` for signed-in people, `admin` for administrators |
+| `src/server/services/` | The rules: `catalog` for visitors, `members` for signed-in people, `business` for owners, `admin` and `requests` for administrators |
 | `src/server/auth.ts` | Accounts, sessions, suspension and roles (Better Auth) |
 | `src/server/http.ts` | Refuses requests from other sites and gives every answer the same shape |
 | `src/server/db/schema.ts` | The tables |
@@ -33,6 +35,7 @@ Rules to keep:
 - The browser never talks to the database. Supabase protected rows by itself; here **every route must check access**.
 - Visitors read places only through `place_cards`. It leaves out drafts and the places of suspended owners.
 - Input goes through a Zod schema that refuses unknown fields, so nobody can set their own role or approve their own review.
+- Owners reach only their own places, and only the fields in `ownerPlaceInput`. Names, categories, page links, brands and visibility stay with administrators.
 - Limits that people could race, such as reviews per day, are counted inside a transaction with a lock.
 
 ## Addresses
@@ -46,12 +49,24 @@ Rules to keep:
 | `GET /api/me` | Anyone | The signed-in account, or null, and its saved places |
 | `PUT`, `DELETE /api/me/favorites/:placeId` | Members | Save a place |
 | `GET /api/me/reviews`, `POST /api/reviews`, `PATCH`, `DELETE /api/reviews/:id`, `POST /api/reviews/:id/report` | Members | Reviews and reports |
-| `/api/admin/:resource` | Administrators | `places`, `deals`, `owners`, `categories`, `cities`, `neighborhoods`; read only: `reviews`, `reports` |
+| `GET`, `PATCH /api/business` | Members | Their business details, places and requests |
+| `GET /api/business/choices`, `POST /api/business/requests`, `DELETE /api/business/requests/:id` | Members | Ask to manage a place, listed already or new, up to 5 a day |
+| `PATCH /api/business/places/:id`, `POST /api/business/photos` | Owners | Change their own place, upload up to 60 photos a day |
+| `/api/admin/:resource` | Administrators | `places`, `deals`, `owners`, `categories`, `cities`, `neighborhoods`; read only: `requests`, `reviews`, `reports` |
+| `PATCH /api/admin/requests/:id` | Administrators | Approve a business, or refuse it with a reason |
 | `PATCH /api/admin/reviews/:id`, `DELETE /api/admin/reviews/:id/reports` | Administrators | Approve or hide a review, dismiss its reports |
 | `POST /api/admin/photos` | Administrators | Upload a JPG, PNG or WebP photo up to 4 MB |
 | `GET /api/admin/members`, `PATCH`, `DELETE /api/admin/members/:id` | Administrators | Find, suspend or delete members |
 
 Problems come back as `{ "error": { "code", "message", "fields"? } }`.
+
+## Business accounts
+
+1. Someone asks to manage a place on `/business`. A `place_requests` row waits for an administrator.
+2. Approving it creates their `owners` row, linked to the account by `user_id`, and gives them the place. A new place is added as a draft.
+3. Their changes show at once and set `owner_updated_at`. The page says when its business updated it, and the dashboard lists it until an administrator verifies it.
+
+An `owners` row without `user_id` is only a contact record. Suspending an owner hides their places and stops their changes. Deleting an account deletes its `owners` row and leaves its places without an owner, except that a suspended owner stays, without contact details, so the places stay hidden.
 
 ## Change the database
 

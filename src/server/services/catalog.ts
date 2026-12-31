@@ -4,7 +4,7 @@ import { z } from "zod";
 import { casablancaDate } from "@/lib/deal-schedule";
 import { pageSize, searchWords } from "@/lib/discovery";
 import { getDb } from "../db/client";
-import { deals, placeCards as cards, places, reviews } from "../db/schema";
+import { deals, owners, placeCards as cards, places, reviews } from "../db/schema";
 import { notFound } from "../errors";
 
 // Visitors only reach places through place_cards, which leaves out drafts and
@@ -156,12 +156,14 @@ export async function placeBySlug(slug: string) {
       review_count: cards.review_count,
       rating: cards.rating,
       franchise: cards.franchise,
+      managed: sql<boolean>`${owners.user_id} is not null`,
     })
     .from(cards)
     .innerJoin(places, eq(places.id, cards.id))
+    .leftJoin(owners, eq(owners.id, places.owner_id))
     .where(eq(cards.slug, slug));
   if (!found) throw notFound("Place");
-  // Who owns a place is private.
+  // Who owns a place is private. Whether its business manages the page is not.
   const { owner_id: _owner, ...place } = found.place;
   void _owner;
   const [current, branches] = await Promise.all([
@@ -183,6 +185,7 @@ export async function placeBySlug(slug: string) {
     place,
     review_count: found.review_count,
     rating: found.rating,
+    managed: found.managed,
     deals: current,
     branches,
   };

@@ -26,6 +26,26 @@ test("a new account opens only after its email is confirmed", async () => {
   expect(user.lastSignInAt).toBeInstanceOf(Date);
 });
 
+test("signing up again sends a link that confirms the account with a new password", async () => {
+  const email = "again@example.com";
+  const signUp = (secret: string) => auth("/sign-up/email", { name: "", email, password: secret });
+  await linksSent(() => signUp("chosen-by-a-stranger"));
+  let reply, fresh;
+  const links = await linksSent(async () => (reply = await signUp(password)));
+  expect(links).toHaveLength(1);
+  const token = new URL(links[0]).pathname.split("/").at(-1);
+  expect((await auth("/reset-password", { newPassword: password, token })).status).toBe(200);
+  expect((await userByEmail(email)).emailVerified).toBe(true);
+  expect((await signIn(email)).status).toBe(200);
+  // Whoever signed up first with this address is locked out.
+  expect((await signIn(email, "chosen-by-a-stranger")).status).toBe(401);
+  // Once confirmed, the email only points to the sign-in page, and the page still tells nothing.
+  expect(await linksSent(() => signUp(password))).toEqual(["http://localhost:3000/account"]);
+  await linksSent(async () => (fresh = await auth("/sign-up/email", { name: "", email: "first@example.com", password })));
+  expect(Object.keys(reply!.data.user).sort()).toEqual(Object.keys(fresh!.data.user).sort());
+  expect(reply!.status).toBe(fresh!.status);
+});
+
 test("nobody can make themselves an administrator", async () => {
   await linksSent(() =>
     auth("/sign-up/email", { name: "", email: "sly@example.com", password, role: "admin" }),

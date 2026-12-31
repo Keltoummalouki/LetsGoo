@@ -48,6 +48,8 @@ export type PlaceDetails = {
   place: Place;
   review_count: number;
   rating: number | null;
+  // Its business looks after the page.
+  managed: boolean;
   deals: Deal[];
   branches: Card[];
 };
@@ -167,6 +169,7 @@ export function localCatalog(
         place,
         review_count,
         rating,
+        managed: false,
         deals: live.filter((deal) => deal.place_id === place.id),
         branches: places
           .filter((p) => franchise && p.id !== place.id && brand(p) === franchise)

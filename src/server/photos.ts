@@ -11,6 +11,8 @@ export const maxPhotoBytes = 4 * 1024 * 1024;
 const types = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" } as const;
 type Extension = keyof typeof types;
 
+const fileName = /^[0-9a-f-]{36}\.(jpg|png|webp)$/;
+
 // Trusts the bytes, not the name or type the browser claims.
 function photoType(bytes: Uint8Array): Extension | null {
   const starts = (at: number, ...expected: number[]) =>
@@ -20,6 +22,12 @@ function photoType(bytes: Uint8Array): Extension | null {
   // RIFF....WEBP
   if (starts(0, 0x52, 0x49, 0x46, 0x46) && starts(8, 0x57, 0x45, 0x42, 0x50)) return "webp";
   return null;
+}
+// Only photos sent through savePhoto.
+export function isUpload(src: string) {
+  const at = src.lastIndexOf("/");
+  const photos = env().NEXT_PUBLIC_PHOTOS_URL?.replace(/\/$/, "");
+  return ["/uploads", photos].includes(src.slice(0, at)) && fileName.test(src.slice(at + 1));
 }
 const folder = () => process.env.UPLOADS_DIR || join(process.cwd(), ".uploads");
 
@@ -60,7 +68,7 @@ export async function savePhoto(request: Request) {
 }
 // Photos kept on this computer during development.
 export async function readPhoto(name: string) {
-  const extension = name.match(/^[0-9a-f-]{36}\.(jpg|png|webp)$/)?.[1] as Extension | undefined;
+  const extension = name.match(fileName)?.[1] as Extension | undefined;
   const bytes = extension && (await readFile(join(folder(), name)).catch(() => null));
   if (!bytes) throw notFound("Photo");
   return new Response(new Uint8Array(bytes), {

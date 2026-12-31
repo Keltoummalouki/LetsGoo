@@ -16,6 +16,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import type { Visit } from "@/lib/visit";
@@ -118,9 +119,14 @@ export const neighborhoods = pgTable(
   // Two cities can each have a "City center".
   (t) => [primaryKey({ columns: [t.city, t.name] })],
 );
-// Private contact records. Only administrators can read them.
+// Who runs places. Never public: administrators see it all, and owners see theirs without the notes.
 export const owners = pgTable("owners", {
   id: uuid("id").primaryKey().defaultRandom(),
+  // The account that manages these places. null is only a contact record.
+  // A trigger in drizzle/0003_owner_accounts.sql clears the record when that account goes.
+  user_id: uuid("user_id")
+    .unique()
+    .references(() => users.id, { onDelete: "set null" }),
   name: text("name").notNull(),
   email: text("email").notNull().default(""),
   phone: text("phone").notNull().default(""),
@@ -159,6 +165,8 @@ export const places = pgTable(
     // Restrict, so deleting a suspended owner cannot put their places back online.
     owner_id: uuid("owner_id").references(() => owners.id, { onDelete: "restrict" }),
     visit: jsonb("visit").$type<Visit>(),
+    // When the owner last changed the page themselves.
+    owner_updated_at: instant("owner_updated_at"),
     created_at: createdAt(),
   },
   (t) => [
@@ -198,6 +206,47 @@ export const deals = pgTable(
       sql`cardinality(${t.weekdays}) > 0 and ${t.weekdays} <@ array[1,2,3,4,5,6,7]`,
     ),
     index("deals_place_expiry_idx").on(t.place_id, t.expires_at),
+  ],
+);
+
+// Someone asks to manage a place, listed already or new. Administrators answer.
+export type Proposal = {
+  name: string;
+  category: string;
+  city: string;
+  neighborhood: string;
+  address: string;
+};
+export const placeRequests = pgTable(
+  "place_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    user_id: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    // For a new place, set once it is approved.
+    place_id: uuid("place_id").references(() => places.id, { onDelete: "cascade" }),
+    proposal: jsonb("proposal").$type<Proposal>(),
+    business_name: text("business_name").notNull(),
+    phone: text("phone").notNull(),
+    // How we can check that they run the place.
+    proof: text("proof").notNull(),
+    status: text("status", { enum: ["pending", "approved", "refused"] })
+      .notNull()
+      .default("pending"),
+    // What the administrator tells them.
+    answer: text("answer").notNull().default(""),
+    created_at: createdAt(),
+    decided_at: instant("decided_at"),
+  },
+  (t) => [
+    check("place_requests_status_check", sql`${t.status} in ('pending', 'approved', 'refused')`),
+    check("place_requests_subject_check", sql`${t.place_id} is not null or ${t.proposal} is not null`),
+    uniqueIndex("place_requests_pending_key")
+      .on(t.user_id, t.place_id)
+      .where(sql`${t.status} = 'pending'`),
+    index("place_requests_place_id_idx").on(t.place_id),
+    index("place_requests_status_idx").on(t.status, t.created_at.desc()),
   ],
 );
 
@@ -265,7 +314,7 @@ export const reviewReports = pgTable(
     ),
   ],
 );
-// Counts what each member sent in the last day. Deleting a review does not reset it.
+// Counts what each person sent in the last day. Deleting a review does not reset it.
 export const memberActivity = pgTable(
   "member_activity",
   {
@@ -273,7 +322,7 @@ export const memberActivity = pgTable(
     user_id: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    kind: text("kind", { enum: ["review", "report"] }).notNull(),
+    kind: text("kind", { enum: ["review", "report", "request", "photo"] }).notNull(),
     created_at: createdAt(),
   },
   (t) => [index("member_activity_idx").on(t.user_id, t.kind, t.created_at)],

@@ -9,12 +9,12 @@ import { useConfirm } from "@/components/use-confirm";
 
 type Result = PromiseLike<{ error: Problem | null }>;
 // Runs a change and reports the outcome in the notice bar.
-export function useAction() {
+export function useAction(explain: (problem: Problem) => string = errorText) {
   const { setNotice } = useCatalog();
   return async (request: Result, success: string) => {
     try {
       const { error } = await request;
-      setNotice(error ? errorText(error) : success);
+      setNotice(error ? explain(error) : success);
       return !error;
     } catch {
       setNotice(

@@ -1,0 +1,15 @@
+/* What owners see before they manage a place. The rest uses the dashboard styles. */
+.page.city-desk.business-start { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; justify-items: start; max-width: 880px; }
+.business-start > section { width: 100%; }
+.business-points { display: grid; gap: 12px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.business-points li { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 18px; background: var(--tint); font-weight: 600; line-height: 1.35; }
+.business-points svg { flex-shrink: 0; color: var(--tone); }
+.find-place { margin: 14px 0; }
+.back-to-search { margin: -8px 0 8px -14px; }
+.cover-field { display: grid; gap: 14px; }
+.cover-field > :first-child { height: 160px; border-radius: 14px; overflow: hidden; object-fit: cover; }
+@media (min-width: 640px) {
+  .business-points { grid-template-columns: repeat(3, 1fr); }
+  .business-points li { flex-direction: column; align-items: start; }
+  .cover-field { grid-template-columns: 220px minmax(0, 1fr); align-items: center; }
+}

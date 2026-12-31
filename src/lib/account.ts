@@ -3,6 +3,8 @@ export type Account = {
   email: string;
   name: string;
   admin: boolean;
+  // Manages at least one place, or did.
+  business: boolean;
   created_at: string;
   terms_version: string | null;
   // How they can sign in: "credential" is a password.
