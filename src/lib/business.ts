@@ -1,4 +1,5 @@
 import type { Problem } from "./api.ts";
+import type { BookableOffer, Schedule } from "./booking.ts";
 import type { Place } from "./data.ts";
 
 export type RequestStatus = "pending" | "approved" | "refused";
@@ -24,6 +25,17 @@ export type Business = {
   places: Place[];
   requests: OwnRequest[];
 };
+export type OwnOffer = BookableOffer & {
+  place_id: string;
+  // null follows the opening hours of the place.
+  schedule: Schedule | null;
+  step_minutes: number;
+  notice_minutes: number;
+  active: boolean;
+  // Bookings still to come.
+  coming: number;
+};
+export type OwnOffers = { offers: OwnOffer[]; closures: { place_id: string; day: string }[] };
 export type Choices = { categories: string[]; areas: { city: string; name: string }[] };
 
 export function businessHref(params: Record<string, string | undefined> = {}) {

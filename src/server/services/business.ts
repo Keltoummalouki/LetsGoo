@@ -1,9 +1,11 @@
 import "server-only";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, gt, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Actor } from "../auth";
 import { getDb, type Queries } from "../db/client";
 import {
+  bookingOffers,
+  bookings,
   categories,
   neighborhoods,
   owners,
@@ -14,7 +16,7 @@ import {
 import { AppError, notFound } from "../errors";
 import { isUpload, savePhoto } from "../photos";
 import { mustBeVisible, spendDailyLimit } from "./members";
-import { line, name, ownerPlaceInput, withVisitText } from "./place-input";
+import { line, name, ownerPlaceInput, phone, withVisitText } from "./place-input";
 
 // What people who run a place do for themselves. They only ever reach their own.
 
@@ -32,9 +34,14 @@ async function ownerOf(db: Queries, actor: Actor) {
 }
 const suspended = () =>
   new AppError(403, "suspended", "Your business is suspended. Contact us to find out why.");
-export async function activeOwner(db: Queries, actor: Actor) {
+// Suspended or not. Use this only for what they may still do then.
+export async function anyOwner(db: Queries, actor: Actor) {
   const owner = await ownerOf(db, actor);
   if (!owner) throw new AppError(403, "no_business", "This account doesn’t manage a place yet.");
+  return owner;
+}
+export async function activeOwner(db: Queries, actor: Actor) {
+  const owner = await anyOwner(db, actor);
   if (owner.suspended) throw suspended();
   return owner;
 }
@@ -80,7 +87,6 @@ export async function choices() {
   return { categories: kinds.map((kind) => kind.name), areas };
 }
 
-const phone = line(40).regex(/^\+?[\d\s().-]{6,}$/, "Enter a phone number.");
 export const profileInput = z
   .strictObject({ name: line(120).min(1), email: z.email().max(254), phone })
   .partial()
@@ -198,6 +204,24 @@ export async function changeOwnPlace(
       .returning();
     return changed;
   });
+}
+// People who booked must not lose the business they are going to.
+export async function hasComingBookings(userId: string) {
+  const [found] = await getDb()
+    .select({ id: bookings.id })
+    .from(bookings)
+    .innerJoin(bookingOffers, eq(bookingOffers.id, bookings.offer_id))
+    .innerJoin(places, eq(places.id, bookingOffers.place_id))
+    .innerJoin(owners, eq(owners.id, places.owner_id))
+    .where(
+      and(
+        eq(owners.user_id, userId),
+        eq(bookings.status, "confirmed"),
+        gt(bookings.ends_at, sql`now()`),
+      ),
+    )
+    .limit(1);
+  return !!found;
 }
 export async function saveOwnPhoto(actor: Actor, request: Request) {
   await getDb().transaction(async (tx) => {

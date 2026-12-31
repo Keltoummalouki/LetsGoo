@@ -15,6 +15,7 @@ import {
   users,
 } from "../db/schema";
 import { AppError, notFound } from "../errors";
+import { hasComingBookings } from "./business";
 import { line, name, placeInput, withVisitText } from "./place-input";
 import { listRequests } from "./requests";
 
@@ -214,6 +215,12 @@ export async function setSuspended(memberId: string, { suspended }: z.infer<type
   if (!changed) await explainMiss(memberId);
 }
 export async function removeMember(memberId: string) {
+  if (await hasComingBookings(memberId))
+    throw new AppError(
+      409,
+      "has_bookings",
+      "People have booked at the places this member manages. Cancel those bookings or change the owner first.",
+    );
   // Their sessions, saved places, reviews and reports go too, through their foreign keys.
   const removed = await getDb()
     .delete(users)

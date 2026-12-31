@@ -38,6 +38,16 @@ function shiftMinutes(shift: Shift) {
     pause: shift.pause && { start: after(shift.pause.start), end: after(shift.pause.end) },
   };
 }
+// When it is open, in minutes since midnight on the opening day.
+export function shiftPeriods(shift: Shift) {
+  const { open, close, pause } = shiftMinutes(shift);
+  return pause
+    ? [
+        { start: open, end: pause.start },
+        { start: pause.end, end: close },
+      ]
+    : [{ start: open, end: close }];
+}
 export function visitFields(v: Visit) {
   for (const link of [v.googleMapsUrl, v.wazeUrl]) {
     if (link && !/^https:\/\//i.test(link)) throw new Error("Use an HTTPS share link for the map location.");

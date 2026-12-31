@@ -4,7 +4,7 @@ import { z } from "zod";
 import { casablancaDate } from "@/lib/deal-schedule";
 import { pageSize, searchWords } from "@/lib/discovery";
 import { getDb } from "../db/client";
-import { deals, owners, placeCards as cards, places, reviews } from "../db/schema";
+import { bookingOffers, deals, owners, placeCards as cards, places, reviews } from "../db/schema";
 import { notFound } from "../errors";
 
 // Visitors only reach places through place_cards, which leaves out drafts and
@@ -166,12 +166,27 @@ export async function placeBySlug(slug: string) {
   // Who owns a place is private. Whether its business manages the page is not.
   const { owner_id: _owner, ...place } = found.place;
   void _owner;
-  const [current, branches] = await Promise.all([
+  const [current, bookable, branches] = await Promise.all([
     db
       .select()
       .from(deals)
       .where(and(eq(deals.place_id, place.id), liveToday()))
       .orderBy(deals.expires_at, deals.id),
+    found.managed
+      ? db
+          .select({
+            id: bookingOffers.id,
+            name: bookingOffers.name,
+            description: bookingOffers.description,
+            price_per: bookingOffers.price_per,
+            capacity: bookingOffers.capacity,
+            max_people: bookingOffers.max_people,
+            rates: bookingOffers.rates,
+          })
+          .from(bookingOffers)
+          .where(and(eq(bookingOffers.place_id, place.id), eq(bookingOffers.active, true)))
+          .orderBy(bookingOffers.created_at, bookingOffers.id)
+      : [],
     found.franchise
       ? db
           .select(cardColumns)
@@ -187,6 +202,7 @@ export async function placeBySlug(slug: string) {
     rating: found.rating,
     managed: found.managed,
     deals: current,
+    bookable,
     branches,
   };
 }

@@ -7,25 +7,25 @@ import { AppError } from "../errors";
 
 export const line = (max: number) => z.string().trim().max(max);
 export const name = line(80).min(1);
+export const phone = line(40).regex(/^\+?[\d\s().-]{6,}$/, "Enter a phone number.");
 const website = z.union([z.literal(""), z.url({ protocol: /^https?$/ }).max(500)]);
 const photo = z
   .string()
   .max(1000)
   .refine((src) => !src || /^(https:\/\/|\/images\/|\/uploads\/)/i.test(src), "Use an HTTPS link.");
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a time such as 09:30.");
+export const schedule = z.partialRecord(
+  z.enum(days),
+  z.strictObject({
+    open: time,
+    close: time,
+    pause: z.strictObject({ start: time, end: time }).optional(),
+  }),
+);
 const visit = z.strictObject({
   googleMapsUrl: line(1000).optional(),
   wazeUrl: line(1000).optional(),
-  schedule: z
-    .partialRecord(
-      z.enum(days),
-      z.strictObject({
-        open: time,
-        close: time,
-        pause: z.strictObject({ start: time, end: time }).optional(),
-      }),
-    )
-    .optional(),
+  schedule: schedule.optional(),
   parking: z
     .strictObject({
       kind: z.enum(["Unknown", "Unavailable", "Free", "Paid"]),

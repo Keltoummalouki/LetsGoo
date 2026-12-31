@@ -50,7 +50,7 @@ export async function unsavePlace(actor: Actor, placeId: string) {
     .where(and(eq(favorites.user_id, actor.id), eq(favorites.place_id, placeId)));
 }
 
-const limits = { review: 10, report: 20, request: 5, photo: 60 };
+const limits = { review: 10, report: 20, request: 5, photo: 60, booking: 10 };
 export async function spendDailyLimit(db: Queries, actor: Actor, kind: keyof typeof limits) {
   // Parallel requests from one member take turns, so they cannot slip past the count.
   await db.execute(sql`select pg_advisory_xact_lock(hashtextextended(${actor.id}, 0))`);

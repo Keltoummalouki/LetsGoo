@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Camera, Clock, Eye, IdCard, MapPin, Pencil, Plus, Store, Undo2 } from "lucide-react";
+import { CalendarCheck, CalendarDays, Camera, Clock, IdCard, MapPin, Pencil, Plus, Store, Ticket, Undo2 } from "lucide-react";
 import { get, send } from "@/lib/api";
 import {
   businessHref,
@@ -18,6 +18,8 @@ import { LoadingSkeleton } from "@/components/loading-skeleton";
 import { PlaceImage } from "@/components/place-card";
 import { SignInLink } from "@/components/sign-in-link";
 import { Button } from "@/components/ui/button";
+import { Bookings } from "./bookings";
+import { Offers } from "./offers";
 import { OwnPlaceForm } from "./place-form";
 import { RequestPlace } from "./request-place";
 
@@ -44,7 +46,7 @@ export function BusinessHome() {
 const points = [
   { Icon: Camera, tone: "tone-orange", text: "Show your best photos and describe your activities." },
   { Icon: Clock, tone: "tone-blue", text: "Keep your hours, prices and contact details right." },
-  { Icon: Eye, tone: "tone-green", text: "Your changes show on your page straight away." },
+  { Icon: CalendarCheck, tone: "tone-green", text: "Take bookings online. People pay at your place." },
 ];
 function Pitch() {
   return (
@@ -72,6 +74,8 @@ function Welcome() {
 
 const sections = [
   { key: "places", label: "My places", Icon: MapPin },
+  { key: "bookings", label: "Bookings", Icon: CalendarDays },
+  { key: "offers", label: "Offers", Icon: Ticket },
   { key: "details", label: "Business details", Icon: IdCard },
   { key: "add", label: "Add a place", Icon: Plus },
 ];
@@ -138,11 +142,16 @@ function Desk() {
       </aside>
       <div className="desk-work">
         <h1>{current.label}</h1>
-        {owner.suspended ? (
+        {owner.suspended && (
           <p className="desk-alert" role="alert">
             Your business is suspended, so visitors can’t see your places and you can’t change
-            them. Contact us to find out why.
+            them. Contact us to find out why. You can still see and cancel your bookings.
           </p>
+        )}
+        {current.key === "bookings" ? (
+          <Bookings places={places} suspended={owner.suspended} />
+        ) : owner.suspended ? null : current.key === "offers" ? (
+          <Offers places={places} editing={params.get("offer")} />
         ) : current.key === "details" ? (
           <Details owner={owner} onSaved={load} />
         ) : current.key === "add" ? (

@@ -21,7 +21,7 @@ To make an account an administrator, confirm its email first, then run `npm run 
 | Where | What it does |
 | --- | --- |
 | `src/app/api/` | The addresses. Each handler checks who is asking, checks the input and calls a service |
-| `src/server/services/` | The rules: `catalog` for visitors, `members` for signed-in people, `business` for owners, `admin` and `requests` for administrators |
+| `src/server/services/` | The rules: `catalog` for visitors, `members` for signed-in people, `bookings` for guests, `business` and `offers` for owners, `admin` and `requests` for administrators |
 | `src/server/auth.ts` | Accounts, sessions, suspension and roles (Better Auth) |
 | `src/server/http.ts` | Refuses requests from other sites and gives every answer the same shape |
 | `src/server/db/schema.ts` | The tables |
@@ -52,6 +52,11 @@ Rules to keep:
 | `GET`, `PATCH /api/business` | Members | Their business details, places and requests |
 | `GET /api/business/choices`, `POST /api/business/requests`, `DELETE /api/business/requests/:id` | Members | Ask to manage a place, listed already or new, up to 5 a day |
 | `PATCH /api/business/places/:id`, `POST /api/business/photos` | Owners | Change their own place, upload up to 60 photos a day |
+| `GET /api/booking-offers/:id/times?minutes=&people=&date=` | Anyone | The days with room, and the times of one day |
+| `POST /api/bookings`, `POST /api/bookings/:id/cancel`, `GET /api/me/bookings` | Members | Book, up to 10 a day, cancel until the start, see their own |
+| `GET`, `POST /api/business/offers`, `PATCH`, `DELETE /api/business/offers/:id` | Owners | What can be booked at their places |
+| `PUT`, `DELETE /api/business/places/:id/closures/:day` | Owners | Days off |
+| `GET`, `POST /api/business/bookings`, `POST /api/business/bookings/:id/cancel`, `GET /api/business/offers/:id/times` | Owners | See who is coming, add someone who calls or walks in, cancel with a reason |
 | `/api/admin/:resource` | Administrators | `places`, `deals`, `owners`, `categories`, `cities`, `neighborhoods`; read only: `requests`, `reviews`, `reports` |
 | `PATCH /api/admin/requests/:id` | Administrators | Approve a business, or refuse it with a reason |
 | `PATCH /api/admin/reviews/:id`, `DELETE /api/admin/reviews/:id/reports` | Administrators | Approve or hide a review, dismiss its reports |
@@ -59,6 +64,16 @@ Rules to keep:
 | `GET /api/admin/members`, `PATCH`, `DELETE /api/admin/members/:id` | Administrators | Find, suspend or delete members |
 
 Problems come back as `{ "error": { "code", "message", "fields"? } }`.
+
+## Offers and bookings
+
+- An offer (`booking_offers`) has a capacity and one or more durations, each with its price. `price_per` says what uses the capacity: each `person`, or each `group` of up to `max_people` (a lane, a table, a room).
+- Times come from the offer's weekly hours, or the opening hours of the place, without the days in `place_closures`. `src/lib/booking.ts` works them out, for 60 days.
+- A booking is confirmed at once. It locks the offer row, counts the fullest moment of that time, then saves, so two people cannot take the last place. `tests/server/bookings.test.ts` checks this.
+- A booking keeps the name and price it was made with. An offer with bookings can be paused, not deleted, and its place cannot be deleted either.
+- Guests can book only while the page is online and its owner has an active account. A suspended owner can still see and cancel bookings.
+- Deleting a guest's account cancels their coming bookings and clears their name, phone and note (`drizzle/0005_forget_guest.sql`). An owner's account cannot be deleted while people are still booked.
+- The server sends times as Casablanca clock text. Morocco changed its clock rules in September 2026, so a phone with old time zone data would show them an hour off. Keep Node and PostgreSQL up to date for the same reason.
 
 ## Business accounts
 

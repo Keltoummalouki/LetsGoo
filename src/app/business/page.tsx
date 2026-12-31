@@ -7,7 +7,7 @@ import "./business.css";
 
 export const metadata: Metadata = {
   title: "For businesses — LetsGoo",
-  description: "Run a place in Casablanca? Manage its LetsGoo page: photos, hours, prices and contact details.",
+  description: "Run a place in Casablanca? Manage its LetsGoo page: photos, hours, prices, contact details and bookings.",
   alternates: { canonical: "/business" },
 };
 

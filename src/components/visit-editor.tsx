@@ -2,7 +2,8 @@
 import { useState } from "react";
 import { getCountries, getCountryCallingCode, parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js";
 import { Dropdown } from "./dropdown";
-import { closesNextDay, days, reservations, routes, type Mode, type Shift, type Visit } from "@/lib/visit";
+import { WeeklyHours } from "./weekly-hours";
+import { reservations, routes, type Mode, type Visit } from "@/lib/visit";
 import type { Place } from "@/lib/data";
 
 type Form = Omit<Place,"id">;
@@ -35,11 +36,6 @@ export function VisitEditor({ form, update, brands, busy, uploadPhotos }: {
     if (next.from || next.unit) prices[tag] = next; else delete prices[tag];
     change({prices});
   }
-  function dayChange(day: typeof days[number], shift?: Shift) {
-    const schedule = {...visit.schedule};
-    if (shift) schedule[day] = shift; else delete schedule[day];
-    change({schedule});
-  }
   return <div className="visit-editor">
     <fieldset><legend>Activities</legend>
       <div className="tags">{tags.map(tag => <button type="button" key={tag} aria-label={"Remove "+tag} onClick={() => removeActivity(tag)}>{tag} ×</button>)}</div>
@@ -68,18 +64,7 @@ export function VisitEditor({ form, update, brands, busy, uploadPhotos }: {
     <fieldset><legend>Weekly opening hours</legend>
       {!visit.schedule && form.hours && <p>Current hours: {form.hours}</p>}
       {!visit.schedule ? <button type="button" className="button button-outline" onClick={()=>change({schedule:{}})}>Set weekly schedule</button> :
-        days.map(day => {
-          const s = visit.schedule?.[day];
-          return <div className="visit-row" key={day}>
-            <label className="checkbox-label"><input type="checkbox" checked={!!s} onChange={e=>dayChange(day,e.target.checked ? {open:"09:00",close:"18:00"} : undefined)}/>{day}</label>
-            {!s ? <small>Closed</small> : <>
-              {(["open","close"] as const).map(key=><label key={key}>{key === "open" ? "Opens" : "Closes"}<input aria-label={day+" "+key} type="time" required value={s[key]} onChange={e=>dayChange(day,{...s,[key]:e.target.value})}/></label>)}
-              {s.open && s.close && closesNextDay(s) && <small>Closes the next day</small>}
-              <label className="checkbox-label"><input type="checkbox" checked={!!s.pause} onChange={e=>dayChange(day,{...s,pause:e.target.checked ? {start:"12:00",end:"14:00"} : undefined})}/>Midday break</label>
-              {s.pause && (["start","end"] as const).map(key=><label key={key}>Break {key}<input type="time" required value={s.pause![key]} onChange={e=>dayChange(day,{...s,pause:{...s.pause!,[key]:e.target.value}})}/></label>)}
-            </>}
-          </div>;
-        })}
+        <WeeklyHours schedule={visit.schedule} onChange={schedule=>change({schedule})}/>}
     </fieldset>
     <fieldset><legend>Parking</legend>
       {!visit.parking && form.parking && <p>Current details: {form.parking}</p>}

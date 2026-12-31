@@ -43,6 +43,7 @@ export function ConfirmButton({
   question,
   detail,
   confirm,
+  keep,
   danger,
   onConfirm,
 }: {
@@ -52,6 +53,8 @@ export function ConfirmButton({
   question: string;
   detail?: string;
   confirm: string;
+  // The other button, where "Cancel" would be unclear.
+  keep?: string;
   danger?: boolean;
   onConfirm: () => Promise<unknown>;
 }) {
@@ -67,6 +70,7 @@ export function ConfirmButton({
           title: question,
           detail,
           confirm,
+          cancel: keep,
           danger,
           run: async () => {
             await onConfirm();

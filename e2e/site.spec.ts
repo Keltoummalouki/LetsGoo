@@ -1,16 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { insert, member, newPlace, password, remove, reviewText, select, update } from "./data";
+import { signIn } from "./pages";
 
 // Pages must not wait for Google's servers.
 test.beforeEach(({ context }) =>
   context.route(/^https:\/\/(www\.google\.com\/maps|maps\.)/, (route) => route.abort()),
 );
-
-async function signIn(page: Page, email: string) {
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-}
 
 test("signing in returns to the place, where it can be saved", async ({ page }) => {
   const [place, reader] = await Promise.all([newPlace(), member()]);

@@ -224,6 +224,8 @@ Language availability may vary by development phase.
 - [x] Good deals
 - [x] Authentication, password reset, and favorites
 - [x] Admin content management
+- [x] Business accounts: owners manage their own page
+- [x] Offers and bookings: confirmed at once, paid at the venue
 - [x] Responsive UI
 
 > A checked item is built in the code. It does not mean the live catalog is complete; see [DEVELOPMENT.md](DEVELOPMENT.md) for remaining launch work.

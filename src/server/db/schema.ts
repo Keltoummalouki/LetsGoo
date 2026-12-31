@@ -19,6 +19,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { Rate, Schedule } from "@/lib/booking";
 import type { Visit } from "@/lib/visit";
 
 // Property names match the columns, because the pages already use those names.
@@ -322,10 +323,100 @@ export const memberActivity = pgTable(
     user_id: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    kind: text("kind", { enum: ["review", "report", "request", "photo"] }).notNull(),
+    kind: text("kind", { enum: ["review", "report", "request", "photo", "booking"] }).notNull(),
     created_at: createdAt(),
   },
   (t) => [index("member_activity_idx").on(t.user_id, t.kind, t.created_at)],
+);
+
+// What a place lets people book. Named so because the pages already call deals "offers".
+export const bookingOffers = pgTable(
+  "booking_offers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    place_id: uuid("place_id")
+      .notNull()
+      .references(() => places.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    // "person" uses one unit of the capacity each. "group" uses one for every max_people:
+    // a lane, a table or a room.
+    price_per: text("price_per", { enum: ["person", "group"] }).notNull(),
+    capacity: integer("capacity").notNull(),
+    max_people: integer("max_people").notNull(),
+    // Every duration it is sold for. They all share the capacity.
+    rates: jsonb("rates").$type<Rate[]>().notNull(),
+    // null follows the opening hours of the place.
+    schedule: jsonb("schedule").$type<Schedule>(),
+    step_minutes: integer("step_minutes").notNull().default(60),
+    notice_minutes: integer("notice_minutes").notNull().default(60),
+    active: boolean("active").notNull().default(true),
+    created_at: createdAt(),
+  },
+  (t) => [
+    check("booking_offers_price_per_check", sql`${t.price_per} in ('person', 'group')`),
+    check("booking_offers_capacity_check", sql`${t.capacity} > 0`),
+    check("booking_offers_max_people_check", sql`${t.max_people} > 0`),
+    check("booking_offers_step_check", sql`${t.step_minutes} > 0`),
+    check("booking_offers_notice_check", sql`${t.notice_minutes} >= 0`),
+    check(
+      "booking_offers_rates_check",
+      sql`jsonb_typeof(${t.rates}) = 'array' and jsonb_array_length(${t.rates}) > 0`,
+    ),
+    index("booking_offers_place_id_idx").on(t.place_id),
+  ],
+);
+export const placeClosures = pgTable(
+  "place_closures",
+  {
+    place_id: uuid("place_id")
+      .notNull()
+      .references(() => places.id, { onDelete: "cascade" }),
+    day: date("day").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.place_id, t.day] })],
+);
+export const bookings = pgTable(
+  "bookings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // What the guest shows at the entrance.
+    code: text("code").notNull().unique(),
+    // Restrict, so nothing that people booked can disappear, nor its place.
+    offer_id: uuid("offer_id")
+      .notNull()
+      .references(() => bookingOffers.id, { onDelete: "restrict" }),
+    // null when the business added it, or once the guest deleted their account.
+    // A trigger in drizzle/0005_forget_guest.sql then clears their details.
+    user_id: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    starts_at: instant("starts_at").notNull(),
+    ends_at: instant("ends_at").notNull(),
+    people: integer("people").notNull(),
+    units: integer("units").notNull(),
+    // Kept as agreed, whatever happens to the offer later.
+    offer_name: text("offer_name").notNull(),
+    price: numeric("price", { mode: "number" }).notNull(),
+    name: text("name").notNull(),
+    phone: text("phone").notNull().default(""),
+    note: text("note").notNull().default(""),
+    status: text("status", { enum: ["confirmed", "cancelled"] }).notNull().default("confirmed"),
+    cancelled_by: text("cancelled_by", { enum: ["guest", "business"] }),
+    cancel_reason: text("cancel_reason").notNull().default(""),
+    created_at: createdAt(),
+  },
+  (t) => [
+    check("bookings_status_check", sql`${t.status} in ('confirmed', 'cancelled')`),
+    check("bookings_cancelled_by_check", sql`${t.cancelled_by} in ('guest', 'business')`),
+    check("bookings_times_check", sql`${t.ends_at} > ${t.starts_at}`),
+    check("bookings_people_check", sql`${t.people} > 0 and ${t.units} > 0`),
+    check("bookings_price_check", sql`${t.price} >= 0`),
+    // A double click books once.
+    uniqueIndex("bookings_guest_time_key")
+      .on(t.user_id, t.offer_id, t.starts_at)
+      .where(sql`${t.status} = 'confirmed'`),
+    index("bookings_offer_id_starts_at_idx").on(t.offer_id, t.starts_at),
+    index("bookings_user_id_starts_at_idx").on(t.user_id, t.starts_at),
+  ],
 );
 
 // The only thing visitors read places from: it leaves out drafts and suspended owners.

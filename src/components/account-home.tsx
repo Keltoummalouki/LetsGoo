@@ -10,6 +10,7 @@ import { useCatalog, useCatalogData } from "./catalog-provider";
 import { DeleteAccount } from "./delete-account";
 import { LoadProblem } from "./loading-skeleton";
 import { CardSkeletons, PlaceCard } from "./place-card";
+import { OwnBookings } from "./own-bookings";
 import { SectionHeading } from "./section-heading";
 import { Button } from "./ui/button";
 
@@ -187,6 +188,7 @@ export function AccountHome({
       )}
       <div className="account-columns">
         <div className="account-main">
+          <OwnBookings key={user.id} />
           {!accountError && <Shortlist />}
           <OwnReviews userId={user.id} />
         </div>

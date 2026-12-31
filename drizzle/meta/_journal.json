@@ -29,6 +29,20 @@
       "when": 1798751343369,
       "tag": "0003_owner_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798756275655,
+      "tag": "0004_bookings",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798756277797,
+      "tag": "0005_forget_guest",
+      "breakpoints": true
     }
   ]
 }

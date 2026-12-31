@@ -11,8 +11,10 @@ type Question = {
   // Something is lost for good, so Enter alone must not do it.
   danger?: boolean;
   password?: boolean;
+  // Asks for a few words too, under this label.
+  answer?: string;
   // Runs while the dialog waits. Text it returns is shown there as a problem.
-  run: (password: string) => Promise<string | void>;
+  run: (typed: string) => Promise<string | void>;
 };
 
 // Asks once, in a SweetAlert dialog, before doing something that affects people or data.
@@ -35,6 +37,7 @@ export function useConfirm() {
     cancel,
     danger,
     password,
+    answer,
     run,
   }: Question) => {
     try {
@@ -53,7 +56,7 @@ export function useConfirm() {
         cancelButtonText: cancel ?? "Cancel",
         showCancelButton: true,
         reverseButtons: true,
-        focusCancel: danger && !password,
+        focusCancel: danger && !password && !answer,
         buttonsStyling: false,
         customClass: {
           container: "ask",
@@ -67,6 +70,11 @@ export function useConfirm() {
             autocomplete: "current-password",
             autocapitalize: "none",
           },
+        }),
+        ...(answer && {
+          input: "textarea" as const,
+          inputLabel: answer,
+          inputAttributes: { maxlength: "500" },
         }),
         showLoaderOnConfirm: true,
         allowOutsideClick: idle,

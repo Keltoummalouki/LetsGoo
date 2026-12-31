@@ -19,9 +19,9 @@ export default function TermsPage() {
       <h2>What LetsGoo does</h2>
       <p>
         LetsGoo is a free guide to places, activities and deals in Casablanca.
-        It is run by {legal.operator || "its operator (to be confirmed)"}. We do
-        not sell tickets or take bookings, and we are not the venues we list.
-        Any booking or purchase is between you and the venue.
+        It is run by {legal.operator || "its operator (to be confirmed)"}. You can
+        book some places here, but we are not the venues we list. Any visit or
+        purchase is between you and the venue.
       </p>
 
       <h2>Check before you go</h2>
@@ -31,13 +31,32 @@ export default function TermsPage() {
         anything important with the venue. Some photos are illustrative.
       </p>
 
+      <h2>Bookings</h2>
+      <ul>
+        <li>
+          A booking is confirmed as soon as you see your code. You pay the venue
+          when you arrive, at the price shown when you booked. LetsGoo does not
+          take the payment.
+        </li>
+        <li>
+          If you can’t come, cancel before the start on your{" "}
+          <Link href="/account">account page</Link>, so someone else can. It’s
+          free.
+        </li>
+        <li>
+          The venue can cancel too, and has to give a reason. We email it to you.
+        </li>
+        <li>Do not book times that you don’t plan to use.</li>
+      </ul>
+
       <h2>Your account</h2>
       <ul>
         <li>Use an email address that belongs to you.</li>
         <li>Keep your password to yourself.</li>
         <li>
           You can <Link href="/account">delete your account</Link> at any time.
-          This also deletes your saved places and reviews.
+          This also deletes your saved places and reviews, and cancels your
+          bookings.
         </li>
       </ul>
 
@@ -70,6 +89,13 @@ export default function TermsPage() {
         <li>
           Your changes appear straight away. We may correct or remove them, and
           we decide the name, category and position of each page.
+        </li>
+        <li>
+          Honour the bookings you receive, at the price shown. If you can’t,
+          cancel as early as possible and say why.
+        </li>
+        <li>
+          Use the names and phone numbers of your guests only for their booking.
         </li>
         <li>
           If you break these rules, we can stop you managing the page or hide

@@ -31,6 +31,7 @@ import { useCatalog, useCatalogData } from "@/components/catalog-provider";
 import { categoryStyle } from "@/components/category-icon";
 import { ActivityIcon } from "@/components/activity-icon";
 import { LoadingSkeleton, LoadProblem } from "@/components/loading-skeleton";
+import { PlaceBooking } from "@/components/place-booking";
 import { PlaceGallery } from "@/components/place-gallery";
 import { PlaceLocation } from "@/components/place-location";
 import { PlaceReviews } from "@/components/place-reviews";
@@ -135,6 +136,7 @@ export function PlaceView({
   const reviewTotal = details?.review_count ?? 0;
   const reviewCount = `${reviewTotal} ${reviewTotal === 1 ? "review" : "reviews"}`;
   const offers = details?.deals ?? [];
+  const bookable = details?.bookable ?? [];
   const photos = [
     ...new Set([place.image || "/placeholder.svg", ...(visit.photos ?? [])]),
   ];
@@ -191,7 +193,11 @@ export function PlaceView({
       setNotice("Couldn’t share this page. Copy the address from your browser.");
     }
   }
-  const mainAction = booking ? (
+  const mainAction = bookable.length ? (
+    <a className="button button-orange" href="#book">
+      <CalendarCheck size={21} aria-hidden="true" /> Book a time
+    </a>
+  ) : booking ? (
     <a className="button button-orange" href={booking} target="_blank" rel="noreferrer">
       <CalendarCheck size={21} aria-hidden="true" /> Check availability
     </a>
@@ -307,6 +313,7 @@ export function PlaceView({
         <PlaceTabs
           tabs={[
             { id: "overview", label: "Overview" },
+            ...(bookable.length ? [{ id: "book", label: "Book" }] : []),
             { id: "activities", label: "Activities & prices", short: "Activities" },
             { id: "info", label: "Info & hours", short: "Info" },
             { id: "getting-there", label: "How to get there", underInfo: true },
@@ -342,6 +349,7 @@ export function PlaceView({
               )}
             </ul>
           </section>
+          {bookable.length > 0 && <PlaceBooking place={place} offers={bookable} />}
           <section id="activities">
             <div className="section-heading-row">
               <h2>
@@ -494,7 +502,7 @@ export function PlaceView({
                     Visit website <ExternalLink size={16} aria-hidden="true" />
                   </a>
                 )}
-                {place.phone && !callToBook && (
+                {place.phone && (!callToBook || bookable.length > 0) && (
                   <a className="button button-outline" href={`tel:${place.phone}`}>
                     <Phone size={16} aria-hidden="true" /> {place.phone}
                   </a>

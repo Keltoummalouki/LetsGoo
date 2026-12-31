@@ -10,6 +10,7 @@ import { accounts, owners, rateLimits, sessions, users, verifications } from "./
 import { postEmail } from "./email";
 import { env } from "./env";
 import { AppError } from "./errors";
+import { hasComingBookings } from "./services/business";
 
 const resetEmail = {
   subject: "Reset your password",
@@ -123,6 +124,11 @@ function createAuth() {
           if ((user as { role?: string }).role === "admin")
             throw new APIError("FORBIDDEN", {
               message: "Administrator accounts cannot be deleted here.",
+            });
+          if (await hasComingBookings(user.id))
+            throw new APIError("CONFLICT", {
+              code: "HAS_BOOKINGS",
+              message: "People have booked at your places. Cancel those bookings first.",
             });
         },
       },

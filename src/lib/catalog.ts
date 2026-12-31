@@ -1,4 +1,5 @@
 import { get, send } from "./api.ts";
+import type { BookableOffer } from "./booking.ts";
 import { defaultCity, type Deal, type Place, type Review } from "./data.ts";
 import { availableToday } from "./deal-schedule.ts";
 import {
@@ -51,6 +52,8 @@ export type PlaceDetails = {
   // Its business looks after the page.
   managed: boolean;
   deals: Deal[];
+  // What people can book here, on LetsGoo.
+  bookable: BookableOffer[];
   branches: Card[];
 };
 type SearchOptions = {
@@ -170,6 +173,7 @@ export function localCatalog(
         review_count,
         rating,
         managed: false,
+        bookable: [],
         deals: live.filter((deal) => deal.place_id === place.id),
         branches: places
           .filter((p) => franchise && p.id !== place.id && brand(p) === franchise)

@@ -62,8 +62,14 @@ export default function PrivacyPage() {
         <li>
           <strong>Reports and limits:</strong> if you report a review, which one
           and why, so our team can look at it. We also note when you send reviews,
-          reports, business requests and photos, to stop spam. Those notes are deleted when you next post
+          reports, business requests, photos and bookings, to stop spam. Those notes are deleted when you next post
           after a day has passed, or with your account.
+        </li>
+        <li>
+          <strong>Bookings:</strong> what you book, when and for how many people,
+          with the name, phone number and note you give, so the venue can welcome
+          you and reach you. If a venue adds a booking for you, it may enter your
+          name and phone number.
         </li>
         <li>
           <strong>Managing a place:</strong> if you ask to manage a place, your
@@ -106,13 +112,17 @@ export default function PrivacyPage() {
       <h2>Who receives data</h2>
       <ul>
         <li>
+          The venue you book. It sees your name, phone number, note and booking,
+          but not your email address.
+        </li>
+        <li>
           LetsGoo administrators, who manage accounts, reviews and listings.
         </li>
         <li>
-          Our database host, which stores accounts, saved places and reviews.
+          Our database host, which stores accounts, saved places, reviews and bookings.
           Storage country: {legal.dataCountry || tbc}.
         </li>
-        <li>Resend, which sends our account emails.</li>
+        <li>Resend, which sends our account and booking emails.</li>
         <li>Vercel and Cloudflare, which deliver the website.</li>
         {process.env.NEXT_PUBLIC_SENTRY_DSN && (
           <li>
@@ -150,7 +160,8 @@ export default function PrivacyPage() {
       <p>
         We keep your account, saved places, reviews, business details and requests until you delete them,
         and reports until our team has dealt with them. Deleting your account
-        removes all of these immediately. What you added to a place’s page stays. If we suspended your business, we keep its name, so that the suspension still counts. Copies in our
+        removes all of these immediately. It also cancels your coming bookings, and removes your name, phone number and note
+        from every booking. The venue keeps only what was booked, when and for how much. What you added to a place’s page stays. If we suspended your business, we keep its name, so that the suspension still counts. Copies in our
         database provider’s backups disappear when those backups expire.
       </p>
 
