@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { beforeAll, expect, test } from "vitest";
 import * as adminReview from "@/app/api/admin/reviews/[id]/route";
+import * as reviewReportsRoute from "@/app/api/admin/reviews/[id]/reports/route";
 import * as memberRoute from "@/app/api/admin/members/[id]/route";
 import * as membersRoute from "@/app/api/admin/members/route";
 import * as resourceRoute from "@/app/api/admin/[resource]/route";
@@ -151,6 +152,13 @@ test("approving or hiding a review settles its reports", async () => {
     (await desk("GET", "reports")).data.filter((r: { review_id: string }) => r.review_id === review.id);
   await moderate("published");
   expect(await reports()).toHaveLength(1);
+  const dismiss = (as: Member) =>
+    call(reviewReportsRoute.DELETE, "/x", { method: "DELETE", params: { id: review.id }, as });
+  expect((await dismiss(visitor)).status).toBe(403);
+  expect(await reports()).toHaveLength(1);
+  expect((await dismiss(admin)).status).toBe(204);
+  expect(await reports()).toEqual([]);
+  await getDb().insert(reviewReports).values({ review_id: review.id, user_id: admin.id, reason: "spam" });
   expect((await moderate("hidden")).data.status).toBe("hidden");
   expect(await reports()).toEqual([]);
   expect((await moderate("approved")).status).toBe(400);

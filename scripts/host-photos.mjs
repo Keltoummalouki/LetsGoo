@@ -1,11 +1,12 @@
 // Copies the catalog's Wikimedia and Unsplash photos into public/images/places, resized,
 // and writes the SQL that points each place at its copy, and the SQL that undoes it.
 // It only reads the database.
+import { existsSync } from "node:fs";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import pg from "pg";
 import sharp from "sharp";
-import { loadEnvironment, validateConfig } from "./db-check.mjs";
 import { photoSql, readPairs } from "./photo-sql.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -15,24 +16,12 @@ const undoFile = "supabase/catalog/undo-photos-on-site.sql";
 const remote = /^https:\/\/(thumb|upload)\.wikimedia\.org\/|^https:\/\/images\.unsplash\.com\//;
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
-const config = validateConfig(await loadEnvironment());
-if (config.error) throw new Error(config.error);
-
-const places = [];
-for (;;) {
-  const url = new URL("/rest/v1/places", config.url);
-  url.search = new URLSearchParams({
-    select: "slug,image,visit",
-    order: "slug",
-    limit: "1000",
-    offset: String(places.length),
-  });
-  const response = await fetch(url, { headers: { apikey: config.key } });
-  if (!response.ok) throw new Error(`Could not read places (${response.status}).`);
-  const batch = await response.json();
-  places.push(...batch);
-  if (batch.length < 1000) break;
-}
+for (const file of [".env.local", ".env"]) if (existsSync(file)) process.loadEnvFile(file);
+if (!process.env.DATABASE_URL) throw new Error("Set DATABASE_URL first. See .env.example.");
+const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+await client.connect();
+const { rows: places } = await client.query("select slug, image, visit from places order by slug");
+await client.end();
 
 // Keep the pairs from earlier runs: another project may still need them.
 const photos = new Map(readPairs(await readFile(resolve(root, sqlFile), "utf8")));

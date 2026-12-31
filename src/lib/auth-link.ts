@@ -1,10 +1,14 @@
 export type AuthLink = "recovery" | "invalid" | "google" | null;
 
-// Supabase email links return to the site with their outcome in the URL hash.
-// Google sign-in reports its failures the same way.
-export function readAuthLink(hash: string, fromGoogle = false): AuthLink {
-  const params = new URLSearchParams(hash.replace(/^#/, ""));
-  if (params.get("error") || params.get("error_code"))
-    return fromGoogle ? "google" : "invalid";
-  return params.get("type") === "recovery" ? "recovery" : null;
+// Email links and Google return to the account page with their outcome in the address.
+export function readAuthLink(search: string, fromGoogle = false): AuthLink {
+  const params = new URLSearchParams(search);
+  if (params.get("error")) return fromGoogle ? "google" : "invalid";
+  return params.get("token") ? "recovery" : null;
+}
+// The address without that outcome: a reset token must not stay in the history.
+export function withoutOutcome(search: string) {
+  const params = new URLSearchParams(search);
+  for (const name of ["token", "error", "error_description", "state"]) params.delete(name);
+  return params.size ? `?${params}` : "";
 }

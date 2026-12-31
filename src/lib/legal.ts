@@ -7,8 +7,8 @@ export const legal = {
   contactEmail: "",
   // Number and date of the CNDP receipt, e.g. "D-123/2027 of 15 January 2027".
   cndpReceipt: "",
-  // Country of the Supabase project (Project Settings → General → Region).
-  dataCountry: "Ireland",
+  // Country where the database host stores the data. Its dashboard calls it the region.
+  dataCountry: "",
 };
 export const legalUpdated = "30 December 2026";
 export const legalReady = Object.values(legal).every((value) => value.trim());

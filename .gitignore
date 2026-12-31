@@ -12,3 +12,4 @@ out/
 # The local database and test reports
 .postgres/
 coverage/
+.uploads/

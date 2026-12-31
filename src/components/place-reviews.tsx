@@ -2,9 +2,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Check, Flag, Star, Trash2 } from "lucide-react";
+import { send } from "@/lib/api";
 import { reviewsPerPage } from "@/lib/catalog";
 import { reportReasons, type Report, type Review } from "@/lib/data";
-import { supabase } from "@/lib/supabase";
 import { useCatalog, useCatalogData } from "./catalog-provider";
 import { Dropdown } from "./dropdown";
 import { LoadProblem } from "./loading-skeleton";
@@ -14,24 +14,22 @@ import { useConfirm } from "./use-confirm";
 
 function ReviewEditor({
   placeId,
-  userId,
   existing,
 }: {
   placeId: string;
-  userId: string;
   existing: Review | undefined;
 }) {
-  const { reload, setNotice, catalog, admin } = useCatalog();
+  const { reload, setNotice, admin } = useCatalog();
   const [body, setBody] = useState(existing?.body ?? "");
   const [rating, setRating] = useState(existing?.rating ?? 5);
   const [name, setName] = useState(existing?.display_name ?? "");
   const [busy, setBusy] = useState(false);
   const [errorText, setErrorText] = useState("");
-  const checked = catalog?.moderated && !admin;
+  const checked = !admin;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!supabase || busy) return;
+    if (busy) return;
     if (body.trim().length < 10) {
       setErrorText("Describe your visit in at least 10 characters.");
       return;
@@ -41,13 +39,11 @@ function ReviewEditor({
     const review = { rating, body: body.trim(), display_name: name.trim() || null };
     try {
       const { error } = existing
-        ? await supabase.from("reviews").update(review).eq("id", existing.id)
-        : await supabase
-            .from("reviews")
-            .insert({ ...review, place_id: placeId, user_id: userId });
+        ? await send("PATCH", `/reviews/${existing.id}`, review)
+        : await send("POST", "/reviews", { ...review, place_id: placeId });
       if (error)
         throw new Error(
-          error.code === "23505"
+          error.code === "already_exists"
             ? "You’ve already reviewed this place. Reload the page to edit your review."
             : error.message,
         );
@@ -156,15 +152,12 @@ function ReportButton({ review }: { review: Review }) {
     );
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!supabase || busy) return;
+    if (busy) return;
     setBusy(true);
     setErrorText("");
     try {
-      const { error } = await supabase
-        .from("review_reports")
-        .insert({ review_id: review.id, reason });
-      // A second report by the same person changes nothing.
-      if (error && error.code !== "23505") throw new Error(error.message);
+      const { error } = await send("POST", `/reviews/${review.id}/report`, { reason });
+      if (error) throw new Error(error.message);
       setNotice("Thanks. Our team will look at this review.");
       setOpen(false);
     } catch (e) {
@@ -240,7 +233,7 @@ export function PlaceReviews({
   count: number;
   demo: boolean;
 }) {
-  const { catalog, user, reload, setNotice } = useCatalog();
+  const { user, reload } = useCatalog();
   const ask = useConfirm();
   const [pages, setPages] = useState(1);
   const list = useCatalogData(`reviews:${placeId}:${pages}`, async (source) => {
@@ -255,17 +248,16 @@ export function PlaceReviews({
     };
   });
   const mine = useCatalogData(`own:${placeId}:${user?.id ?? ""}`, async (source) =>
-    user ? source.ownReview(placeId, user.id) : null,
+    user ? source.ownReview(placeId) : null,
   );
   const own = user && mine.data?.user_id === user.id ? mine.data : undefined;
-  const others = (list.data?.items ?? []).filter((r) => r.user_id !== user?.id);
+  const others = (list.data?.items ?? []).filter((r) => r.id !== own?.id);
   const status = own && ownStatus[own.status ?? "published"];
 
   async function removeReview(id: string) {
-    if (!supabase) return;
-    const { error } = await supabase.from("reviews").delete().eq("id", id);
-    if (error) setNotice(error.message);
-    else await reload();
+    const { error } = await send("DELETE", `/reviews/${id}`);
+    if (error) return error.message;
+    await reload();
   }
   return (
     <section id="reviews">
@@ -300,7 +292,7 @@ export function PlaceReviews({
       {others.map((review) => (
         <article className="review" key={review.id}>
           <ReviewBody review={review} />
-          {catalog?.moderated && <ReportButton review={review} />}
+          <ReportButton review={review} />
         </article>
       ))}
       {list.data?.more && (
@@ -331,7 +323,6 @@ export function PlaceReviews({
           <ReviewEditor
             key={`${placeId}:${user.id}:${own?.id ?? "new"}`}
             placeId={placeId}
-            userId={user.id}
             existing={own}
           />
         )

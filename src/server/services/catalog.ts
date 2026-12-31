@@ -144,6 +144,10 @@ export async function offers() {
     .orderBy(deals.expires_at, deals.id);
 }
 
+export async function slugs() {
+  const rows = await getDb().select({ slug: cards.slug }).from(cards).orderBy(cards.slug);
+  return rows.map((row) => row.slug);
+}
 export async function placeBySlug(slug: string) {
   const db = getDb();
   const [found] = await db

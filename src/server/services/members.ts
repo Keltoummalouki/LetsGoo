@@ -145,7 +145,7 @@ export async function ownReviews(actor: Actor, { place }: z.infer<typeof ownRevi
   return getDb()
     .select({
       review: reviews,
-      place: { id: cards.id, slug: cards.slug, name: cards.name, image: cards.image },
+      place: { id: cards.id, slug: cards.slug, name: cards.name },
     })
     .from(reviews)
     .innerJoin(cards, eq(cards.id, reviews.place_id))

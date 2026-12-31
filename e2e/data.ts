@@ -1,38 +1,54 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { randomUUID } from "node:crypto";
+import { hashPassword } from "better-auth/crypto";
+import pg from "pg";
 
-const options = { auth: { persistSession: false, autoRefreshToken: false } };
+// Prepares data, and checks what was stored, without going through the site.
+const pool = new pg.Pool({
+  connectionString: process.env.E2E_DATABASE_URL,
+  max: 3,
+  allowExitOnIdle: true,
+});
+type Row = Record<string, unknown>;
+const names = (row: Row) => Object.keys(row).map((name) => `"${name}"`);
+const matching = (where: Row, from = 1) =>
+  names(where)
+    .map((name, i) => `${name} = $${i + from}`)
+    .join(" and ");
+export async function insert(table: string, ...rows: Row[]) {
+  for (const row of rows)
+    await pool.query(
+      `insert into ${table} (${names(row)}) values (${names(row).map((_, i) => `$${i + 1}`)})`,
+      Object.values(row),
+    );
+}
+export const select = async (table: string, where: Row) =>
+  (await pool.query(`select * from ${table} where ${matching(where)}`, Object.values(where))).rows;
+export const remove = (table: string, where: Row) =>
+  pool.query(`delete from ${table} where ${matching(where)}`, Object.values(where));
+export const update = (table: string, values: Row, where: Row) =>
+  pool.query(
+    `update ${table} set ${names(values).map((name, i) => `${name} = $${i + 1}`)}
+     where ${matching(where, names(values).length + 1)}`,
+    [...Object.values(values), ...Object.values(where)],
+  );
+
 export const password = "a-long-test-password";
-export const visitor = () =>
-  createClient(process.env.E2E_URL!, process.env.E2E_KEY!, options);
-// Skips the row policies, to prepare data and to check what was stored.
-export const server = () =>
-  createClient(process.env.E2E_URL!, process.env.E2E_SECRET!, options);
-
-export type Member = { id: string; email: string; client: SupabaseClient };
+const hashed = hashPassword(password);
+export type Member = { id: string; email: string };
 export async function member({ admin = false } = {}): Promise<Member> {
-  const email = `${crypto.randomUUID()}@e2e.test`;
-  const db = server();
-  const { data, error } = await db.auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true,
+  const id = randomUUID();
+  const email = `${id}@e2e.test`;
+  await insert("users", { id, email, email_verified: true, role: admin ? "admin" : "member" });
+  await insert("accounts", {
+    user_id: id,
+    account_id: id,
+    provider_id: "credential",
+    password: await hashed,
   });
-  if (error) throw error;
-  if (admin) await must(db.from("admins").insert({ user_id: data.user.id }));
-  const client = visitor();
-  const signIn = await client.auth.signInWithPassword({ email, password });
-  if (signIn.error) throw signIn.error;
-  return { id: data.user.id, email, client };
+  return { id, email };
 }
-export async function must<T>(
-  reply: PromiseLike<{ data: T; error: { message: string } | null }>,
-) {
-  const { data, error } = await reply;
-  if (error) throw new Error(error.message);
-  return data as NonNullable<T>;
-}
-export async function newPlace(fields: Record<string, unknown> = {}) {
-  const id = crypto.randomUUID();
+export async function newPlace(fields: Row = {}) {
+  const id = randomUUID();
   const place = {
     id,
     slug: `e2e-${id}`,
@@ -46,7 +62,7 @@ export async function newPlace(fields: Record<string, unknown> = {}) {
     audience: ["Friends"],
     ...fields,
   };
-  await must(server().from("places").insert(place));
+  await insert("places", place);
   return place;
 }
-export const reviewText = () => `A calm afternoon, worth the trip ${crypto.randomUUID()}`;
+export const reviewText = () => `A calm afternoon, worth the trip ${randomUUID()}`;

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Ban, Trash2, UserCheck } from "lucide-react";
 import { errorText, plural } from "@/lib/admin";
-import { supabase } from "@/lib/supabase";
+import { send } from "@/lib/api";
 import { useCatalog } from "@/components/catalog-provider";
 import { Dropdown } from "@/components/dropdown";
 import { LoadingSkeleton } from "@/components/loading-skeleton";
@@ -17,8 +17,8 @@ type Member = {
   suspended: boolean;
   protected: boolean;
   review_count: number;
-  total: number;
 };
+type Page = { items: Member[]; total: number };
 const pageSize = 25;
 const date = (value: string) => new Date(value).toLocaleDateString("en-GB");
 
@@ -27,21 +27,18 @@ export function Users() {
   const act = useAction();
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState({ search: "", state: "all", page: 0 });
-  const [rows, setRows] = useState<Member[] | null>(null);
+  const [rows, setRows] = useState<Page | null>(null);
   const [error, setError] = useState("");
   const load = useCallback(async () => {
     try {
-      const { data, error } = await supabase!.rpc("admin_members", {
-        search: query.search,
-        state: query.state,
-        page_index: query.page,
-      });
-      return error ? errorText(error) : (data as Member[]);
+      const asked = new URLSearchParams({ ...query, page: String(query.page) });
+      const { data, error } = await send<Page>("GET", `/admin/members?${asked}`);
+      return error ? errorText(error) : data;
     } catch {
       return "Couldn’t reach the member list. Try again.";
     }
   }, [query]);
-  const show = useCallback((result: string | Member[]) => {
+  const show = useCallback((result: string | Page) => {
     setError(typeof result === "string" ? result : "");
     setRows(typeof result === "string" ? null : result);
   }, []);
@@ -71,11 +68,11 @@ export function Users() {
     if (!(await act(request, success))) return;
     const result = await load();
     // Deleting the last person on a page leaves it empty; step back.
-    if (Array.isArray(result) && !result.length && query.page > 0)
+    if (typeof result !== "string" && !result.items.length && query.page > 0)
       setQuery((q) => ({ ...q, page: q.page - 1 }));
     else show(result);
   }
-  const total = Number(rows?.[0]?.total ?? 0);
+  const total = rows?.total ?? 0;
   return (
     <section className="desk-panel">
       <div className="desk-tools">
@@ -108,9 +105,9 @@ export function Users() {
         </p>
       )}
       <div className="desk-rows">
-        {rows?.map((member) => {
+        {rows?.items.map((member) => {
           const name = member.email || "this account";
-          const reviews = plural(Number(member.review_count), "review");
+          const reviews = plural(member.review_count, "review");
           return (
             <article className="desk-row" key={member.id}>
               <div className="desk-row-main">
@@ -157,9 +154,8 @@ export function Users() {
                     confirm={member.suspended ? "Reactivate" : "Suspend"}
                     onConfirm={() =>
                       change(
-                        supabase!.rpc("admin_set_suspension", {
-                          account_id: member.id,
-                          suspend: !member.suspended,
+                        send("PATCH", `/admin/members/${member.id}`, {
+                          suspended: !member.suspended,
                         }),
                         member.suspended
                           ? `${name} is active again.`
@@ -177,9 +173,7 @@ export function Users() {
                     danger
                     onConfirm={async () => {
                       await change(
-                        supabase!.rpc("admin_delete_account", {
-                          account_id: member.id,
-                        }),
+                        send("DELETE", `/admin/members/${member.id}`),
                         `${name} deleted.`,
                       );
                       await reload();
@@ -191,7 +185,7 @@ export function Users() {
           );
         })}
       </div>
-      {rows?.length === 0 && <p className="desk-empty">No users match.</p>}
+      {rows?.items.length === 0 && <p className="desk-empty">No users match.</p>}
       {total > pageSize && (
         <div className="desk-pages">
           <Button

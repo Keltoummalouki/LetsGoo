@@ -46,8 +46,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      # Applies every migration to an empty database, so a broken one fails here.
-      - run: npx supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v5
         if: failure()

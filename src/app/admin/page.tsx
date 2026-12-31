@@ -13,7 +13,7 @@ import {
   Tag,
   Users as UsersIcon,
 } from "lucide-react";
-import { adminHref, migrationFile, reviewsMigrationFile } from "@/lib/admin";
+import { adminHref } from "@/lib/admin";
 import { useCatalog } from "@/components/catalog-provider";
 import { LoadingSkeleton } from "@/components/loading-skeleton";
 import { SignInLink } from "@/components/sign-in-link";
@@ -56,7 +56,7 @@ function Gate() {
         <p role="status">Checking your administrator access…</p>
       </main>
     );
-  if (!user)
+  if (!user && !accountError)
     return (
       <main id="main" className="page empty-state">
         <h1>Dashboard</h1>
@@ -72,13 +72,13 @@ function Gate() {
         <Button onClick={() => void retryAccount()}>Try again</Button>
       </main>
     );
-  if (!admin)
+  if (!user || !admin)
     return (
       <main id="main" className="page empty-state">
         <h1>Admin access required</h1>
         <p>
           This account can’t manage the catalog. The setup guide explains how to
-          grant access in Supabase.
+          grant access.
         </p>
         <Link href="/">Back to discovery</Link>
       </main>
@@ -87,7 +87,7 @@ function Gate() {
 }
 function Dashboard({ userId }: { userId: string }) {
   const params = useSearchParams();
-  const { places, deskLoading, loadDesk, catalog } = useCatalog();
+  const { places, deskLoading, loadDesk } = useCatalog();
   useEffect(() => void loadDesk(), [loadDesk]);
   const directory = useDirectory(userId);
   const current =
@@ -124,20 +124,6 @@ function Dashboard({ userId }: { userId: string }) {
       </aside>
       <div className="desk-work">
         <h1>{current.label}</h1>
-        {!directory.upgraded && (
-          <p className="desk-alert" role="status">
-            Owners, cities and the user list need a database update. Run{" "}
-            <code>{migrationFile}</code> in the Supabase SQL editor, then reload
-            this page.
-          </p>
-        )}
-        {directory.upgraded && catalog && !catalog.moderated && (
-          <p className="desk-alert" role="status">
-            Review approval, reports and fast search need a database update. Run{" "}
-            <code>{reviewsMigrationFile}</code> in the Supabase SQL editor, then
-            reload this page.
-          </p>
-        )}
         {directory.status === "error" && (
           <div className="desk-alert" role="alert">
             <p>Couldn’t load categories, locations and owners.</p>
@@ -172,7 +158,7 @@ function Dashboard({ userId }: { userId: string }) {
             {current.key === "reviews" && (
               <Reviews places={places} placeId={placeId} status={status} />
             )}
-            {current.key === "owners" && directory.upgraded && (
+            {current.key === "owners" && (
               <Owners places={places} directory={directory} edit={edit} />
             )}
             {current.key === "users" && <Users />}

@@ -1,3 +1,4 @@
+import { send, type Problem } from "./api.ts";
 import type { Deal } from "./data.ts";
 import { casablancaDate } from "./deal-schedule.ts";
 
@@ -12,8 +13,6 @@ export type Owner = {
   created_at: string;
 };
 export { defaultCity } from "./data.ts";
-export const migrationFile = "20261229000000_admin_dashboard.sql";
-export const reviewsMigrationFile = "20261230010000_reviews_and_search.sql";
 
 export function adminHref(
   section: string,
@@ -42,24 +41,21 @@ export function dealState(deal: Deal, now = new Date()): DealState {
   return deal.starts_on && deal.starts_on > today ? "scheduled" : "live";
 }
 
-type DatabaseError = { code?: string; message: string };
-const outdated = [
-  "PGRST202",
-  "PGRST204",
-  "PGRST205",
-  "42P01",
-  "42703",
-  "42883",
-];
-export const isOutdated = (error: DatabaseError | null) =>
-  !!error?.code && outdated.includes(error.code);
-export function errorText(error: DatabaseError) {
-  if (isOutdated(error))
-    return `Your database needs an update first. Run ${migrationFile} and the files after it that you have not run yet, in the Supabase SQL editor.`;
-  if (error.code === "23503")
+// Changes one of the dashboard's lists. A row is named by its id, or by its name.
+export const desk = (list: string) => {
+  const path = (row: Record<string, string>) => `/admin/${list}?${new URLSearchParams(row)}`;
+  return {
+    create: (values: unknown) => send("POST", `/admin/${list}`, values),
+    update: (row: Record<string, string>, values: unknown) => send("PATCH", path(row), values),
+    remove: (row: Record<string, string>) => send("DELETE", path(row)),
+  };
+};
+export function errorText({ code, message, fields }: Problem) {
+  if (code === "in_use")
     return "This is still in use. Move or remove what depends on it first.";
-  if (error.code === "23505") return "That name or link is already used.";
-  if (error.code === "42501")
+  if (code === "already_exists") return "That name or link is already used.";
+  if (code === "signed_out" || code === "not_allowed")
     return "This account is not allowed to do that. Sign in again as an administrator.";
-  return error.message;
+  const [field] = Object.entries(fields ?? {});
+  return field ? `${field[0].replaceAll("_", " ")}: ${field[1]}` : message;
 }

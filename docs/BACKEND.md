@@ -1,8 +1,6 @@
 # The new backend
 
-This branch replaces Supabase with a backend of our own, step by step. `main` and the live site stay on Supabase until this one is complete.
-
-**Today the pages still use Supabase.** The backend runs beside them under `/api`, with its own database and accounts.
+On this branch the whole site runs on a backend of our own, under `/api`. `main` and the live site stay on Supabase until this branch is merged. The `supabase/` folder is kept for them; here, only `supabase/catalog/` is used, to fill a new database with the real places.
 
 ## Start it
 
@@ -25,6 +23,9 @@ To make an account an administrator, confirm its email first, then run `npm run 
 | `src/server/auth.ts` | Accounts, sessions, suspension and roles (Better Auth) |
 | `src/server/http.ts` | Refuses requests from other sites and gives every answer the same shape |
 | `src/server/db/schema.ts` | The tables |
+| `src/server/photos.ts` | Photo uploads: S3-compatible storage online, `.uploads/` during development |
+| `src/lib/api.ts` | How pages call the backend |
+| `src/lib/sign-in.ts` | How pages sign people in and out |
 | `drizzle/` | Migrations, run in order |
 
 Rules to keep:
@@ -46,7 +47,8 @@ Rules to keep:
 | `PUT`, `DELETE /api/me/favorites/:placeId` | Members | Save a place |
 | `GET /api/me/reviews`, `POST /api/reviews`, `PATCH`, `DELETE /api/reviews/:id`, `POST /api/reviews/:id/report` | Members | Reviews and reports |
 | `/api/admin/:resource` | Administrators | `places`, `deals`, `owners`, `categories`, `cities`, `neighborhoods`; read only: `reviews`, `reports` |
-| `PATCH /api/admin/reviews/:id` | Administrators | Approve or hide a review |
+| `PATCH /api/admin/reviews/:id`, `DELETE /api/admin/reviews/:id/reports` | Administrators | Approve or hide a review, dismiss its reports |
+| `POST /api/admin/photos` | Administrators | Upload a JPG, PNG or WebP photo up to 4 MB |
 | `GET /api/admin/members`, `PATCH`, `DELETE /api/admin/members/:id` | Administrators | Find, suspend or delete members |
 
 Problems come back as `{ "error": { "code", "message", "fields"? } }`.
@@ -62,3 +64,13 @@ Never edit a migration that another database already has. `npm run db:migrate` u
 ## Tests
 
 `npm run test:server` starts a temporary PostgreSQL, gives each test file its own copy, and fails when coverage drops below the limits in `vitest.config.mts`.
+
+`npm run test:e2e` builds the site with its own empty PostgreSQL and clicks through it on a desktop and a phone screen. Install its browser once with `npx playwright install chromium`, or use the Edge that Windows has: in PowerShell, `$env:E2E_BROWSER = "msedge"; npm run test:e2e`.
+
+## Put it online
+
+1. Create a PostgreSQL database, for example on Neon, and set `DATABASE_URL` in `.env.local` to it for a moment to run `npm run db:migrate`. Then run the files in `supabase/catalog/` in it, in order.
+2. In the hosting settings, set `DATABASE_URL` (the pooled address), `BETTER_AUTH_SECRET` (a new one) and `BETTER_AUTH_URL` (the site's address).
+3. Set the Resend values. Without them, nobody can confirm an account.
+4. Set the photo storage values, or uploads are refused.
+5. For Google sign-in, add `<site address>/api/auth/callback/google` as a redirect URI in Google, then set both Google values.

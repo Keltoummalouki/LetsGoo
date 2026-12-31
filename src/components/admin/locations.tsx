@@ -1,12 +1,13 @@
 "use client";
 import { Pencil, Trash2 } from "lucide-react";
-import { defaultCity, plural } from "@/lib/admin";
+import { desk, defaultCity, plural } from "@/lib/admin";
 import type { Place } from "@/lib/data";
-import { supabase } from "@/lib/supabase";
 import { useCatalog } from "@/components/catalog-provider";
 import { AddName, NameRow, useAction } from "./parts";
 import type { Directory } from "./use-directory";
 
+const cityList = desk("cities");
+const areaList = desk("neighborhoods");
 const icons = { edit: <Pencil size={16} />, remove: <Trash2 size={16} /> };
 
 export function Locations({
@@ -18,79 +19,66 @@ export function Locations({
 }) {
   const { reload } = useCatalog();
   const act = useAction();
-  const { cities, areas, upgraded } = directory;
-  const table = (name: "cities" | "neighborhoods") => supabase!.from(name);
+  const { cities, areas } = directory;
   const inCity = (city: string) =>
     places.filter((p) => (p.city ?? defaultCity) === city);
   async function after(done: boolean) {
     if (done) await Promise.all([directory.reload(), reload()]);
     return done;
   }
-  // Before the migration a neighborhood is identified by its name alone.
-  const key = (city: string, name: string): Record<string, string> =>
-    upgraded ? { city, name } : { name };
   return (
     <>
-      {upgraded && (
-        <section className="desk-panel">
-          <h2>Add a city</h2>
-          <AddName
-            label="City name"
-            action="Add city"
-            onAdd={async (name) =>
-              after(
-                await act(
-                  table("cities").insert({ name }),
-                  `${name} added. Give it at least one neighborhood next.`,
-                ),
-              )
-            }
-          />
-        </section>
-      )}
+      <section className="desk-panel">
+        <h2>Add a city</h2>
+        <AddName
+          label="City name"
+          action="Add city"
+          onAdd={async (name) =>
+            after(
+              await act(
+                cityList.create({ name }),
+                `${name} added. Give it at least one neighborhood next.`,
+              ),
+            )
+          }
+        />
+      </section>
       {cities.map((city) => {
         const cityAreas = areas.filter((area) => area.city === city);
         const cityPlaces = inCity(city);
         const summary = `${plural(cityAreas.length, "neighborhood")} · ${plural(cityPlaces.length, "place")}`;
         return (
           <section className="desk-panel" key={city} aria-label={city}>
-            {upgraded ? (
-              <NameRow
-                heading
-                name={city}
-                icons={icons}
-                used={cityAreas.length > 0}
-                note={summary}
-                onRename={async (next) =>
-                  after(
-                    await act(
-                      table("cities").update({ name: next }).eq("name", city),
-                      `Renamed to ${next}.`,
-                    ),
-                  )
-                }
-                onDelete={async () =>
-                  after(
-                    await act(
-                      table("cities").delete().eq("name", city),
-                      `${city} deleted.`,
-                    ),
-                  )
-                }
-              />
-            ) : (
-              <>
-                <h2>{city}</h2>
-                <p>{summary}</p>
-              </>
-            )}
+            <NameRow
+              heading
+              name={city}
+              icons={icons}
+              used={cityAreas.length > 0}
+              note={summary}
+              onRename={async (next) =>
+                after(
+                  await act(
+                    cityList.update({ name: city }, { name: next }),
+                    `Renamed to ${next}.`,
+                  ),
+                )
+              }
+              onDelete={async () =>
+                after(
+                  await act(
+                    cityList.remove({ name: city }),
+                    `${city} deleted.`,
+                  ),
+                )
+              }
+            />
             <AddName
               label={`New neighborhood in ${city}`}
               action="Add neighborhood"
               onAdd={async (name) =>
                 after(
                   await act(
-                    table("neighborhoods").insert(key(city, name)),
+                    areaList.create({ city, name }),
                     `${name} added to ${city}.`,
                   ),
                 )
@@ -111,9 +99,7 @@ export function Locations({
                     onRename={async (next) =>
                       after(
                         await act(
-                          table("neighborhoods")
-                            .update({ name: next })
-                            .match(key(city, name)),
+                          areaList.update({ city, name }, { name: next }),
                           `Renamed to ${next}.`,
                         ),
                       )
@@ -121,9 +107,7 @@ export function Locations({
                     onDelete={async () =>
                       after(
                         await act(
-                          table("neighborhoods")
-                            .delete()
-                            .match(key(city, name)),
+                          areaList.remove({ city, name }),
                           `${name} deleted.`,
                         ),
                       )

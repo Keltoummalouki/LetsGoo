@@ -48,6 +48,8 @@ test("members save and unsave places, each their own", async () => {
   expect((await mine()).data).toMatchObject({ user: { email: reader.email }, saved: [place.id] });
   await save("DELETE", place.id, reader);
   expect((await mine()).data.saved).toEqual([]);
+  const { user } = (await mine()).data;
+  expect(user).toMatchObject({ admin: false, providers: ["credential"], terms_version: null });
   expect((await call(me.GET, "/api/me")).data).toEqual({ user: null, saved: [] });
 });
 

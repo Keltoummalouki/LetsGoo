@@ -11,10 +11,9 @@ import {
   Tag,
   Trash2,
 } from "lucide-react";
-import { adminHref, defaultCity, plural } from "@/lib/admin";
+import { desk, adminHref, defaultCity, plural } from "@/lib/admin";
 import { matches } from "@/lib/discovery";
 import type { Place } from "@/lib/data";
-import { supabase } from "@/lib/supabase";
 import { useCatalog } from "@/components/catalog-provider";
 import { Dropdown } from "@/components/dropdown";
 import { LoadingSkeleton } from "@/components/loading-skeleton";
@@ -23,6 +22,7 @@ import { ConfirmButton, SearchBox, Status, useAction } from "./parts";
 import { PlaceForm } from "./place-form";
 import type { Directory } from "./use-directory";
 
+const list = desk("places");
 const filters: Record<string, { label: string; test: (p: Place) => boolean }> =
   {
     published: { label: "Published", test: (p) => p.published },
@@ -209,10 +209,7 @@ export function Places({
                   onConfirm={async () => {
                     if (
                       await act(
-                        supabase!
-                          .from("places")
-                          .update({ published: !p.published })
-                          .eq("id", p.id),
+                        list.update({ id: p.id }, { published: !p.published }),
                         p.published
                           ? `${p.name} is hidden.`
                           : `${p.name} is published.`,
@@ -232,7 +229,7 @@ export function Places({
                   onConfirm={async () => {
                     if (
                       await act(
-                        supabase!.from("places").delete().eq("id", p.id),
+                        list.remove({ id: p.id }),
                         `${p.name} deleted.`,
                       )
                     )

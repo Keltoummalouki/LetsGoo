@@ -2,14 +2,13 @@
 import { useState, type ReactNode } from "react";
 import { Search } from "lucide-react";
 import { errorText } from "@/lib/admin";
+import type { Problem } from "@/lib/api";
 import { useCatalog } from "@/components/catalog-provider";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/use-confirm";
 
-type Result = PromiseLike<{
-  error: { code?: string; message: string } | null;
-}>;
-// Runs a database change and reports the outcome in the notice bar.
+type Result = PromiseLike<{ error: Problem | null }>;
+// Runs a change and reports the outcome in the notice bar.
 export function useAction() {
   const { setNotice } = useCatalog();
   return async (request: Result, success: string) => {
@@ -19,7 +18,7 @@ export function useAction() {
       return !error;
     } catch {
       setNotice(
-        "Couldn’t reach the database. Check your connection and try again.",
+        "Couldn’t reach the server. Check your connection and try again.",
       );
       return false;
     }

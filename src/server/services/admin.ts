@@ -25,7 +25,7 @@ const website = z.union([z.literal(""), z.url({ protocol: /^https?$/ }).max(500)
 const photo = z
   .string()
   .max(1000)
-  .refine((src) => !src || /^(https:\/\/|\/images\/)/i.test(src), "Use an HTTPS link.");
+  .refine((src) => !src || /^(https:\/\/|\/images\/|\/uploads\/)/i.test(src), "Use an HTTPS link.");
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a time such as 09:30.");
 const visit: z.ZodType<Visit> = z.strictObject({
   googleMapsUrl: line(1000).optional(),
@@ -222,6 +222,10 @@ export async function moderateReview(
       .returning();
     return review;
   });
+}
+
+export async function dismissReports(reviewId: string) {
+  await getDb().delete(reviewReports).where(eq(reviewReports.review_id, reviewId));
 }
 
 export const membersPerPage = 25;

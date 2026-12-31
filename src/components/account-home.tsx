@@ -1,12 +1,11 @@
 "use client";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import type { User } from "@supabase/supabase-js";
 import { Compass, Dices, LayoutDashboard, LogOut, Plus, Star } from "lucide-react";
+import { hasPassword, type Account } from "@/lib/account";
 import type { ReviewStatus } from "@/lib/data";
 import { emptyFilters, exploreHref } from "@/lib/discovery";
-import { hasPassword } from "@/lib/google-return";
-import { supabase } from "@/lib/supabase";
+import { signOut } from "@/lib/sign-in";
 import { useCatalog, useCatalogData } from "./catalog-provider";
 import { DeleteAccount } from "./delete-account";
 import { LoadProblem } from "./loading-skeleton";
@@ -18,11 +17,7 @@ import { Button } from "./ui/button";
 const shown = 3;
 
 // Accounts opened with Google come with a name. The others only have an email.
-function givenName(user: User) {
-  const { full_name, name } = user.user_metadata;
-  const known = [full_name, name].find((n) => typeof n === "string" && n.trim());
-  return known ? (known as string).trim().split(/\s+/)[0] : "";
-}
+const givenName = (user: Account) => user.name.trim().split(/\s+/)[0];
 
 function Suggestions() {
   const { data, loading, failed, retry } = useCatalogData(
@@ -97,7 +92,7 @@ const statuses: Record<ReviewStatus, { label: string; tone: string }> = {
 function OwnReviews({ userId }: { userId: string }) {
   const { data, loading, failed, retry } = useCatalogData(
     `reviews-by:${userId}`,
-    (catalog) => catalog.ownReviews(userId),
+    (catalog) => catalog.ownReviews(),
   );
   return (
     <section aria-labelledby="own-reviews">
@@ -150,13 +145,13 @@ export function AccountHome({
   deleting,
   children,
 }: {
-  user: User;
+  user: Account;
   // Google has just confirmed that this person wants their account deleted.
   deleting: boolean;
   // Messages about what just happened.
   children?: ReactNode;
 }) {
-  const { admin, authLoading, accountError, retryAccount, setNotice } =
+  const { admin, authLoading, accountError, retryAccount, setNotice, signedOut } =
     useCatalog();
   const name = givenName(user);
   const withPassword = hasPassword(user);
@@ -164,7 +159,7 @@ export function AccountHome({
     <main id="main" className="page account-home">
       <header className="account-hello">
         <span className="account-avatar" aria-hidden="true">
-          {(name || user.email || "?")[0].toUpperCase()}
+          {(name || user.email)[0].toUpperCase()}
         </span>
         <div>
           <h1>{name ? `Hi, ${name}.` : "You’re in."}</h1>
@@ -218,7 +213,7 @@ export function AccountHome({
                 <dd>
                   {!withPassword
                     ? "Google"
-                    : user.app_metadata.providers?.includes("google")
+                    : user.providers.includes("google")
                       ? "Google or your password"
                       : "Email and password"}
                 </dd>
@@ -236,8 +231,9 @@ export function AccountHome({
             <Button
               variant="outline"
               onClick={async () => {
-                const result = await supabase?.auth.signOut();
-                if (result?.error) setNotice(result.error.message);
+                const problem = await signOut();
+                if (problem) setNotice(problem);
+                else signedOut();
               }}
             >
               <LogOut size={17} aria-hidden="true" /> Sign out
@@ -249,8 +245,7 @@ export function AccountHome({
               </small>
             ) : (
               !authLoading &&
-              !accountError &&
-              user.email && (
+              !accountError && (
                 <DeleteAccount
                   key={user.id}
                   id={user.id}

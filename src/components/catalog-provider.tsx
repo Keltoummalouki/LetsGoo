@@ -9,10 +9,22 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { authLink, supabase } from "@/lib/supabase";
+import { get, send } from "@/lib/api";
+import { authLink } from "@/lib/sign-in";
+import { withoutOutcome } from "@/lib/auth-link";
 import { demoPlaces } from "@/lib/data";
-import type { Catalog, Facet } from "@/lib/catalog";
-import { CatalogStore, type CatalogState } from "@/lib/catalog-store";
+import { openCatalog, type Catalog, type Facet } from "@/lib/catalog";
+import { CatalogStore, type Backend, type CatalogState } from "@/lib/catalog-store";
+
+const backend: Backend = {
+  open: openCatalog,
+  account: () => get("/me"),
+  list: (name) => get(`/admin/${name}`),
+  async save(placeId, saved) {
+    const { error } = await send(saved ? "PUT" : "DELETE", `/me/favorites/${placeId}`);
+    if (error) throw new Error(error.message);
+  },
+};
 
 type Value = CatalogState & {
   // What can be browsed. Null until known.
@@ -21,7 +33,13 @@ type Value = CatalogState & {
   cities: string[];
 } & Pick<
     CatalogStore,
-    "setNotice" | "toggleSave" | "reload" | "retryAccount" | "loadDesk"
+    | "setNotice"
+    | "toggleSave"
+    | "reload"
+    | "retryAccount"
+    | "loadDesk"
+    | "accountChanged"
+    | "signedOut"
   >;
 const Context = createContext<Value | null>(null);
 export const useCatalog = () => {
@@ -49,12 +67,18 @@ export function useCatalogData<T>(
     if (!catalog) return;
     const known = answers.get(catalog) ?? new Map<string, unknown>();
     answers.set(catalog, known);
-    if (known.has(key)) return;
     let active = true;
-    run(catalog).then(
+    // Another page may have received this answer since this one was drawn, so show it too.
+    const answer = known.has(key) ? Promise.resolve(known.get(key) as T) : run(catalog);
+    answer.then(
       (data) => {
         known.set(key, data);
-        if (active) setLatest({ catalog, key, data });
+        if (active)
+          setLatest((shown) =>
+            shown?.key === key && shown.catalog === catalog && shown.data === data
+              ? shown
+              : { catalog, key, data },
+          );
       },
       () => {
         if (active) setLatest({ catalog, key, failed: true });
@@ -94,7 +118,7 @@ export function CatalogProvider({
   children: ReactNode;
 }) {
   const [store] = useState(
-    () => new CatalogStore(supabase, demoPlaces, authLink, undefined, initialFacets),
+    () => new CatalogStore(backend, demoPlaces, authLink, initialFacets),
   );
   const state = useSyncExternalStore(
     store.subscribe,
@@ -102,6 +126,13 @@ export function CatalogProvider({
     store.getServerSnapshot,
   );
   useEffect(() => store.start(), [store]);
+  useEffect(() => {
+    const check = () => {
+      if (document.visibilityState === "visible") void store.checkAccount();
+    };
+    document.addEventListener("visibilitychange", check);
+    return () => document.removeEventListener("visibilitychange", check);
+  }, [store]);
   const facets = state.catalog?.facets ?? initialFacets;
   const cities = useMemo(
     () =>
@@ -110,17 +141,12 @@ export function CatalogProvider({
       ),
     [facets],
   );
-  // Supabase clears its sign-in tokens from the URL, but the router restores them.
-  // A failed Google sign-in also leaves its error in the query.
+  // A reset token or a sign-in problem has been read by now, so take it out of the address.
   useEffect(() => {
-    if (state.authLoading || !/[#&](access_token|error)=/.test(location.hash)) return;
-    const query = new URLSearchParams(location.search);
-    for (const name of ["error", "error_code", "error_description"]) query.delete(name);
-    window.history.replaceState(
-      null,
-      "",
-      location.pathname + (query.size ? `?${query}` : ""),
-    );
+    if (state.authLoading || !authLink) return;
+    const search = withoutOutcome(location.search);
+    if (search !== location.search)
+      window.history.replaceState(null, "", location.pathname + search);
   }, [state.authLoading]);
   return (
     <Context.Provider
@@ -133,6 +159,8 @@ export function CatalogProvider({
         reload: store.reload,
         retryAccount: store.retryAccount,
         loadDesk: store.loadDesk,
+        accountChanged: store.accountChanged,
+        signedOut: store.signedOut,
       }}
     >
       {children}

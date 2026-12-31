@@ -2,7 +2,6 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { supabase } from "@/lib/supabase";
 import { AccountIntro } from "@/components/account-intro";
 import { useCatalog } from "@/components/catalog-provider";
 import { AccountHome } from "@/components/account-home";
@@ -13,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { forgetGoogle, readGoogle } from "@/lib/google-return";
 import { legal, termsVersion } from "@/lib/legal";
 import { rememberPath, safePath, takeRememberedPath } from "@/lib/return-path";
+import { acceptTerms, requestReset, resetPassword, signIn, signUp } from "@/lib/sign-in";
 import "../account.css";
 const copy = {
   signin: {
@@ -47,7 +47,8 @@ export default function AccountPage() {
 function Account() {
   const router = useRouter();
   const next = safePath(useSearchParams().get("next"));
-  const { user, authLink, authLoading } = useCatalog();
+  const { user, authLink, authLoading, accountError, retryAccount, accountChanged } =
+    useCatalog();
   const [mode, setMode] = useState<keyof typeof copy>("signin"),
     [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
@@ -57,7 +58,7 @@ function Account() {
   const [google] = useState(() =>
     typeof window === "undefined" ? null : readGoogle(),
   );
-  const choosingPassword = !!user && authLink === "recovery";
+  const choosingPassword = authLink === "recovery";
   // Google can open an account in one step, so note the terms shown beside its button.
   useEffect(() => {
     if (!google || authLoading) return;
@@ -66,9 +67,9 @@ function Account() {
       user &&
       !authLink &&
       google.terms &&
-      user.user_metadata.terms_version !== google.terms
+      user.terms_version !== google.terms
     )
-      void supabase?.auth.updateUser({ data: { terms_version: google.terms } });
+      void acceptTerms(google.terms);
   }, [google, user, authLoading, authLink]);
   // Someone who came here to save or review something goes back to it once signed in.
   useEffect(() => {
@@ -82,57 +83,37 @@ function Account() {
   }
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!supabase) return;
     setBusy(true);
     setMessage({ text: "", error: false });
     forgetGoogle();
-    try {
-      const returnTo = window.location.origin + "/account";
-      const { error } = choosingPassword
-        ? await supabase.auth.updateUser({ password })
-        : mode === "signin"
-          ? await supabase.auth.signInWithPassword({ email, password })
-          : mode === "signup"
-            ? await supabase.auth.signUp({
-                email,
-                password,
-                options: {
-                  emailRedirectTo: returnTo,
-                  data: { terms_version: termsVersion },
-                },
-              })
-            : await supabase.auth.resetPasswordForEmail(email, {
-                redirectTo: returnTo,
-              });
-      if (error) throw error;
-      if (mode === "signup" && !choosingPassword && next) rememberPath(next);
-      // The reset reply never reveals whether an account exists.
-      setMessage({
-        error: false,
-        text: choosingPassword
-          ? "Your new password is saved. You’re signed in."
-          : {
-              // The page that opens says it.
-              signin: "",
-              signup:
-                "Account created. Check your email if confirmation is required.",
-              forgot:
-                "If that email has an account, a reset link is on its way. Check your spam folder too.",
-            }[mode],
-      });
-      if (choosingPassword) setMode("signin");
+    const task = choosingPassword ? "reset" : mode;
+    const problem = await {
+      reset: () => resetPassword(password),
+      signin: () => signIn(email, password),
+      signup: () => signUp(email, password),
+      forgot: () => requestReset(email),
+    }[task]();
+    if (!problem) {
+      if (task === "signup" && next) rememberPath(next);
+      if (task === "reset") setMode("signin");
+      if (task === "reset" || task === "signin") await accountChanged();
       setPassword("");
-    } catch (e) {
-      setMessage({
-        error: true,
-        text:
-          e instanceof Error
-            ? e.message
-            : "Something went wrong. Please try again.",
-      });
-    } finally {
-      setBusy(false);
     }
+    setMessage({
+      error: !!problem,
+      text:
+        problem ||
+        {
+          reset: "Your new password is saved. Sign in with it to continue.",
+          // The page that opens says it.
+          signin: "",
+          // Neither reply reveals whether the email already has an account.
+          signup: "Almost there. Open the link we sent you to confirm your email.",
+          forgot:
+            "If that email has an account, a reset link is on its way. Check your spam folder too.",
+        }[task],
+    });
+    setBusy(false);
   }
   const feedback = message.text && (
     <p
@@ -168,7 +149,6 @@ function Account() {
         ) : choosingPassword ? (
           <>
             <h2>Choose a new password.</h2>
-            <p className="wrap-text">For {user.email}</p>
             <form className="stack-form" onSubmit={submit}>
               <PasswordField
                 label="New password"
@@ -193,10 +173,13 @@ function Account() {
                   : "That email link is invalid or has expired. Sign in, or request a new password link."}
               </p>
             )}
-            {!supabase && (
-              <p className="demo-banner">
-                Connect Supabase in .env.local to enable accounts.
-              </p>
+            {accountError && (
+              <div className="form-message is-error account-problem">
+                <p role="alert">{accountError}</p>
+                <Button variant="outline" onClick={() => void retryAccount()}>
+                  Try again
+                </Button>
+              </div>
             )}
             {mode !== "forgot" && (
               <>
@@ -277,7 +260,7 @@ function Account() {
                 </>
               )}
               {feedback}
-              <Button disabled={busy || !supabase}>
+              <Button disabled={busy}>
                 {busy ? "One moment…" : copy[mode].action}
               </Button>
             </form>

@@ -5,7 +5,7 @@ export type Place = {
   name: string;
   category: string;
   neighborhood: string;
-  // Absent until the admin dashboard migration has been run.
+  // The sample places have none.
   city?: string;
   owner_id?: string | null;
   description: string;
@@ -51,12 +51,12 @@ export type Report = {
 };
 export type ReviewStatus = "pending" | "published" | "hidden";
 export type Review = {
-  // Absent until the reviews migration has been run.
+  // Public reviews leave these two out.
   status?: ReviewStatus;
+  user_id?: string;
   display_name?: string | null;
   id: string;
   place_id: string;
-  user_id: string;
   rating: number;
   body: string;
   created_at: string;

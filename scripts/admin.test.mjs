@@ -34,11 +34,15 @@ test("search ignores accents and case", () => {
   assert.ok(matches("", null));
   assert.ok(!matches("rabat", "Anfa", undefined));
 });
-test("links skip empty values and missing migrations are explained", () => {
+test("links skip empty values and problems are explained", () => {
   assert.equal(
     adminHref("deals", { edit: "new", place: undefined }),
     "/admin?section=deals&edit=new",
   );
-  assert.match(errorText({ code: "PGRST205", message: "x" }), /Run 2026/);
-  assert.equal(errorText({ message: "Other" }), "Other");
+  assert.match(errorText({ code: "in_use", message: "x" }), /still in use/);
+  assert.equal(
+    errorText({ code: "invalid", message: "x", fields: { expires_at: "Pick a date." } }),
+    "expires at: Pick a date.",
+  );
+  assert.equal(errorText({ code: "other", message: "Other" }), "Other");
 });

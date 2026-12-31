@@ -62,10 +62,10 @@ test("missing settings are named, without showing their values", () => {
   expect(read({ RESEND_API_KEY: "key" })).toThrow(/EMAIL_FROM/);
 });
 
-const email = { to: "a@example.com", subject: "Hi", text: "<b>", link: "https://x.test/?a=1&b=2", action: "Go" };
+const email = { subject: "Hi", preview: "", title: "Hi", text: "", action: "Go", link: "https://x.test/", ignore: "" };
 test("a live site without an email service fails instead of printing links", async () => {
   vi.stubEnv("NODE_ENV", "production");
   const print = vi.spyOn(console, "info").mockImplementation(() => {});
-  await expect(sendEmail(email)).rejects.toThrow("Email is not set up");
+  await expect(sendEmail("a@example.com", email)).rejects.toThrow("Email is not set up");
   expect(print).not.toHaveBeenCalled();
 });

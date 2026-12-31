@@ -2,24 +2,14 @@ import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PlaceView } from "@/components/place-view";
-import { defaultCity, type Place } from "@/lib/data";
+import { defaultCity } from "@/lib/data";
 import { shareImage, shareText } from "@/lib/site";
-import { supabase } from "@/lib/supabase";
+import { firstPlace } from "@/server/first-catalog";
 
 type Props = { params: Promise<{ slug: string }> };
 
-// Row-level security limits this signed-out read to published places.
 // null: no such place. undefined: we could not tell, so the browser decides.
-const findPlace = cache(async (slug: string) => {
-  if (!supabase) return undefined;
-  const { data, error } = await supabase
-    .from("places")
-    .select("*")
-    .eq("slug", slug)
-    .eq("published", true)
-    .maybeSingle<Place>();
-  return error ? undefined : data;
-});
+const findPlace = cache(firstPlace);
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const place = await findPlace((await params).slug);
   if (place === undefined) return {};

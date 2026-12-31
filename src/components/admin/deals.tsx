@@ -3,17 +3,17 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { adminHref, dealState, plural } from "@/lib/admin";
+import { desk, adminHref, dealState, plural } from "@/lib/admin";
 import { matches } from "@/lib/discovery";
 import type { Deal, Place } from "@/lib/data";
 import { scheduleText, week } from "@/lib/deal-schedule";
-import { supabase } from "@/lib/supabase";
 import { useCatalog } from "@/components/catalog-provider";
 import { DatePicker } from "@/components/date-picker";
 import { Dropdown } from "@/components/dropdown";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton, SearchBox, Status, useAction } from "./parts";
 
+const list = desk("deals");
 const stateLabels = {
   live: { label: "Live", tone: "on" },
   scheduled: { label: "Scheduled", tone: "warn" },
@@ -55,9 +55,8 @@ function DealForm({
       return setError("Select at least one weekday.");
     setError("");
     setBusy(true);
-    const table = supabase!.from("deals");
     const saved = await act(
-      deal ? table.update(form).eq("id", deal.id) : table.insert(form),
+      deal ? list.update({ id: deal.id }, form) : list.create(form),
       "Deal saved.",
     );
     if (saved) {
@@ -296,7 +295,7 @@ export function Deals({
                   onConfirm={async () => {
                     if (
                       await act(
-                        supabase!.from("deals").delete().eq("id", d.id),
+                        list.remove({ id: d.id }),
                         "Deal deleted.",
                       )
                     )

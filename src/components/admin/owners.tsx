@@ -3,16 +3,16 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Ban, Pencil, Plus, Trash2, UserCheck } from "lucide-react";
-import { adminHref, plural, type Owner } from "@/lib/admin";
+import { desk, adminHref, plural, type Owner } from "@/lib/admin";
 import { matches } from "@/lib/discovery";
 import type { Place } from "@/lib/data";
-import { supabase } from "@/lib/supabase";
 import { useCatalog } from "@/components/catalog-provider";
 import { Dropdown } from "@/components/dropdown";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton, SearchBox, Status, useAction } from "./parts";
 import type { Directory } from "./use-directory";
 
+const list = desk("owners");
 function OwnerForm({
   owner,
   onSaved,
@@ -46,11 +46,10 @@ function OwnerForm({
           phone: form.phone.trim(),
           notes: form.notes.trim(),
         };
-        const table = supabase!.from("owners");
         const saved = await act(
           owner
-            ? table.update(values).eq("id", owner.id)
-            : table.insert(values),
+            ? list.update({ id: owner.id }, values)
+            : list.create(values),
           owner ? "Owner saved." : "Owner added. Choose them on a place next.",
         );
         if (saved) {
@@ -140,7 +139,6 @@ export function Owners({
       <div className="desk-rows">
         {shown.map((owner) => {
           const owned = places.filter((p) => p.owner_id === owner.id);
-          const table = () => supabase!.from("owners");
           return (
             <article className="desk-row" key={owner.id}>
               <div className="desk-row-main">
@@ -199,9 +197,10 @@ export function Owners({
                   onConfirm={async () =>
                     after(
                       await act(
-                        table()
-                          .update({ suspended: !owner.suspended })
-                          .eq("id", owner.id),
+                        list.update(
+                          { id: owner.id },
+                          { suspended: !owner.suspended },
+                        ),
                         owner.suspended
                           ? `${owner.name} is active again.`
                           : `${owner.name} is suspended.`,
@@ -221,7 +220,7 @@ export function Owners({
                     onConfirm={async () =>
                       after(
                         await act(
-                          table().delete().eq("id", owner.id),
+                          list.remove({ id: owner.id }),
                           `${owner.name} deleted.`,
                         ),
                       )

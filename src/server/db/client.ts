@@ -16,6 +16,8 @@ export function getDb(): Db {
   kept.letsgooPool ??= new Pool({
     connectionString: env().DATABASE_URL,
     max: 10,
+    // Scripts and builds end without waiting for idle connections.
+    allowExitOnIdle: true,
     connectionTimeoutMillis: 5_000,
     idleTimeoutMillis: 30_000,
   });

@@ -16,13 +16,11 @@
     "db:migrate": "node scripts/db/migrate.mjs",
     "db:admin": "node scripts/db/make-admin.mjs",
     "photos": "node scripts/host-photos.mjs",
-    "db:types": "node scripts/db-types.mjs",
-    "db:check": "node scripts/db-check.mjs",
     "format": "prettier --write src"
   },
   "dependencies": {
     "@sentry/nextjs": "11.30.0",
-    "@supabase/supabase-js": "2.118.0",
+    "aws4fetch": "1.0.20",
     "better-auth": "1.7.32",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
@@ -53,7 +51,6 @@
     "eslint-config-next": "16.5.3",
     "prettier": "3.9.10",
     "sharp": "0.35.6",
-    "supabase": "3.8.0",
     "tailwindcss": "4.3.3",
     "typescript": "6.0.3",
     "vitest": "5.1.2"

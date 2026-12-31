@@ -250,9 +250,12 @@ Language availability may vary by development phase.
 | Language | [TypeScript](https://www.typescriptlang.org/) |
 | Styling | [Tailwind CSS](https://tailwindcss.com/) |
 | UI components | [shadcn/ui](https://ui.shadcn.com/) |
-| Database | [Supabase](https://supabase.com/) (PostgreSQL) |
-| Authentication | Supabase Auth |
-| Image storage | Supabase Storage |
+| Backend | Next.js Route Handlers, checked with [Zod](https://zod.dev/) |
+| Database | [PostgreSQL](https://www.postgresql.org/) with [Drizzle](https://orm.drizzle.team/) |
+| Authentication | [Better Auth](https://better-auth.com/) |
+| Image storage | Any S3-compatible storage |
+| Emails | [Resend](https://resend.com/) |
+| Tests | [Vitest](https://vitest.dev/) and [Playwright](https://playwright.dev/) |
 
 ## Getting Started
 
@@ -260,7 +263,9 @@ Language availability may vary by development phase.
 
 - **Node.js 24** (tested with 24.21.0)
 - npm
-- Two [Supabase](https://supabase.com/) projects, one for development and one for production
+- On Windows, the Microsoft Visual C++ runtime: `winget install Microsoft.VCRedist.2015+.x64`
+
+PostgreSQL comes with the project. Docker is not needed.
 
 ### 1. Install dependencies
 
@@ -268,88 +273,51 @@ Language availability may vary by development phase.
 npm install
 ```
 
-### 2. Configure environment variables
+### 2. Start the database
 
-Copy the example environment file:
+```bash
+npm run db:dev
+```
+
+Leave it open. The first time, it creates the tables and adds the 57 Casablanca places. Your data stays in `.postgres/`.
+
+### 3. Configure environment variables
 
 ```bash
 cp .env.example .env.local
 ```
 
-Open `.env.local` and fill in the Supabase project URL and publishable key using the variable names defined in `.env.example`.
+Set `DATABASE_URL` to the address that `npm run db:dev` printed, and `BETTER_AUTH_SECRET` to at least 32 random characters. The rest is optional while developing.
 
-Use the **dev** project here. The production values belong only in Vercel, under **Settings → Environment Variables**, for the Production environment.
-
-`npm run db:check` and Next.js both read `.env.local` first, then `.env`.
-
-> Never commit `.env.local`, `.env`, secret keys, or service-role credentials to version control.
-
-### 3. Initialize the database
-
-Use two Supabase projects: one for development and one for the live site. [supabase/README.md](supabase/README.md) lists which scripts to run in each, and in what order.
-
-Run `npm run db:check` to confirm the tables and columns are in place. It names the project it checked.
-
-In **Supabase Dashboard → Authentication → URL Configuration**, set:
-
-| Project | Site URL | Redirect URL |
-| --- | --- | --- |
-| Dev | `http://localhost:3000` | `http://localhost:3000/account` |
-| Production | `https://letsgoo.keltoummalouki.com` | `https://letsgoo.keltoummalouki.com/account` |
-
-Sign-up confirmation and password reset emails return to `/account` on the site that requested them. If that address is not in the redirect URLs, Supabase sends people to the Site URL instead, so never leave the live project's Site URL on localhost.
-
-Supabase sends these emails, and their live copies are in **Supabase Dashboard → Authentication → Emails**. To change one, edit its file in `supabase/templates/` and paste the whole file into the matching template in both projects:
-
-| File | Supabase template | Subject |
-| --- | --- | --- |
-| `confirm-signup.html` | Confirm sign up | Confirm your email address |
-| `reset-password.html` | Reset password | Reset your password |
-
-#### Google sign-in
-
-"Continue with Google" stays unavailable, and says so, until Google is switched on in Supabase. For each project:
-
-1. In [Google Auth Platform](https://console.cloud.google.com/auth/clients), set up the consent screen (External) and create an OAuth client of type **Web application**.
-2. Under **Authorized JavaScript origins**, add the Site URL from the table above.
-3. Under **Authorized redirect URIs**, add `https://<project-ref>.supabase.co/auth/v1/callback`. Supabase shows the exact address on its Google provider page.
-4. In **Supabase Dashboard → Authentication → Sign In / Providers → Google**, turn it on and paste the client ID and secret. The secret belongs only there, never in this repository.
-5. Publish the consent screen before launch. While it is in testing, only the test users you list can sign in.
-
-Google returns to `/account`, so the redirect URLs above must match the address you use. If the dev server runs on another port, such as 3001, add `http://localhost:3001/account` too.
+> Never commit `.env.local`, `.env` or secret keys to version control.
 
 ### 4. Start the development server
+
+In a second terminal:
 
 ```bash
 npm run dev
 ```
 
-Open **http://localhost:3000**.
+Open **http://localhost:3000**. Confirmation and password links appear in this terminal instead of being emailed.
 
 ### 5. Set up an administrator
 
-Create a user in **Supabase Dashboard → Authentication → Users**.
+Create an account on the site, open its confirmation link, then run:
 
-Then, in the **Supabase SQL Editor**, grant that existing user admin access:
-
-```sql
-insert into public.admins (user_id)
-select id
-from auth.users
-where email = 'you@example.com';
+```bash
+npm run db:admin -- you@example.com
 ```
-
-Replace `you@example.com` with the intended administrator's email address. Run this only from the trusted Supabase administration environment, not in client-side application code.
 
 ### 6. Complete the privacy and terms pages
 
-Fill in `src/lib/legal.ts`: who runs the site, a contact email, the CNDP receipt and the country where Supabase stores the data. Until all four are set, `/privacy` and `/terms` say they are drafts and stay out of search results.
+Fill in `src/lib/legal.ts`: who runs the site, a contact email, the CNDP receipt and the country where the database host stores the data. Until all four are set, `/privacy` and `/terms` say they are drafts and stay out of search results.
 
 ### 7. Turn on error monitoring (optional)
 
 Create a project in [Sentry](https://sentry.io/), set `NEXT_PUBLIC_SENTRY_DSN` where the site is hosted, and rebuild. Without it, nothing is sent. Reports leave out accounts, cookies, headers, and the search part of page addresses.
 
-> **On this branch:** a new backend is being built to replace Supabase. See [docs/BACKEND.md](docs/BACKEND.md).
+See [docs/BACKEND.md](docs/BACKEND.md) for how the backend works, how to change the database and how to put the site online.
 
 ## Running the Site
 
@@ -366,19 +334,14 @@ Create a project in [Sentry](https://sentry.io/), set `NEXT_PUBLIC_SENTRY_DSN` w
 | `npm run lint` | Run lint checks |
 | `npm run typecheck` | Check TypeScript types |
 | `npm test` | Run the offline tests |
-| `npm run test:server` | Run the new backend's tests against a temporary PostgreSQL |
-| `npm run db:dev` | Run the new backend's local database |
-| `npm run test:e2e` | Run the browser tests against a local Supabase (needs Docker; run `npx supabase start` first) |
+| `npm run test:server` | Test the backend against a temporary PostgreSQL |
+| `npm run test:e2e` | Click through the built site in a browser, with its own PostgreSQL |
+| `npm run db:dev` | Run the local database |
+| `npm run db:generate` | Write a migration after changing the tables |
+| `npm run db:migrate` | Bring the database in `DATABASE_URL` up to date |
+| `npm run db:admin` | Make an account an administrator |
 | `npm run photos` | Copy and resize catalog photos into `public/images/places/` and write the SQL that points to them |
 | `npm run build` | Create a production build |
-| `npm run db:check` | Check the live schema and catalog with anonymous read-only requests |
-| `npm run db:types` | Regenerate database types after linking Supabase |
-
-To link the local project to Supabase before regenerating types:
-
-```bash
-npx supabase link
-```
 
 ## Content Quality & Trust
 
@@ -388,7 +351,7 @@ Practical information can change. LetsGoo aims to make it clear what users can r
 - Distinguish platform-managed information from user-submitted reviews and comments.
 - Display deal conditions and expiration dates where available.
 - Keep prices, opening hours, and visitor tips up to date as content is reviewed.
-- Use appropriate authorization and Supabase Row Level Security policies for protected data and admin operations.
+- Check who is asking on the server, for all protected data and admin operations.
 
 These are product and engineering principles; information should still be confirmed with a venue when a visit depends on it.
 

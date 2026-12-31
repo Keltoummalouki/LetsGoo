@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { GoogleVisit } from "@/lib/google-return";
-import { continueWithGoogle, supabase } from "@/lib/supabase";
+import { continueWithGoogle } from "@/lib/sign-in";
 import { Button } from "./ui/button";
 
 export function GoogleButton({
@@ -29,7 +29,7 @@ export function GoogleButton({
       type="button"
       variant="outline"
       className="google-button"
-      disabled={busy || !supabase}
+      disabled={busy}
       onClick={async () => {
         setBusy(true);
         onStart?.();

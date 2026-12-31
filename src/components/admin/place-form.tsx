@@ -7,9 +7,9 @@ import {
   parsePhoneNumberFromString,
   type CountryCode,
 } from "libphonenumber-js";
-import { adminHref, defaultCity, errorText, slugify } from "@/lib/admin";
+import { adminHref, defaultCity, desk, errorText, slugify } from "@/lib/admin";
 import type { Place } from "@/lib/data";
-import { supabase } from "@/lib/supabase";
+import { send } from "@/lib/api";
 import { visitFields } from "@/lib/visit";
 import { useCatalog } from "@/components/catalog-provider";
 import { Dropdown } from "@/components/dropdown";
@@ -17,6 +17,9 @@ import { Button } from "@/components/ui/button";
 import { VisitEditor } from "@/components/visit-editor";
 import type { Directory } from "./use-directory";
 
+const list = desk("places");
+// The server keeps these itself.
+const fixed = ["id", "created_at"];
 const blank: Omit<Place, "id"> = {
   slug: "",
   name: "",
@@ -51,21 +54,21 @@ export function PlaceForm({
 }) {
   const { reload, setNotice } = useCatalog();
   const router = useRouter();
-  const { categories, cities, areas, owners, upgraded } = directory;
+  const { categories, cities, areas, owners } = directory;
   const firstArea = (city: string) =>
     areas.find((area) => area.city === city)?.name ?? "";
   const [form, setForm] = useState<Omit<Place, "id">>(() => {
-    if (place) {
-      const { id: _id, ...fields } = place;
-      void _id;
-      return fields;
-    }
+    if (place)
+      return Object.fromEntries(
+        Object.entries(place).filter(([key]) => !fixed.includes(key)),
+      ) as Omit<Place, "id">;
     const city = cities.includes(defaultCity) ? defaultCity : (cities[0] ?? "");
     return {
       ...blank,
       category: categories[0] ?? "",
       neighborhood: firstArea(city),
-      ...(upgraded ? { city, owner_id: null } : {}),
+      city,
+      owner_id: null,
     };
   });
   const [busy, setBusy] = useState(false);
@@ -98,10 +101,9 @@ export function PlaceForm({
           );
         payload.phone = phone.number;
       }
-      const table = supabase!.from("places");
       const { error } = place
-        ? await table.update(payload).eq("id", place.id)
-        : await table.insert(payload);
+        ? await list.update({ id: place.id }, payload)
+        : await list.create(payload);
       if (error) throw new Error(errorText(error));
       await reload();
       setNotice("Place saved.");
@@ -112,25 +114,27 @@ export function PlaceForm({
     }
   }
   async function upload(files: File[], extra = false) {
-    if (!files.length || !supabase) return;
+    if (!files.length) return;
     if (
       files.some(
         (file) =>
           !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
-          file.size > 5 * 1024 * 1024,
+          file.size > 4 * 1024 * 1024,
       )
     ) {
-      setNotice("Choose a JPG, PNG, or WebP image smaller than 5 MB.");
+      setNotice("Choose a JPG, PNG, or WebP image smaller than 4 MB.");
       return;
     }
     setBusy(true);
     try {
       for (const file of files) {
-        const bucket = supabase.storage.from("place-images");
-        const path = `${crypto.randomUUID()}.${file.type.split("/")[1]}`;
-        const { error } = await bucket.upload(path, file);
-        if (error) throw error;
-        const url = bucket.getPublicUrl(path).data.publicUrl;
+        const { data, error } = await send<{ url: string }>(
+          "POST",
+          "/admin/photos",
+          file,
+        );
+        if (error) throw new Error(error.message);
+        const { url } = data;
         // Read the latest form so edits made during the upload are kept.
         setForm((f) =>
           extra
@@ -191,42 +195,38 @@ export function PlaceForm({
             ))}
           </Dropdown>
         </label>
-        {upgraded && (
-          <label>
-            Owner
-            <Dropdown
-              value={form.owner_id ?? ""}
-              onChange={(e) => update("owner_id", e.target.value || null)}
-            >
-              <option value="">No owner</option>
-              {owners.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name}
-                  {o.suspended ? " (suspended, hides this place)" : ""}
-                </option>
-              ))}
-            </Dropdown>
-          </label>
-        )}
-        {upgraded && (
-          <label>
-            City
-            <Dropdown
-              value={city}
-              onChange={(e) =>
-                setForm((f) => ({
-                  ...f,
-                  city: e.target.value,
-                  neighborhood: firstArea(e.target.value),
-                }))
-              }
-            >
-              {cities.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </Dropdown>
-          </label>
-        )}
+        <label>
+          Owner
+          <Dropdown
+            value={form.owner_id ?? ""}
+            onChange={(e) => update("owner_id", e.target.value || null)}
+          >
+            <option value="">No owner</option>
+            {owners.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.name}
+                {o.suspended ? " (suspended, hides this place)" : ""}
+              </option>
+            ))}
+          </Dropdown>
+        </label>
+        <label>
+          City
+          <Dropdown
+            value={city}
+            onChange={(e) =>
+              setForm((f) => ({
+                ...f,
+                city: e.target.value,
+                neighborhood: firstArea(e.target.value),
+              }))
+            }
+          >
+            {cities.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </Dropdown>
+        </label>
         <label>
           Neighborhood
           <Dropdown
@@ -275,7 +275,7 @@ export function PlaceForm({
         <label>
           Image URL
           <input
-            pattern="(https?://|/images/).+"
+            pattern="(https://|/images/|/uploads/).+"
             title="A link starting with https://, or a photo path starting with /images/"
             value={form.image}
             onChange={(e) => update("image", e.target.value)}
@@ -283,7 +283,7 @@ export function PlaceForm({
         </label>
         <label>
           <span>
-            <Upload size={16} /> Cover photo · up to 5 MB
+            <Upload size={16} /> Cover photo · up to 4 MB
           </span>
           <input
             type="file"

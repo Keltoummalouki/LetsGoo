@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { member, must, newPlace, password, reviewText, server } from "./data";
+import { insert, member, newPlace, password, remove, reviewText, select, update } from "./data";
 
 async function signIn(page: Page, email: string) {
   await page.getByLabel("Email").fill(email);
@@ -25,8 +25,7 @@ test("signing in returns to the place, where it can be saved", async ({ page }) 
   await expect(page.getByRole("link", { name: place.name })).toBeVisible();
   await page.goto("/account");
   await expect(page.getByRole("region", { name: "Your shortlist" })).toContainText(place.name);
-  const { data } = await server().from("favorites").select("place_id").eq("user_id", reader.id);
-  expect(data).toEqual([{ place_id: place.id }]);
+  expect(await select("favorites", { user_id: reader.id })).toMatchObject([{ place_id: place.id }]);
 });
 
 test("a wrong password keeps people on the form, and outside links are ignored", async ({ page }) => {
@@ -35,22 +34,17 @@ test("a wrong password keeps people on the form, and outside links are ignored",
   await page.getByLabel("Email").fill(reader.email);
   await page.getByLabel("Password", { exact: true }).fill("not-the-password");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByText("Invalid login credentials")).toBeVisible();
+  await expect(page.getByText("That email or password isn’t right.")).toBeVisible();
   await signIn(page, reader.email);
   await expect(page.getByRole("heading", { name: "You’re in." })).toBeVisible();
-  await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/account/);
+  await expect(page).toHaveURL(/localhost:\d+\/account/);
 });
 
 test("Google sign-in opens Google and comes back to the account page", async ({ page }) => {
-  // The local Supabase has no Google keys, so stand in for its two answers.
-  await page.route("**/auth/v1/settings", (route) =>
-    route.fulfill({ json: { external: { google: true } } }),
-  );
-  await page.route("**/auth/v1/authorize**", (route) => {
-    const back = new URL(new URL(route.request().url()).searchParams.get("redirect_to")!);
-    expect(back.pathname).toBe("/account");
-    back.search = back.hash = "error=access_denied&error_description=Cancelled";
-    return route.fulfill({ status: 302, headers: { location: back.href } });
+  // The tests have no Google keys, so stand in for someone who cancels there.
+  await page.route("**/api/auth/sign-in/social", (route) => {
+    const { errorCallbackURL } = route.request().postDataJSON();
+    return route.fulfill({ json: { url: `${errorCallbackURL}?error=access_denied` } });
   });
   await page.goto("/account?next=/deals");
   await page.getByRole("button", { name: "Continue with Google" }).click();
@@ -143,17 +137,17 @@ test("other cities can be browsed, without mixing up their neighborhoods", async
 test("a renamed category leaves no old name behind", async ({ page }) => {
   const from = `E2E old ${crypto.randomUUID().slice(0, 8)}`;
   const to = from.replace("old", "new");
-  await must(server().from("categories").insert({ name: from }));
+  await insert("categories", { name: from });
   const place = await newPlace({ category: from });
   const tile = (name: string) => page.locator(".tiles").getByRole("link", { name, exact: true });
   await page.goto("/");
   await expect(tile(from)).toBeVisible();
-  await must(server().from("categories").update({ name: to }).eq("name", from));
+  await update("categories", { name: to }, { name: from });
   await page.reload();
   await expect(tile(to)).toBeVisible();
   await expect(tile(from)).toHaveCount(0);
-  await must(server().from("places").delete().eq("id", place.id));
-  await must(server().from("categories").delete().eq("name", to));
+  await remove("places", { id: place.id });
+  await remove("categories", { name: to });
 });
 
 test("search runs in the database and pages stay in range", async ({ page }) => {
@@ -168,9 +162,9 @@ test("search runs in the database and pages stay in range", async ({ page }) => 
   );
   const sizes: number[] = [];
   page.on("response", async (response) => {
-    if (!response.ok() || !response.url().includes("/rest/v1/place_cards")) return;
-    const rows: unknown = await response.json().catch(() => null);
-    if (Array.isArray(rows)) sizes.push(rows.length);
+    if (!response.ok() || !response.url().includes("/api/places?")) return;
+    const found = await response.json().catch(() => null);
+    if (found) sizes.push(found.items.length);
   });
   await page.goto(`/explore?q=${encodeURIComponent(`${tag} CAFE`)}&sort=price&page=99`);
   const cards = page.locator(".place-card h3");
@@ -193,10 +187,9 @@ test("saved places are split into pages, and removing the last one steps back", 
       newPlace({ name: `Saved ${tag} ${String(i).padStart(2, "0")}` }),
     ),
   );
-  await must(
-    server()
-      .from("favorites")
-      .insert(places.map((place) => ({ user_id: reader.id, place_id: place.id }))),
+  await insert(
+    "favorites",
+    ...places.map((place) => ({ user_id: reader.id, place_id: place.id })),
   );
   await page.goto("/account?next=/saved");
   await signIn(page, reader.email);
@@ -217,16 +210,13 @@ test("saved places are split into pages, and removing the last one steps back", 
 
 test("offers are split into pages", async ({ page }) => {
   const place = await newPlace();
-  await must(
-    server()
-      .from("deals")
-      .insert(
-        Array.from({ length: 13 }, (_, i) => ({
-          place_id: place.id,
-          title: `Offer ${i}`,
-          expires_at: "2099-12-31",
-        })),
-      ),
+  await insert(
+    "deals",
+    ...Array.from({ length: 13 }, (_, i) => ({
+      place_id: place.id,
+      title: `Offer ${i}`,
+      expires_at: "2099-12-31",
+    })),
   );
   await page.goto("/deals");
   const offers = page.locator(".deal-item");
@@ -235,15 +225,14 @@ test("offers are split into pages", async ({ page }) => {
   await expect(page).toHaveURL("/deals?page=2");
   await expect(page.getByText(/^13–\d+ of \d+ offers$/)).toBeFocused();
   await expect(offers.first()).toBeVisible();
-  await must(server().from("places").delete().eq("id", place.id));
+  await remove("places", { id: place.id });
 });
 
 // A city of its own keeps other tests' places out of the answers.
 async function newCity() {
   const city = `E2E ${crypto.randomUUID().slice(0, 8)}`;
-  const db = server();
-  await must(db.from("cities").insert({ name: city }));
-  await must(db.from("neighborhoods").insert({ city, name: "Port" }));
+  await insert("cities", { name: city });
+  await insert("neighborhoods", { city, name: "Port" });
   // The city question only appears once there are two cities to choose from.
   await newPlace();
   return {
@@ -251,9 +240,9 @@ async function newCity() {
       newPlace({ city, neighborhood: "Port", kid_friendly: true, audience: ["Family"], ...fields }),
     choose: (page: Page) => page.getByRole("combobox", { name: "City", exact: true }).selectOption(city),
     remove: async () => {
-      await must(db.from("places").delete().eq("city", city));
-      await must(db.from("neighborhoods").delete().eq("city", city));
-      await must(db.from("cities").delete().eq("name", city));
+      await remove("places", { city });
+      await remove("neighborhoods", { city });
+      await remove("cities", { name: city });
     },
   };
 }
@@ -312,4 +301,91 @@ test("other sites cannot embed the pages", async ({ request }) => {
     expect(headers["x-content-type-options"]).toBe("nosniff");
   }
   expect((await request.get("/favicon.ico")).status()).toBe(200);
+});
+
+test("signing up asks to confirm the email, and signing in waits for it", async ({ page }) => {
+  const email = `${crypto.randomUUID()}@e2e.test`;
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Create an account" }).click();
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
+  await expect(page.getByText("Open the link we sent you")).toBeVisible();
+  expect(await select("users", { email })).toMatchObject([{ email_verified: false, role: "member" }]);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await signIn(page, email);
+  await expect(page.getByText("Confirm your email first.")).toBeVisible();
+});
+
+test("a reset link sets a new password, and a used one says so", async ({ page }) => {
+  const { id, email } = await member();
+  const token = crypto.randomUUID();
+  await insert("verifications", {
+    identifier: `reset-password:${token}`,
+    value: id,
+    expires_at: new Date(Date.now() + 60_000),
+  });
+  const link = `/api/auth/reset-password/${token}?callbackURL=${encodeURIComponent("/account")}`;
+  await page.goto(link);
+  await expect(page.getByRole("heading", { name: "Choose a new password." })).toBeVisible();
+  // The token must not stay in the address or the history.
+  await expect(page).toHaveURL("/account");
+  await page.getByLabel("New password", { exact: true }).fill("another-long-password");
+  await page.getByRole("button", { name: "Save new password" }).click();
+  await expect(page.getByText("Your new password is saved.")).toBeVisible();
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill("another-long-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "You’re in." })).toBeVisible();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
+  await page.goto(link);
+  await expect(page.getByText("That email link is invalid or has expired.")).toBeVisible();
+});
+
+test("members delete their account with their password", async ({ page }) => {
+  const { id, email } = await member();
+  await page.goto("/account");
+  await signIn(page, email);
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Your password").fill("not-the-password");
+  await dialog.getByRole("button", { name: "Delete permanently" }).click();
+  await expect(dialog.getByText("That password isn’t right.")).toBeVisible();
+  await dialog.getByLabel("Your password").fill(password);
+  await dialog.getByRole("button", { name: "Delete permanently" }).click();
+  await expect(page.locator(".notice")).toContainText("have been deleted");
+  await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
+  expect(await select("users", { id })).toEqual([]);
+});
+
+test("an administrator adds a place with a photo, then hides it", async ({ page }) => {
+  const admin = await member({ admin: true });
+  const name = `Atelier ${crypto.randomUUID().slice(0, 8)}`;
+  await page.goto(`/account?next=${encodeURIComponent("/admin?section=places&edit=new")}`);
+  await signIn(page, admin.email);
+  await page.getByLabel("Name", { exact: true }).fill(name);
+  await page.getByLabel(/Cover photo/).setInputFiles("public/images/hassan-ii-mosque.webp");
+  await expect(page.getByLabel("Image URL")).toHaveValue(/^\/uploads\/[0-9a-f-]+\.webp$/);
+  await page.getByLabel("description").fill("A small place to paint.");
+  await page.getByLabel("tips").fill("Book ahead.");
+  await page.getByLabel("Published, visible to visitors").check();
+  await page.getByRole("button", { name: "Save place" }).click();
+  await expect(page.locator(".notice")).toContainText("Place saved.");
+  const [place] = await select("places", { name });
+  expect((await page.request.get(place.image)).headers()["content-type"]).toBe("image/webp");
+  expect((await page.request.get(`/places/${place.slug}`)).status()).toBe(200);
+
+  await page.getByRole("button", { name: `Unpublish ${name}` }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Unpublish" }).click();
+  await expect(page.locator(".notice")).toContainText(`${name} is hidden.`);
+  expect((await page.request.get(`/places/${place.slug}`)).status()).toBe(404);
+});
+
+test("the dashboard is closed to members", async ({ page }) => {
+  await page.goto("/account?next=/admin");
+  await signIn(page, (await member()).email);
+  await expect(page.getByRole("heading", { name: "Admin access required" })).toBeVisible();
+  expect((await page.request.get("/api/admin/places")).status()).toBe(403);
 });

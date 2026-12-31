@@ -27,8 +27,3 @@ export function forgetGoogle() {
     // Nothing was stored.
   }
 }
-// Accounts opened with Google have no password to ask for.
-export function hasPassword(user: { app_metadata: { providers?: string[] } }) {
-  const { providers } = user.app_metadata;
-  return !providers?.includes("google") || providers.includes("email");
-}

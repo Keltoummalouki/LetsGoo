@@ -1,12 +1,12 @@
 "use client";
 import { Pencil, Trash2 } from "lucide-react";
-import { plural } from "@/lib/admin";
+import { desk, plural } from "@/lib/admin";
 import type { Place } from "@/lib/data";
-import { supabase } from "@/lib/supabase";
 import { useCatalog } from "@/components/catalog-provider";
 import { AddName, NameRow, useAction } from "./parts";
 import type { Directory } from "./use-directory";
 
+const list = desk("categories");
 const icons = { edit: <Pencil size={16} />, remove: <Trash2 size={16} /> };
 
 export function Categories({
@@ -18,7 +18,6 @@ export function Categories({
 }) {
   const { reload } = useCatalog();
   const act = useAction();
-  const table = () => supabase!.from("categories");
   async function after(done: boolean) {
     if (done) await Promise.all([directory.reload(), reload()]);
     return done;
@@ -30,7 +29,7 @@ export function Categories({
         label="Category name"
         action="Add category"
         onAdd={async (name) =>
-          after(await act(table().insert({ name }), `${name} added.`))
+          after(await act(list.create({ name }), `${name} added.`))
         }
       />
       <div className="desk-rows">
@@ -50,7 +49,7 @@ export function Categories({
               onRename={async (next) =>
                 after(
                   await act(
-                    table().update({ name: next }).eq("name", name),
+                    list.update({ name }, { name: next }),
                     `Renamed to ${next}.`,
                   ),
                 )
@@ -58,7 +57,7 @@ export function Categories({
               onDelete={async () =>
                 after(
                   await act(
-                    table().delete().eq("name", name),
+                    list.remove({ name }),
                     `${name} deleted.`,
                   ),
                 )

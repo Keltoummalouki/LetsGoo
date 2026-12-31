@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { allRows, homePicks, localCatalog, openCatalog } from "../src/lib/catalog.ts";
+import { homePicks, liveCatalog, localCatalog, openCatalog } from "../src/lib/catalog.ts";
 import { emptyFilters } from "../src/lib/discovery.ts";
 
 const place = (id, more = {}) => ({
@@ -51,38 +51,36 @@ test("home picks never repeat a popular place", async () => {
   assert.deepEqual(picks.weekend.map((p) => p.id), ["d", "e"]);
   assert.deepEqual(picks.free.map((p) => p.id), ["d", "e"]);
 });
-test("long lists are read past the API's 1000-row limit", async () => {
-  const all = Array.from({ length: 2300 }, (_, i) => i);
+// Answers each request with what the test prepared, and notes what was asked.
+function answering(t, answer) {
   const asked = [];
-  const rows = await allRows(async (from, to) => {
-    asked.push(from);
-    return { data: all.slice(from, to + 1), error: null };
+  t.mock.method(globalThis, "fetch", async (address) => {
+    asked.push(new URL(address, "http://site.test"));
+    const [status, body] = answer(asked.at(-1));
+    return Response.json(body, { status });
   });
-  assert.equal(rows.length, 2300);
-  assert.deepEqual(asked, [0, 1000, 2000]);
-});
-test("a database without the new views still works, and other errors do not pass", async () => {
-  const client = (errorCode) => ({
-    from: (table) => {
-      const reply =
-        table === "place_facets"
-          ? { data: null, error: { code: errorCode, message: "x" } }
-          : { data: table === "places" ? [place("a")] : [], error: null };
-      const query = { select: () => query, order: () => query, range: async () => reply };
-      return query;
-    },
+  return asked;
+}
+test("a search only sends the filters in use", async (t) => {
+  const asked = answering(t, () => [200, { items: [] }]);
+  await find(liveCatalog([]), { q: "thé & jeux", kids: "yes" }, 2, { together: true });
+  assert.equal(asked[0].pathname, "/api/places");
+  assert.deepEqual(Object.fromEntries(asked[0].searchParams), {
+    q: "thé & jeux", kids: "yes", page: "2", size: "12", together: "true",
   });
-  const catalog = await openCatalog(client("PGRST205"));
-  assert.equal(catalog.moderated, false);
-  assert.equal((await find(catalog, {})).total, 1);
-  await assert.rejects(openCatalog(client("500")));
 });
-test("someone's latest reviews come with their place, and never one that is unpublished", async () => {
-  const review = (id, place_id, user_id) => ({ id, place_id, user_id, rating: 4, body: "Good." });
-  const catalog = localCatalog(
-    [place("a"), place("b", { published: false })],
-    [review("1", "a", "me"), review("2", "b", "me"), review("3", "a", "someone-else")],
-  );
-  const found = await catalog.ownReviews("me");
-  assert.deepEqual(found.map(({ review, place }) => [review.id, place.id]), [["1", "a"]]);
+test("long lists of cards are asked for in parts", async (t) => {
+  const asked = answering(t, (url) => [200, url.searchParams.get("ids").split(",").map((id) => ({ id }))]);
+  const ids = Array.from({ length: 230 }, (_, i) => String(i));
+  const found = await liveCatalog([]).cards(ids);
+  assert.deepEqual(found.map((card) => card.id), ids);
+  assert.equal(asked.length, 3);
+});
+test("a missing place is not a failure, but a broken server is", async (t) => {
+  let answer = [404, { error: { code: "not_found", message: "Place not found." } }];
+  answering(t, () => answer);
+  assert.equal(await liveCatalog([]).place("gone"), null);
+  answer = [500, { error: { code: "server_error", message: "Something went wrong." } }];
+  await assert.rejects(liveCatalog([]).place("gone"), /went wrong/);
+  await assert.rejects(openCatalog(), /went wrong/);
 });

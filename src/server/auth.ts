@@ -2,16 +2,18 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
+import type { Account } from "@/lib/account";
 import { getDb } from "./db/client";
 import { accounts, rateLimits, sessions, users, verifications } from "./db/schema";
-import { sendEmail, type Email } from "./email";
+import { sendEmail } from "./email";
+import type { Message } from "./email-layout";
 import { env } from "./env";
 import { AppError } from "./errors";
 
 // Not awaited: a slower answer would reveal which emails have an account.
-const post = (email: Email) =>
-  void sendEmail(email).catch((error) => console.error("Email not sent:", error.message));
+const post = (to: string, message: Message) =>
+  void sendEmail(to, message).catch((error) => console.error("Email not sent:", error.message));
 
 function createAuth() {
   const db = getDb();
@@ -41,12 +43,14 @@ function createAuth() {
       requireEmailVerification: true,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url }) =>
-        post({
-          to: user.email,
+        post(user.email, {
           subject: "Reset your password",
-          text: "Use this link to choose a new LetsGoo password. If you didn’t ask for it, ignore this email.",
+          preview: "Choose a new password for your LetsGoo account.",
+          title: "Choose a new password.",
+          text: "We received a request to reset the password for your LetsGoo account. Use the button below to choose a new one.",
+          action: "Reset my password",
           link: url,
-          action: "Choose a new password",
+          ignore: "If you didn’t ask for this, you can ignore this email. Your password won’t change.",
         }),
     },
     emailVerification: {
@@ -54,18 +58,24 @@ function createAuth() {
       sendOnSignIn: true,
       autoSignInAfterVerification: true,
       sendVerificationEmail: async ({ user, url }) =>
-        post({
-          to: user.email,
+        post(user.email, {
           subject: "Confirm your email address",
-          text: "Welcome to LetsGoo! Confirm your email address to open your account.",
-          link: url,
+          preview: "One tap and your LetsGoo account is ready.",
+          title: "Make yourself at home.",
+          text: "Confirm your email to finish creating your LetsGoo account. Then save the places you love and share what’s worth knowing.",
           action: "Confirm my email",
+          link: url,
+          ignore: "If you didn’t sign up for LetsGoo, you can ignore this email.",
         }),
     },
     ...(GOOGLE_CLIENT_ID &&
       GOOGLE_CLIENT_SECRET && {
         socialProviders: {
-          google: { clientId: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_CLIENT_SECRET },
+          google: {
+            clientId: GOOGLE_CLIENT_ID,
+            clientSecret: GOOGLE_CLIENT_SECRET,
+            prompt: "select_account",
+          },
         },
       }),
     user: {
@@ -116,6 +126,27 @@ export async function currentUser(request: Request): Promise<Actor | null> {
   if (!session || session.user.suspendedAt) return null;
   const { id, email, name, role } = session.user;
   return { id, email, name, admin: role === "admin" };
+}
+// What people see about their own account.
+export async function accountOf({ id }: Actor): Promise<Account> {
+  const db = getDb();
+  const [[user], ways] = await Promise.all([
+    db.select().from(users).where(eq(users.id, id)),
+    db
+      .select({ provider: accounts.providerId })
+      .from(accounts)
+      .where(eq(accounts.userId, id))
+      .orderBy(asc(accounts.createdAt)),
+  ]);
+  return {
+    id,
+    email: user.email,
+    name: user.name,
+    admin: user.role === "admin",
+    created_at: user.createdAt.toISOString(),
+    terms_version: user.termsVersion,
+    providers: ways.map((way) => way.provider),
+  };
 }
 export async function requireUser(request: Request) {
   const user = await currentUser(request);

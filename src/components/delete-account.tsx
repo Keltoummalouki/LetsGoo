@@ -1,8 +1,7 @@
 "use client";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { Trash2 } from "lucide-react";
-import { isOutdated } from "@/lib/admin";
-import { continueWithGoogle, supabase } from "@/lib/supabase";
+import { continueWithGoogle, deleteOwnAccount, tooLate } from "@/lib/sign-in";
 import { useCatalog } from "./catalog-provider";
 import { Button } from "./ui/button";
 import { useConfirm } from "./use-confirm";
@@ -23,36 +22,17 @@ export function DeleteAccount({
   // Google just did, and the page has reloaded.
   confirmed: boolean;
 }) {
-  const { setNotice } = useCatalog();
+  const { setNotice, signedOut } = useCatalog();
   const ask = useConfirm();
   const resumed = useRef(false);
 
   // Resolves to what went wrong, if anything.
   async function remove(password: string) {
-    if (!supabase) return "Accounts aren’t available right now.";
-    try {
-      // The database only accepts a deletion just after a sign-in.
-      if (!withGoogle) {
-        const signIn = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-        if (signIn.error)
-          return signIn.error.code === "invalid_credentials"
-            ? "That password isn’t right."
-            : signIn.error.message;
-      }
-      const { error } = await supabase.rpc("delete_own_account");
-      if (error)
-        return isOutdated(error)
-          ? "Account deletion isn’t available yet. Nothing was deleted."
-          : error.message;
-      setNotice("Your account, saved places and reviews have been deleted.");
-      // The account is gone, so only this browser’s copy of the session is left.
-      await supabase.auth.signOut({ scope: "local" });
-    } catch {
-      return "Couldn’t reach the server. Check your connection and try again.";
-    }
+    // The server only accepts the password, or a sign-in from the last few minutes.
+    const problem = await deleteOwnAccount(withGoogle ? undefined : password);
+    if (problem) return problem;
+    setNotice("Your account, saved places and reviews have been deleted.");
+    signedOut();
   }
   const askGoogle = (detail = lasting) =>
     ask({
@@ -85,8 +65,7 @@ export function DeleteAccount({
       password: !withGoogle,
       run: async (password) => {
         const problem = await remove(password);
-        expired =
-          withGoogle && !!problem?.startsWith("Enter your password again");
+        expired = withGoogle && problem === tooLate;
         if (!expired) return problem;
       },
     });

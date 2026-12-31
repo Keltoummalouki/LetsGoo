@@ -1,16 +1,15 @@
-import type { SupabaseClient, User } from "@supabase/supabase-js";
-import { isOutdated } from "./admin.ts";
+import type { Account } from "./account.ts";
 import type { AuthLink } from "./auth-link.ts";
-import {
-  allRows,
-  liveCatalog,
-  localCatalog,
-  openCatalog,
-  type Catalog,
-  type Facet,
-} from "./catalog.ts";
+import { liveCatalog, localCatalog, type Catalog, type Facet } from "./catalog.ts";
 import type { Deal, Place, Report, Review } from "./data.ts";
 
+// What the store asks the server. Tests stand in for it.
+export type Backend = {
+  open(): Promise<Catalog>;
+  account(): Promise<{ user: Account | null; saved: string[] }>;
+  save(placeId: string, saved: boolean): Promise<void>;
+  list<T>(name: string): Promise<T[]>;
+};
 // What the dashboard manages: every row, drafts included. Visitors never load it.
 type Desk = {
   places: Place[];
@@ -30,7 +29,7 @@ export type CatalogState = Desk & {
   // Null until the first load settles. Pages ask it for just what they show.
   catalog: Catalog | null;
   saved: string[];
-  user: User | null;
+  user: Account | null;
   authLink: AuthLink;
   admin: boolean;
   demo: boolean;
@@ -43,48 +42,48 @@ export type CatalogState = Desk & {
   notice: string;
 };
 
-// Discard responses from previous sessions, including late requests after sign-out.
 export const signInNotice = "Sign in to save places to your shortlist.";
+const accountProblem =
+  "We couldn’t load your account access or saved places. Please try again.";
+
+// Discards answers for an earlier account, including late ones after sign-out.
 export class CatalogStore {
   private state: CatalogState;
   private initial: CatalogState;
   private listeners = new Set<() => void>();
   private pending = new Set<string>();
+  // Changes with the account.
   private generation = 0;
   private catalogRequest = 0;
   private accountRequest = 0;
   private deskRequest = 0;
   private deskOpen = false;
   private active = false;
-  private identity: string | null | undefined;
-  private client: SupabaseClient | null;
+  private backend: Backend;
   private samples: Catalog;
-  private open: (client: SupabaseClient) => Promise<Catalog>;
   // What the server already put on screen.
   private facets: Facet[] | null;
 
   constructor(
-    client: SupabaseClient | null,
+    backend: Backend,
     samples: Place[],
     authLink: AuthLink = null,
-    open = openCatalog,
     facets: Facet[] | null = null,
   ) {
-    this.client = client;
+    this.backend = backend;
     this.samples = localCatalog(samples);
-    this.open = open;
     this.facets = facets;
     this.state = this.initial = {
       ...emptyDesk,
-      catalog: client ? null : this.samples,
+      catalog: null,
       saved: [],
       user: null,
       authLink,
       admin: false,
-      demo: !client,
-      loading: !!client,
-      authLoading: !!client,
-      savedLoading: !!client,
+      demo: false,
+      loading: true,
+      authLoading: true,
+      savedLoading: true,
       pendingSaves: [],
       catalogError: "",
       accountError: "",
@@ -108,59 +107,14 @@ export class CatalogStore {
 
   start = () => {
     this.active = true;
-    this.identity = undefined;
-    if (!this.client)
-      return () => {
-        this.active = false;
-      };
     void this.refresh();
-    const {
-      data: { subscription },
-    } = this.client.auth.onAuthStateChange((event, session) => {
-      if (!this.active) return;
-      const user = session?.user ?? null;
-      const identity = user?.id ?? null;
-      // A recovery link stays open until the password changes or the account does.
-      const sameVisit =
-        this.identity === undefined || this.identity === identity;
-      const authLink =
-        event === "PASSWORD_RECOVERY"
-          ? "recovery"
-          : event !== "USER_UPDATED" && sameVisit
-            ? this.state.authLink
-            : null;
-      if (this.identity === identity) {
-        this.update({ user, authLink });
-        return;
-      }
-      this.identity = identity;
-      const generation = ++this.generation;
-      ++this.accountRequest;
-      ++this.deskRequest;
-      this.deskOpen = false;
-      this.pending.clear();
-      this.update({
-        user,
-        authLink,
-        admin: false,
-        saved: [],
-        pendingSaves: [],
-        accountError: "",
-        authLoading: !!user,
-        savedLoading: !!user,
-        ...emptyDesk,
-      });
-      // Keep auth callbacks synchronous; query after Supabase releases its lock.
-      queueMicrotask(() => {
-        if (!this.active || generation !== this.generation) return;
-        if (user) void this.retryAccount();
-      });
-    });
+    void this.retryAccount();
     return () => {
       this.active = false;
       ++this.generation;
       ++this.catalogRequest;
-      subscription.unsubscribe();
+      ++this.accountRequest;
+      ++this.deskRequest;
     };
   };
 
@@ -169,12 +123,12 @@ export class CatalogStore {
   };
 
   private refresh = async () => {
-    if (!this.client || !this.active) return;
+    if (!this.active) return;
     const request = ++this.catalogRequest;
     const current = () => this.active && request === this.catalogRequest;
     this.update({ loading: true, catalogError: "" });
     try {
-      const catalog = await this.open(this.client);
+      const catalog = await this.backend.open();
       if (current()) this.update({ catalog, demo: false });
     } catch {
       if (!current()) return;
@@ -182,7 +136,7 @@ export class CatalogStore {
       const onScreen = this.state.demo ? null : this.state.catalog;
       if (onScreen || this.facets)
         this.update({
-          catalog: onScreen ?? liveCatalog(this.client, this.facets!),
+          catalog: onScreen ?? liveCatalog(this.facets!),
           demo: false,
           catalogError: "We couldn’t refresh the places. Please try again.",
         });
@@ -198,38 +152,32 @@ export class CatalogStore {
     }
   };
 
-  // Row-level security decides which rows come back; this only avoids pointless requests.
+  // The server decides who may see these; this only avoids pointless requests.
   loadDesk = async () => {
-    const { client } = this;
-    if (!client || !this.active || !this.state.admin) return;
+    if (!this.active || !this.state.admin) return;
     this.deskOpen = true;
     const request = ++this.deskRequest;
-    const current = () => this.active && request === this.deskRequest;
     const failed: string[] = [];
-    const list = async <T>(table: string, label: string, order: string, ascending: boolean) => {
+    const list = async <T>(name: string, label = name) => {
       try {
-        return await allRows<T>((from, to) =>
-          client.from(table).select("*").order(order, { ascending }).order("id").range(from, to),
-        );
-      } catch (error) {
-        // Reports arrive with the reviews migration.
-        if (table !== "review_reports" || !isOutdated(error as { code?: string; message: string }))
-          failed.push(label);
+        return await this.backend.list<T>(name);
+      } catch {
+        failed.push(label);
         return null;
       }
     };
     const [places, deals, reviews, reports] = await Promise.all([
-      list<Place>("places", "places", "name", true),
-      list<Deal>("deals", "offers", "expires_at", false),
-      list<Review>("reviews", "reviews", "created_at", false),
-      list<Report>("review_reports", "reports", "created_at", false),
+      list<Place>("places"),
+      list<Deal>("deals", "offers"),
+      list<Review>("reviews"),
+      list<Report>("reports"),
     ]);
-    if (!current()) return;
+    if (!this.active || request !== this.deskRequest) return;
     this.update({
       places: places ?? this.state.places,
       deals: deals ?? this.state.deals,
       reviews: reviews ?? this.state.reviews,
-      reports: reports ?? [],
+      reports: reports ?? this.state.reports,
       deskLoading: false,
       ...(failed.length && {
         catalogError: `We couldn’t load ${failed.join(" and ")}. Please try again.`,
@@ -237,66 +185,68 @@ export class CatalogStore {
     });
   };
 
-  retryAccount = async () => {
-    const user = this.state.user;
-    if (!this.client || !user || !this.active) return;
-    const generation = this.generation;
-    const request = ++this.accountRequest;
-    const current = () =>
-      this.active &&
-      generation === this.generation &&
-      request === this.accountRequest;
-    this.update({ authLoading: true, savedLoading: true, accountError: "" });
-    try {
-      const [membership, favorites] = await Promise.all([
-        this.client
-          .from("admins")
-          .select("user_id")
-          .eq("user_id", user.id)
-          .maybeSingle(),
-        this.client.from("favorites").select("place_id").eq("user_id", user.id),
-      ]);
-      if (!current()) return;
+  private show(user: Account | null, saved: string[]) {
+    const settled = { authLoading: false, savedLoading: false, accountError: "" };
+    if (user?.id !== this.state.user?.id) {
+      ++this.generation;
+      ++this.deskRequest;
+      this.deskOpen = false;
+      this.pending.clear();
+      this.update({ ...emptyDesk, ...settled, user, admin: !!user?.admin, saved, pendingSaves: [] });
+    } else
       this.update({
-        admin: !membership.error && !!membership.data,
-        saved: favorites.error
-          ? []
-          : (favorites.data ?? []).map((row) => row.place_id),
-        accountError:
-          membership.error || favorites.error
-            ? "We couldn’t load your account access or saved places. Please try again."
-            : "",
+        ...settled,
+        user,
+        admin: !!user?.admin,
+        // A save still on its way is newer than this answer.
+        ...(this.pending.size === 0 && { saved }),
       });
+  }
+  private loadAccount = async (quietly: boolean) => {
+    if (!this.active) return;
+    const request = ++this.accountRequest;
+    const current = () => this.active && request === this.accountRequest;
+    if (!quietly) this.update({ authLoading: true, savedLoading: true, accountError: "" });
+    try {
+      const { user, saved } = await this.backend.account();
+      if (current()) this.show(user, saved);
     } catch {
-      if (current())
-        this.update({
-          admin: false,
-          saved: [],
-          accountError:
-            "We couldn’t load your account access or saved places. Please try again.",
-        });
-    } finally {
-      if (current()) this.update({ authLoading: false, savedLoading: false });
+      if (!current()) return;
+      // A failed check in the background changes nothing on screen.
+      const settled = { authLoading: false, savedLoading: false };
+      this.update(quietly ? settled : { ...settled, accountError: accountProblem });
     }
+  };
+  retryAccount = () => this.loadAccount(false);
+  // Someone may have signed in or out in another tab.
+  checkAccount = async () => {
+    if (!this.state.authLoading) await this.loadAccount(!this.state.accountError);
+  };
+  // After signing in, or changing something about the account.
+  accountChanged = async () => {
+    this.update({ authLink: null });
+    await this.loadAccount(false);
+  };
+  signedOut = () => {
+    ++this.accountRequest;
+    this.update({ authLink: null });
+    this.show(null, []);
   };
 
   toggleSave = async (id: string) => {
-    const { user, demo, saved, authLoading, savedLoading, accountError } =
-      this.state;
+    const { user, demo, saved, authLoading, savedLoading, accountError } = this.state;
     if (demo) {
       this.setNotice(
         "Sample places cannot be saved. Try a live listing when the catalog is available.",
       );
       return;
     }
-    if (!user || !this.client) {
-      this.setNotice(signInNotice);
+    if (authLoading || savedLoading || accountError) {
+      this.setNotice("Your saved places aren’t ready yet. Open Account to retry.");
       return;
     }
-    if (authLoading || savedLoading || accountError) {
-      this.setNotice(
-        "Your saved places aren’t ready yet. Open Account to retry.",
-      );
+    if (!user) {
+      this.setNotice(signInNotice);
       return;
     }
     if (this.pending.has(id)) return;
@@ -306,17 +256,8 @@ export class CatalogStore {
     const current = () => this.active && generation === this.generation;
     const exists = saved.includes(id);
     try {
-      const { error } = exists
-        ? await this.client
-            .from("favorites")
-            .delete()
-            .eq("user_id", user.id)
-            .eq("place_id", id)
-        : await this.client
-            .from("favorites")
-            .insert({ user_id: user.id, place_id: id });
+      await this.backend.save(id, !exists);
       if (!current()) return;
-      if (error) throw error;
       this.update({
         saved: exists
           ? this.state.saved.filter((value) => value !== id)

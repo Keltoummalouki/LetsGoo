@@ -4,9 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, EyeOff, Flag, Star, Trash2 } from "lucide-react";
 import { adminHref, plural } from "@/lib/admin";
+import { send } from "@/lib/api";
 import { matches } from "@/lib/discovery";
-import { reportReasons, type Place, type Review, type ReviewStatus } from "@/lib/data";
-import { supabase } from "@/lib/supabase";
+import {
+  reportReasons,
+  type Place,
+  type Review,
+  type ReviewStatus,
+} from "@/lib/data";
 import { useCatalog } from "@/components/catalog-provider";
 import { Dropdown } from "@/components/dropdown";
 import { Button } from "@/components/ui/button";
@@ -28,7 +33,7 @@ export function Reviews({
   placeId: string;
   status: string;
 }) {
-  const { reviews, reports, reload, catalog } = useCatalog();
+  const { reviews, reports, reload } = useCatalog();
   const router = useRouter();
   const act = useAction();
   const [search, setSearch] = useState("");
@@ -40,7 +45,11 @@ export function Reviews({
     router.replace(adminHref("reviews", { place: placeId, status, ...part }), {
       scroll: false,
     });
-  async function run(review: Review, request: Parameters<typeof act>[0], done: string) {
+  async function run(
+    review: Review,
+    request: Parameters<typeof act>[0],
+    done: string,
+  ) {
     setBusy(review.id);
     if (await act(request, done)) await reload();
     setBusy("");
@@ -48,13 +57,15 @@ export function Reviews({
   const moderate = (review: Review, next: ReviewStatus, done: string) =>
     run(
       review,
-      supabase!.from("reviews").update({ status: next }).eq("id", review.id),
+      send("PATCH", `/admin/reviews/${review.id}`, { status: next }),
       done,
     );
   const shown = reviews.filter(
     (r) =>
       (!status ||
-        (status === "reported" ? reportsOf(r).length > 0 : statusOf(r) === status)) &&
+        (status === "reported"
+          ? reportsOf(r).length > 0
+          : statusOf(r) === status)) &&
       (!placeId || r.place_id === placeId) &&
       (!rating || r.rating === Number(rating)) &&
       matches(search, r.body, r.display_name),
@@ -66,9 +77,7 @@ export function Reviews({
         <Dropdown
           aria-label="Place"
           value={placeId}
-          onChange={(e) =>
-            filter({ place: e.target.value })
-          }
+          onChange={(e) => filter({ place: e.target.value })}
         >
           <option value="">All places</option>
           {places.map((p) => (
@@ -77,21 +86,19 @@ export function Reviews({
             </option>
           ))}
         </Dropdown>
-        {catalog?.moderated && (
-          <Dropdown
-            aria-label="Status"
-            value={status}
-            onChange={(e) => filter({ status: e.target.value })}
-          >
-            <option value="">Any status</option>
-            {Object.entries(statuses).map(([value, { label }]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-            <option value="reported">Reported</option>
-          </Dropdown>
-        )}
+        <Dropdown
+          aria-label="Status"
+          value={status}
+          onChange={(e) => filter({ status: e.target.value })}
+        >
+          <option value="">Any status</option>
+          {Object.entries(statuses).map(([value, { label }]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+          <option value="reported">Reported</option>
+        </Dropdown>
         <Dropdown
           aria-label="Rating"
           value={rating}
@@ -114,7 +121,9 @@ export function Reviews({
           const current = statusOf(r);
           const about = `review of ${place?.name ?? "removed place"}`;
           const complaints = reportsOf(r);
-          const reasons = [...new Set(complaints.map((c) => reportReasons[c.reason]))];
+          const reasons = [
+            ...new Set(complaints.map((c) => reportReasons[c.reason])),
+          ];
           return (
             <article className="desk-row" key={r.id}>
               <div className="desk-row-main">
@@ -124,7 +133,9 @@ export function Reviews({
                   ) : (
                     "Removed place"
                   )}{" "}
-                  <Status tone={statuses[current].tone}>{statuses[current].label}</Status>
+                  <Status tone={statuses[current].tone}>
+                    {statuses[current].label}
+                  </Status>
                 </h3>
                 <p>
                   <span className="desk-stars">
@@ -148,12 +159,14 @@ export function Reviews({
                     variant="ghost"
                     aria-label={`Approve ${about}`}
                     disabled={busy === r.id}
-                    onClick={() => void moderate(r, "published", "Review published.")}
+                    onClick={() =>
+                      void moderate(r, "published", "Review published.")
+                    }
                   >
                     <Check size={16} aria-hidden="true" /> Approve
                   </Button>
                 )}
-                {catalog?.moderated && current !== "hidden" && (
+                {current !== "hidden" && (
                   <Button
                     variant="ghost"
                     aria-label={`Hide ${about}`}
@@ -173,7 +186,7 @@ export function Reviews({
                     onClick={() =>
                       void run(
                         r,
-                        supabase!.from("review_reports").delete().eq("review_id", r.id),
+                        send("DELETE", `/admin/reviews/${r.id}/reports`),
                         "Reports dismissed.",
                       )
                     }
@@ -192,7 +205,7 @@ export function Reviews({
                   onConfirm={async () => {
                     if (
                       await act(
-                        supabase!.from("reviews").delete().eq("id", r.id),
+                        send("DELETE", `/reviews/${r.id}`),
                         "Review deleted.",
                       )
                     )

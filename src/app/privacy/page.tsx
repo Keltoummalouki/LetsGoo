@@ -91,9 +91,8 @@ export default function PrivacyPage() {
       <p>
         Reviews are public once our team has approved them. Before that, only
         you and our administrators can see them. Anyone can then read your rating, text, date and public
-        name, or “Anonymous visitor” if you leave the name blank. Who reported a review is only visible to administrators. A technical
-        account number is attached to each review and can be read by software.
-        Your email address is never published. Saved places are private.
+        name, or “Anonymous visitor” if you leave the name blank. Who reported a review is only visible to administrators. Your
+        account is never shown with a review. Your email address is never published. Saved places are private.
       </p>
 
       <h2>Who receives data</h2>
@@ -102,9 +101,10 @@ export default function PrivacyPage() {
           LetsGoo administrators, who manage accounts, reviews and listings.
         </li>
         <li>
-          Supabase, which stores accounts, saved places and reviews and sends
-          our account emails. Storage country: {legal.dataCountry || tbc}.
+          Our database host, which stores accounts, saved places and reviews.
+          Storage country: {legal.dataCountry || tbc}.
         </li>
+        <li>Resend, which sends our account emails.</li>
         <li>Vercel and Cloudflare, which deliver the website.</li>
         {process.env.NEXT_PUBLIC_SENTRY_DSN && (
           <li>
