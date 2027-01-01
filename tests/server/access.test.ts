@@ -42,8 +42,8 @@ test("the admin dashboard opens for administrators only", async () => {
   expect(await adminSendsTo(admin)).toBeNull();
   expect(await adminSendsTo(reader)).toBe("/");
   expect(await adminSendsTo(person)).toBe("/business");
-  expect(await adminSendsTo(undefined, "/admin?section=users")).toBe("/account?next=%2Fadmin%3Fsection%3Dusers");
-  expect(await adminSendsTo({ cookie: "better-auth.session_token=made.up" })).toBe("/account?next=%2Fadmin");
+  expect(await adminSendsTo(undefined, "/admin?section=users")).toBe("/admin/login?next=%2Fadmin%3Fsection%3Dusers");
+  expect(await adminSendsTo({ cookie: "better-auth.session_token=made.up" })).toBe("/admin/login");
 });
 
 test("losing the role or being suspended closes the dashboard at once", async () => {
@@ -51,7 +51,7 @@ test("losing the role or being suspended closes the dashboard at once", async ()
   const change = (values: Partial<typeof users.$inferInsert>) =>
     getDb().update(users).set(values).where(eq(users.id, admin.id));
   await change({ suspendedAt: new Date() });
-  expect(await adminSendsTo(admin)).toBe("/account?next=%2Fadmin");
+  expect(await adminSendsTo(admin)).toBe("/admin/login");
   await change({ suspendedAt: null, role: "member" });
   expect(await adminSendsTo(admin)).toBe("/");
   // Their access token still says administrator. It must not send them back to the dashboard.

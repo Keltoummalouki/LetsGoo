@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { expect, test } from "vitest";
 import * as me from "@/app/api/me/route";
 import { getDb } from "@/server/db/client";
-import { accounts, favorites, users } from "@/server/db/schema";
+import { accounts, favorites, sessions, users } from "@/server/db/schema";
 import { auth, call, cookieOf, linksSent, member, newPlace, password, signIn } from "./helpers";
 
 const whoami = async (cookie: string) =>
@@ -130,6 +130,26 @@ test("members delete their account with their password, with what they saved", a
   expect((await auth("/delete-user", { password }, { as: leaving })).status).toBe(200);
   expect(await userByEmail(leaving.email)).toBeUndefined();
   expect(await getDb().select().from(favorites).where(eq(favorites.user_id, leaving.id))).toEqual([]);
+});
+
+test("the administrators' page signs in administrators, and answers others as if the password was wrong", async () => {
+  const [admin, reader] = await Promise.all([member({ admin: true }), member()]);
+  const enter = (email: string, secret = password) =>
+    auth("/sign-in/email", { email, password: secret, callbackURL: "/admin/login" });
+  const opened = await enter(admin.email);
+  expect(opened.status).toBe(200);
+  expect(await whoami(cookieOf(opened.headers))).toMatchObject({ admin: true });
+
+  const count = () => getDb().$count(sessions, eq(sessions.userId, reader.id));
+  const before = await count();
+  const refused = await enter(reader.email);
+  const mistyped = await enter(admin.email, "not-the-password");
+  expect(refused.status).toBe(401);
+  expect([refused.status, refused.data]).toEqual([mistyped.status, mistyped.data]);
+  expect(cookieOf(refused.headers)).not.toContain("session_token");
+  expect(await count()).toBe(before);
+  // Their own page still works.
+  expect((await signIn(reader.email)).status).toBe(200);
 });
 
 test("administrators cannot delete themselves by accident", async () => {

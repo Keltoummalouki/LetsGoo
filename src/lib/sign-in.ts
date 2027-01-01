@@ -3,6 +3,7 @@ import { readAuthLink } from "./auth-link";
 import { forgetGoogle, readGoogle, rememberGoogle, type GoogleVisit } from "./google-return";
 import { termsVersion } from "./legal";
 import { accountHref } from "./return-path";
+import { adminLogin } from "./roles";
 
 // Read once, before the address is cleaned.
 const onAccountPage = typeof window !== "undefined" && window.location.pathname === "/account";
@@ -32,6 +33,9 @@ const describe = ({ code, message }: Problem, say: Record<string, string>) =>
 // Both can send a confirmation email. Its link may open on another device, so it carries the page to go to.
 export const signIn = (email: string, password: string, next: string) =>
   ask("/sign-in/email", { email, password, callbackURL: accountHref(next) });
+// The server recognises this page by its address, and refuses everyone but administrators.
+export const signInAdmin = (email: string, password: string) =>
+  ask("/sign-in/email", { email, password, callbackURL: adminLogin });
 export type NewAccount = {
   name: string;
   email: string;

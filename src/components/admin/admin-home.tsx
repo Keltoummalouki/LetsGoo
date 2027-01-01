@@ -15,9 +15,9 @@ import {
   Users as UsersIcon,
 } from "lucide-react";
 import { adminHref } from "@/lib/admin";
+import { adminLoginHref } from "@/lib/roles";
 import { useCatalog } from "@/components/catalog-provider";
 import { LoadingSkeleton } from "@/components/loading-skeleton";
-import { SignInLink } from "@/components/sign-in-link";
 import { Button } from "@/components/ui/button";
 import { Categories } from "@/components/admin/categories";
 import { Deals } from "@/components/admin/deals";
@@ -45,6 +45,7 @@ const sections = [
 // The server already checked access. This also notices when it ends while the page is open.
 export function AdminHome() {
   const { admin, user, authLoading, accountError, retryAccount } = useCatalog();
+  const query = useSearchParams().toString();
   if (authLoading)
     return (
       <main id="main" className="page empty-state">
@@ -57,7 +58,12 @@ export function AdminHome() {
       <main id="main" className="page empty-state">
         <h1>Dashboard</h1>
         <p>Sign in with an administrator account to continue.</p>
-        <SignInLink className="button button-primary">Sign in</SignInLink>
+        <Link
+          className="button button-primary"
+          href={adminLoginHref(`/admin${query && `?${query}`}`)}
+        >
+          Sign in
+        </Link>
       </main>
     );
   if (!admin && accountError)

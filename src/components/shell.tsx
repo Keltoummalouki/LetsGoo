@@ -19,7 +19,7 @@ import { SignInLink } from "./sign-in-link";
 import { ThemeToggle } from "./theme-toggle";
 import { signInNotice } from "@/lib/catalog-store";
 import { exploreHref, readFilters } from "@/lib/discovery";
-import { homeOf, roleOf, type Role } from "@/lib/roles";
+import { adminLogin, homeOf, roleOf, type Role } from "@/lib/roles";
 
 // Each role only sees links to its own pages.
 function useRole() {
@@ -70,6 +70,8 @@ export function Header() {
   const path = usePathname();
   const role = useRole();
   const { saved, user, notice, setNotice, catalogError, reload, loading } = useCatalog();
+  // The administrators' sign-in page has no menu: nothing there is for visitors.
+  const plain = path === adminLogin;
   const current = (href: string) => (path === href ? "page" : undefined);
   const savedLabel = saved.length ? `Saved places (${saved.length})` : "Saved places";
   return (
@@ -85,21 +87,23 @@ export function Header() {
       >
         <div className="header-inner">
           <Brand />
-          <nav className="nav" aria-label="Main navigation">
-            {links[role].map(({ href, label }) => (
-              <Link key={href} href={href} aria-current={current(href)}>
-                {label}
-              </Link>
-            ))}
-          </nav>
+          {!plain && (
+            <nav className="nav" aria-label="Main navigation">
+              {links[role].map(({ href, label }) => (
+                <Link key={href} href={href} aria-current={current(href)}>
+                  {label}
+                </Link>
+              ))}
+            </nav>
+          )}
           <div className="header-actions">
-            {role === "member" && (
+            {role === "member" && !plain && (
               <Suspense fallback={<span className="area-select header-area">Casablanca</span>}>
                 <HeaderArea />
               </Suspense>
             )}
             <ThemeToggle />
-            {role === "member" && (
+            {role === "member" && !plain && (
               <Link
                 className="header-saved"
                 href="/saved"
@@ -110,7 +114,7 @@ export function Header() {
                 {saved.length > 0 && <span aria-hidden="true">{saved.length}</span>}
               </Link>
             )}
-            {user ? (
+            {plain ? null : user ? (
               <Link
                 className="header-account is-signed-in"
                 href="/account"
@@ -188,7 +192,7 @@ export function TabBar() {
   const path = usePathname();
   const role = useRole();
   // Place pages show their own action bar in this spot.
-  if (path.startsWith("/places/")) return null;
+  if (path.startsWith("/places/") || path === adminLogin) return null;
   return (
     <nav className="tab-bar" aria-label="Mobile navigation">
       {tabs[role].map(({ href, label, Icon, match }) => {

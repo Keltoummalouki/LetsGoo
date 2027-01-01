@@ -6,6 +6,7 @@ import { nextCookies } from "better-auth/next-js";
 import { asc, eq } from "drizzle-orm";
 import { after } from "next/server";
 import type { Account } from "@/lib/account";
+import { adminLogin } from "@/lib/roles";
 import { getDb } from "./db/client";
 import { accounts, owners, rateLimits, sessions, users, verifications } from "./db/schema";
 import { postEmail } from "./email";
@@ -150,11 +151,18 @@ function createAuth() {
     databaseHooks: {
       session: {
         create: {
-          before: async ({ userId }) => {
+          before: async ({ userId }, context) => {
             const [user] = await db
-              .select({ suspendedAt: users.suspendedAt })
+              .select({ suspendedAt: users.suspendedAt, role: users.role })
               .from(users)
               .where(eq(users.id, userId));
+            // The administrators' page opens for nobody else. It answers as if the password
+            // was wrong, so that it doesn't confirm a guess.
+            if (context?.body?.callbackURL === adminLogin && user?.role !== "admin")
+              throw new APIError("UNAUTHORIZED", {
+                code: "INVALID_EMAIL_OR_PASSWORD",
+                message: "Invalid email or password",
+              });
             if (user?.suspendedAt)
               throw new APIError("FORBIDDEN", { message: "This account is suspended." });
           },

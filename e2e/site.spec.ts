@@ -503,9 +503,16 @@ const sentTo = async (page: Page, path: string) => {
 
 test("the dashboard is closed to members and to people who are not signed in", async ({ page }) => {
   await page.goto("/admin?section=users");
-  await expect(page).toHaveURL(`/account?next=${encodeURIComponent("/admin?section=users")}`);
-  await signIn(page, (await member()).email);
+  await expect(page).toHaveURL(`/admin/login?next=${encodeURIComponent("/admin?section=users")}`);
+  const reader = await member();
+  // Their password is right, but this page is not for them.
+  await signIn(page, reader.email);
+  await expect(page.getByText("That email or password isn’t right.")).toBeVisible();
+  expect((await page.context().cookies()).filter(({ name }) => name.includes("session"))).toEqual([]);
+  await page.getByRole("link", { name: "sign in here" }).click();
+  await signIn(page, reader.email);
   await expect(page.getByRole("heading", { name: "You’re in." })).toBeVisible();
+  expect(await sentTo(page, "/admin/login")).toBe("/");
   expect(await sentTo(page, "/admin")).toBe("/");
   expect((await page.request.get("/api/admin/places")).status()).toBe(403);
   for (const path of visitorPages) expect(await sentTo(page, path), path).toBe(200);
@@ -532,6 +539,25 @@ test("a page renews the access token from the refresh token, and signing out rem
   expect(await cookie(refresh)).toBeUndefined();
 });
 
+test("administrators sign in on their own page and go where they were heading", async ({ page }) => {
+  const admin = await member({ admin: true });
+  await page.goto("/admin?section=users");
+  await expect(page.getByRole("heading", { name: "Administrator sign-in" })).toBeVisible();
+  // Nothing here leads visitors around.
+  await expect(page.getByRole("navigation", { name: /^(Main|Mobile) navigation$/ })).toHaveCount(0);
+  await signIn(page, admin.email);
+  await expect(page).toHaveURL("/admin?section=users");
+  await expect(page.getByRole("heading", { name: "Users", level: 1 })).toBeVisible();
+  // Already signed in, so there is nothing to ask.
+  await page.goto("/admin/login");
+  await expect(page).toHaveURL("/admin");
+
+  await page.context().clearCookies();
+  await page.goto("/admin/login?next=https://evil.example/admin");
+  await page.getByRole("link", { name: "Forgot your password?" }).click();
+  await expect(page.getByRole("button", { name: "Send reset link" })).toBeVisible();
+});
+
 test("an administrator lands on the dashboard and stays out of the visitors' pages", async ({ page }) => {
   const [admin, place] = await Promise.all([member({ admin: true }), newPlace()]);
   await page.goto("/account?next=/deals");
@@ -546,10 +572,12 @@ test("an administrator lands on the dashboard and stays out of the visitors' pag
   await page.goto(`/places/${place.slug}`);
   await expect(page.getByRole("heading", { name: place.name })).toBeVisible();
 
-  // Signing out opens the visitors' pages again.
+  // Signing out leads to their sign-in page, and opens the visitors' pages again.
   await page.goto("/account");
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
+  await expect(page).toHaveURL("/admin/login");
+  await page.getByRole("banner").getByRole("link", { name: "LetsGoo home" }).click();
+  await expect(page).toHaveURL("/");
   await menu.getByRole("link", { name: "Plan" }).click();
   await expect(page).toHaveURL("/plan");
 });

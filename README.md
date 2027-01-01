@@ -318,6 +318,8 @@ Create an account on the site, open its confirmation link, then run:
 npm run db:admin -- you@example.com
 ```
 
+Then sign in at **http://localhost:3000/admin/login**.
+
 ### 6. Complete the privacy and terms pages
 
 Fill in `src/lib/legal.ts`: who runs the site, a contact email, the CNDP receipt and the country where the database host stores the data. Until all four are set, `/privacy` and `/terms` say they are drafts and stay out of search results.

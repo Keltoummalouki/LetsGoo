@@ -65,9 +65,10 @@ export default function AccountPage() {
 }
 function Account() {
   const router = useRouter();
-  const from = safePath(useSearchParams().get("next"));
+  const params = useSearchParams();
+  const from = safePath(params.get("next"));
   const { user, authLink, authLoading, accountError, retryAccount, accountChanged } = useCatalog();
-  const [mode, setMode] = useState<keyof typeof copy>("signin"),
+  const [mode, setMode] = useState<keyof typeof copy>(params.has("forgot") ? "forgot" : "signin"),
     [name, setName] = useState(""),
     [businessName, setBusinessName] = useState(""),
     [phone, setPhone] = useState(""),

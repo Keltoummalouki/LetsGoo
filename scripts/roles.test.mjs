@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { canOpen, homeOf, landing, roleOf, visitorPages } from "../src/lib/roles.ts";
+import { adminLoginHref, adminPath, canOpen, homeOf, landing, roleOf, visitorPages } from "../src/lib/roles.ts";
 
 const roles = ["admin", "business", "member"];
 
@@ -30,6 +30,16 @@ test("shared pages are open to every role, and a similar name protects nothing e
 });
 test("every role may open its own home, so no one is sent in circles", () => {
   for (const role of roles) assert.ok(canOpen(role, homeOf[role]), role);
+});
+test("the administrators' sign-in page returns to the dashboard only", () => {
+  assert.equal(adminLoginHref("/admin"), "/admin/login");
+  assert.equal(adminLoginHref("/admin?section=users"), "/admin/login?next=%2Fadmin%3Fsection%3Dusers");
+  assert.equal(adminPath("/admin?section=users&edit=1"), "/admin?section=users&edit=1");
+  for (const bad of [
+    undefined, "", ["/admin?a", "/admin?b"], "/deals", "/administrators", "//evil.example/admin",
+    "https://evil.example/admin", "/admin/../deals", "/admin/login", "/admin/login?next=/admin",
+  ])
+    assert.equal(adminPath(bad), "/admin", String(bad));
 });
 test("signing in leads to the page asked for, or else to the role's own home", () => {
   assert.equal(landing("admin", "/admin?section=users"), "/admin?section=users");

@@ -6,7 +6,7 @@ import { Compass, Dices, LayoutDashboard, LogOut, Plus, Star, Store } from "luci
 import { hasPassword, type Account } from "@/lib/account";
 import type { ReviewStatus } from "@/lib/data";
 import { emptyFilters, exploreHref } from "@/lib/discovery";
-import { roleOf } from "@/lib/roles";
+import { adminLogin, roleOf } from "@/lib/roles";
 import { signOut } from "@/lib/sign-in";
 import { useCatalog, useCatalogData } from "./catalog-provider";
 import { DeleteAccount } from "./delete-account";
@@ -242,6 +242,7 @@ export function AccountHome({
                 signedOut();
                 // Forget the pages kept for this role, redirects included.
                 router.refresh();
+                if (admin) router.replace(adminLogin);
               }}
             >
               <LogOut size={17} aria-hidden="true" /> Sign out

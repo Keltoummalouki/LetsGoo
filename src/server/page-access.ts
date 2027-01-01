@@ -2,8 +2,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { accountHref } from "@/lib/return-path";
-import { homeOf, roleOf, type Role } from "@/lib/roles";
+import { adminLoginHref, homeOf, roleOf, type Role } from "@/lib/roles";
 import { currentUser } from "./auth";
 import { getDb } from "./db/client";
 import { owners } from "./db/schema";
@@ -18,9 +17,9 @@ export async function currentRole(
   const business = !user.admin && (await getDb().$count(owners, eq(owners.user_id, user.id))) > 0;
   return roleOf({ admin: user.admin, business });
 }
-// Call it first in every page of the admin dashboard. A layout would not run again on each visit.
+// Call it first in every page of the admin dashboard, except the sign-in page. A layout would not run again on each visit.
 export async function requireAdminPage(address: string) {
   const role = await currentRole({ headers: await headers() });
-  if (!role) redirect(accountHref(address));
+  if (!role) redirect(adminLoginHref(address));
   if (role !== "admin") redirect(homeOf[role]);
 }
