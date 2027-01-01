@@ -1,5 +1,5 @@
 import { send, type Problem } from "./api.ts";
-import type { RequestStatus } from "./business.ts";
+import type { Proposal, RequestStatus } from "./business.ts";
 import type { Deal } from "./data.ts";
 import { casablancaDate } from "./deal-schedule.ts";
 
@@ -11,22 +11,29 @@ export type Owner = {
   phone: string;
   notes: string;
   suspended: boolean;
+  // The last day of premium.
+  premium_until: string | null;
+  // The last day that we sent a reminder about.
+  premium_reminded_for: string | null;
   // Set when they manage their places themselves.
   user_id: string | null;
   created_at: string;
+};
+// One line of an owner's premium history.
+export type PremiumChange = {
+  id: string;
+  // null switched it off.
+  until: string | null;
+  paid: number | null;
+  created_at: string;
+  changed_by: string | null;
 };
 // Someone asks to manage a place.
 export type PlaceRequest = {
   id: string;
   place_id: string | null;
   // Only for places that were not listed.
-  proposal: {
-    name: string;
-    category: string;
-    city: string;
-    neighborhood: string;
-    address: string;
-  } | null;
+  proposal: Proposal | null;
   email: string;
   business_name: string;
   phone: string;
@@ -58,6 +65,15 @@ export function dealState(deal: Deal, now = new Date()): DealState {
   const today = casablancaDate(now);
   if (deal.expires_at < today) return "ended";
   return deal.starts_on && deal.starts_on > today ? "scheduled" : "live";
+}
+
+const renewalDays = 30;
+export type PremiumState = "never" | "on" | "ending" | "ended";
+export function premiumState(until: string | null, now = new Date()): PremiumState {
+  if (!until) return "never";
+  if (until < casablancaDate(now)) return "ended";
+  const soon = new Date(now.getTime() + renewalDays * 86_400_000);
+  return until <= casablancaDate(soon) ? "ending" : "on";
 }
 
 // Changes one of the dashboard's lists. A row is named by its id, or by its name.

@@ -101,13 +101,13 @@
   font-weight: 600;
   line-height: 1.5;
 }
-.account-panel .stack-form input:not([type="checkbox"]) {
+.account-panel .stack-form :is(input:not([type="checkbox"]), select) {
   min-height: 52px;
   padding: 0 16px;
   border-radius: 14px;
   transition: border-color 0.18s;
 }
-.account-panel .stack-form input:not([type="checkbox"]):focus {
+.account-panel .stack-form :is(input:not([type="checkbox"]), select):focus {
   border-color: var(--foreground);
   outline-width: 2px;
   outline-offset: 1px;
@@ -258,7 +258,7 @@
   .password-input button:hover {
     color: var(--foreground);
   }
-  .account-panel .stack-form input:not([type="checkbox"]):hover {
+  .account-panel .stack-form :is(input:not([type="checkbox"]), select):hover {
     border-color: var(--muted-foreground);
   }
 }

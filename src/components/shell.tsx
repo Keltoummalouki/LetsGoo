@@ -1,7 +1,17 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Compass, Heart, House, Tag, User, X } from "lucide-react";
+import {
+  Compass,
+  Heart,
+  House,
+  LayoutDashboard,
+  Store,
+  Tag,
+  User,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { Suspense } from "react";
 import { useCatalog } from "./catalog-provider";
 import { AreaSelect } from "./area-select";
@@ -9,10 +19,19 @@ import { SignInLink } from "./sign-in-link";
 import { ThemeToggle } from "./theme-toggle";
 import { signInNotice } from "@/lib/catalog-store";
 import { exploreHref, readFilters } from "@/lib/discovery";
+import { homeOf, roleOf, type Role } from "@/lib/roles";
 
+// Each role only sees links to its own pages.
+function useRole() {
+  const { user } = useCatalog();
+  const path = usePathname();
+  if (user) return roleOf(user);
+  // The server only shows the dashboard to administrators, so there is no need to wait.
+  return path === "/admin" ? "admin" : "member";
+}
 export function Brand() {
   return (
-    <Link className="brand" href="/" aria-label="LetsGoo home">
+    <Link className="brand" href={homeOf[useRole()]} aria-label="LetsGoo home">
       Lets<span>Goo</span>
     </Link>
   );
@@ -36,9 +55,21 @@ function HeaderArea() {
     />
   );
 }
+const links: Record<Role, { href: string; label: string }[]> = {
+  admin: [{ href: "/admin", label: "Dashboard" }],
+  business: [{ href: "/business", label: "My business" }],
+  member: [
+    { href: "/explore", label: "Explore" },
+    { href: "/plan", label: "Plan" },
+    { href: "/spin", label: "Spin" },
+    { href: "/deals", label: "Deals" },
+    { href: "/about", label: "About" },
+  ],
+};
 export function Header() {
   const path = usePathname();
-  const { saved, user, notice, setNotice, admin, catalogError, reload, loading } = useCatalog();
+  const role = useRole();
+  const { saved, user, notice, setNotice, catalogError, reload, loading } = useCatalog();
   const current = (href: string) => (path === href ? "page" : undefined);
   const savedLabel = saved.length ? `Saved places (${saved.length})` : "Saved places";
   return (
@@ -55,46 +86,30 @@ export function Header() {
         <div className="header-inner">
           <Brand />
           <nav className="nav" aria-label="Main navigation">
-            <Link href="/explore" aria-current={current("/explore")}>
-              Explore
-            </Link>
-            <Link href="/plan" aria-current={current("/plan")}>
-              Plan
-            </Link>
-            <Link href="/spin" aria-current={current("/spin")}>
-              Spin
-            </Link>
-            <Link href="/deals" aria-current={current("/deals")}>
-              Deals
-            </Link>
-            <Link href="/about" aria-current={current("/about")}>
-              About
-            </Link>
-            {user?.business && (
-              <Link href="/business" aria-current={current("/business")}>
-                My business
+            {links[role].map(({ href, label }) => (
+              <Link key={href} href={href} aria-current={current(href)}>
+                {label}
               </Link>
-            )}
-            {admin && (
-              <Link href="/admin" aria-current={current("/admin")}>
-                Admin
-              </Link>
-            )}
+            ))}
           </nav>
           <div className="header-actions">
-            <Suspense fallback={<span className="area-select header-area">Casablanca</span>}>
-              <HeaderArea />
-            </Suspense>
+            {role === "member" && (
+              <Suspense fallback={<span className="area-select header-area">Casablanca</span>}>
+                <HeaderArea />
+              </Suspense>
+            )}
             <ThemeToggle />
-            <Link
-              className="header-saved"
-              href="/saved"
-              aria-label={savedLabel}
-              aria-current={current("/saved")}
-            >
-              <Heart size={22} />
-              {saved.length > 0 && <span aria-hidden="true">{saved.length}</span>}
-            </Link>
+            {role === "member" && (
+              <Link
+                className="header-saved"
+                href="/saved"
+                aria-label={savedLabel}
+                aria-current={current("/saved")}
+              >
+                <Heart size={22} />
+                {saved.length > 0 && <span aria-hidden="true">{saved.length}</span>}
+              </Link>
+            )}
             {user ? (
               <Link
                 className="header-account is-signed-in"
@@ -150,20 +165,33 @@ export function Header() {
     </>
   );
 }
-const tabs = [
-  { href: "/", label: "Explore", Icon: House, match: ["/", "/explore"] },
-  { href: "/plan", label: "Plan", Icon: Compass, match: ["/plan", "/spin"] },
-  { href: "/saved", label: "Saved", Icon: Heart, match: ["/saved"] },
-  { href: "/deals", label: "Deals", Icon: Tag, match: ["/deals"] },
-  { href: "/account", label: "Profile", Icon: User, match: ["/account"] },
-];
+type Tab = { href: string; label: string; Icon: LucideIcon; match: string[] };
+const profile: Tab = { href: "/account", label: "Profile", Icon: User, match: ["/account"] };
+const tabs: Record<Role, Tab[]> = {
+  admin: [
+    { href: "/admin", label: "Dashboard", Icon: LayoutDashboard, match: ["/admin"] },
+    profile,
+  ],
+  business: [
+    { href: "/business", label: "My business", Icon: Store, match: ["/business"] },
+    profile,
+  ],
+  member: [
+    { href: "/", label: "Explore", Icon: House, match: ["/", "/explore"] },
+    { href: "/plan", label: "Plan", Icon: Compass, match: ["/plan", "/spin"] },
+    { href: "/saved", label: "Saved", Icon: Heart, match: ["/saved"] },
+    { href: "/deals", label: "Deals", Icon: Tag, match: ["/deals"] },
+    profile,
+  ],
+};
 export function TabBar() {
   const path = usePathname();
+  const role = useRole();
   // Place pages show their own action bar in this spot.
   if (path.startsWith("/places/")) return null;
   return (
     <nav className="tab-bar" aria-label="Mobile navigation">
-      {tabs.map(({ href, label, Icon, match }) => {
+      {tabs[role].map(({ href, label, Icon, match }) => {
         const active = match.includes(path);
         return (
           <Link
@@ -182,13 +210,14 @@ export function TabBar() {
   );
 }
 export function Footer() {
+  const role = useRole();
   return (
     <footer className="footer">
       <div className="footer-inner">
         <Brand />
         <p>Less searching. More exploring.</p>
         <nav className="footer-links" aria-label="More">
-          <Link href="/business">For businesses</Link>
+          {role !== "admin" && <Link href="/business">For businesses</Link>}
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
         </nav>

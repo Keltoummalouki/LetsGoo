@@ -31,3 +31,45 @@
     align-items: center;
   }
 }
+.business-steps {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.business-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted-foreground);
+  font-size: 15px;
+  font-weight: 600;
+}
+.business-steps li > span:first-child {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--muted);
+  font-size: 14px;
+}
+.business-steps .is-done > span:first-child {
+  background: var(--green-tint);
+  color: var(--green-ink);
+}
+.business-steps [aria-current] {
+  color: var(--foreground);
+}
+.business-steps [aria-current] > span:first-child {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+@media (min-width: 640px) {
+  .business-steps {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

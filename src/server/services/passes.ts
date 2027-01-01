@@ -13,7 +13,7 @@ import { guestName, newCode } from "./bookings";
 import { activeOwner, anyOwner } from "./business";
 import { spendDailyLimit } from "./members";
 import { ownPlace } from "./offers";
-import { line, phone } from "./place-input";
+import { line, optionalPhone, phone } from "./place-input";
 
 // Cards and bracelets. A guest takes one online, pays at the venue, and it starts that day.
 
@@ -152,7 +152,7 @@ export async function takePass(actor: Actor, { plan_id, ...guest }: z.infer<type
 export const soldPassInput = z.strictObject({
   plan_id: z.uuid(),
   name: guestName,
-  phone: z.union([z.literal(""), phone]).default(""),
+  phone: optionalPhone.default(""),
 });
 export async function sellPass(actor: Actor, { plan_id, ...guest }: z.infer<typeof soldPassInput>) {
   const db = getDb();

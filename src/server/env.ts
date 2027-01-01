@@ -16,6 +16,8 @@ const schema = z
     GOOGLE_CLIENT_SECRET: optional,
     RESEND_API_KEY: optional,
     EMAIL_FROM: optional,
+    // Lets the scheduler start the daily jobs.
+    CRON_SECRET: optional,
     // Uploaded photos. Any storage that speaks S3 works, such as Cloudflare R2.
     S3_ENDPOINT: optional,
     S3_BUCKET: optional,
@@ -28,6 +30,10 @@ const schema = z
   .refine((env) => !env.GOOGLE_CLIENT_ID === !env.GOOGLE_CLIENT_SECRET, {
     path: ["GOOGLE_CLIENT_SECRET"],
     error: "Set both Google values, or neither.",
+  })
+  .refine((env) => !env.CRON_SECRET || env.CRON_SECRET.length >= 16, {
+    path: ["CRON_SECRET"],
+    error: "Use at least 16 characters.",
   })
   .refine((env) => !env.RESEND_API_KEY === !env.EMAIL_FROM, {
     path: ["EMAIL_FROM"],

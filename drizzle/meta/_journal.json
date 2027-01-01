@@ -64,6 +64,41 @@
       "when": 1798817966138,
       "tag": "0008_account_business",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798822036632,
+      "tag": "0009_owner_premium",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798822899869,
+      "tag": "0010_premium_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798822901059,
+      "tag": "0011_premium_cards",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798824143224,
+      "tag": "0012_premium_reminder",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798825156427,
+      "tag": "0013_place_views",
+      "breakpoints": true
     }
   ]
 }

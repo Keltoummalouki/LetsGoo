@@ -2,16 +2,19 @@
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Images, X } from "lucide-react";
 import { Photo } from "./photo";
+import { PremiumTag } from "./premium-tag";
 
 // Phones swipe through every photo. Larger screens show up to three, then a count.
 export function PlaceGallery({
   photos,
   name,
   sample,
+  premium,
 }: {
   photos: string[];
   name: string;
   sample: boolean;
+  premium: boolean;
 }) {
   const [index, setIndex] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -63,6 +66,7 @@ export function PlaceGallery({
         </span>
       )}
       {sample && <span className="sample-tag">Sample</span>}
+      {premium && <PremiumTag />}
       <dialog
         ref={dialog}
         className="lightbox"

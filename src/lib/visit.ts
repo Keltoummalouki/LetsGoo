@@ -27,7 +27,47 @@ export type Visit = {
   prices?: Record<string, { from: string; unit?: string }>;
   reservation?: (typeof reservations)[number];
   bookingUrl?: string;
+  // Shown to visitors, unlike the address we write to the owner at.
+  email?: string;
+  social?: Partial<Record<Network, string>>;
+  entry?: (typeof entryKinds)[number][];
+  facilities?: (typeof facilities)[number][];
 };
+// What people need to get in, where it isn’t free.
+export const entryKinds = ["Tickets", "Pass", "Card", "Bracelet"] as const;
+export const facilities = [
+  "Toilets",
+  "Wi-Fi",
+  "Food and drinks",
+  "Terrace",
+  "Air conditioning",
+  "Wheelchair access",
+  "Prayer room",
+  "Changing rooms",
+  "Lockers",
+  "Baby changing",
+  "Card payment",
+] as const;
+export const networks = {
+  instagram: { label: "Instagram", host: "instagram.com", page: "https://www.instagram.com/" },
+  tiktok: { label: "TikTok", host: "tiktok.com", page: "https://www.tiktok.com/@" },
+  facebook: { label: "Facebook", host: "facebook.com", page: "https://www.facebook.com/" },
+} as const;
+export type Network = keyof typeof networks;
+// Takes a name such as @letsgoo, or a link. Empty when it leads anywhere else.
+export function socialLink(network: Network, text: string) {
+  const { host, page } = networks[network];
+  const value = text.trim();
+  const ours = (name: string) => name === host || name.endsWith(`.${host}`);
+  if (/^@?\w[\w.-]{0,59}$/.test(value))
+    return ours(value.toLowerCase()) ? "" : page + value.replace("@", "");
+  const address = /^https?:\/\//i.test(value) ? value : `https://${value}`;
+  if (!URL.canParse(address)) return "";
+  const { hostname, pathname, search } = new URL(address);
+  if (!ours(hostname) || pathname === "/") return "";
+  // Some Facebook pages are only a number after the question mark. Elsewhere it is tracking.
+  return `https://${hostname}${pathname}${network === "facebook" ? search : ""}`;
+}
 export const reservations = ["Not needed", "Recommended", "Required"] as const;
 // A closing time earlier than the opening time falls on the next day.
 export const closesNextDay = (shift: Shift) => shift.close < shift.open;

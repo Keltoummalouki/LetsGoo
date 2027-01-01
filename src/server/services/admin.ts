@@ -16,7 +16,7 @@ import {
 } from "../db/schema";
 import { AppError, notFound } from "../errors";
 import { isExpected } from "./business";
-import { line, name, placeInput, withVisitText } from "./place-input";
+import { line, name, optionalPhone, placeInput, withVisitText } from "./place-input";
 import { listRequests } from "./requests";
 
 // Everything here is for administrators. The routes check that before calling.
@@ -34,7 +34,7 @@ const dealInput = z.strictObject({
 const ownerInput = z.strictObject({
   name: line(120).min(1),
   email: z.union([z.literal(""), z.email().max(254)]).optional(),
-  phone: line(40).optional(),
+  phone: optionalPhone.optional(),
   notes: line(2000).optional(),
   suspended: z.boolean().optional(),
 });

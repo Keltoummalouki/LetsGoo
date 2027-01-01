@@ -3,8 +3,9 @@ import { randomUUID } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { slugify } from "@/lib/admin";
+import { isComplete, type Proposal } from "@/lib/business";
 import { getDb, type Queries } from "../db/client";
-import { owners, placeRequests, places, reviews, users, type Proposal } from "../db/schema";
+import { owners, placeRequests, places, reviews, users } from "../db/schema";
 import { postEmail } from "../email";
 import { env } from "../env";
 import { AppError, notFound } from "../errors";
@@ -76,10 +77,17 @@ async function addNew(db: Queries, proposal: Proposal, ownerId: string) {
   // Arabic names leave no letters for a link.
   const slug = slugify(proposal.name).slice(0, 100).replace(/-$/, "") || `place-${short}`;
   const [taken] = await db.select({ id: places.id }).from(places).where(eq(places.slug, slug));
-  // A draft: the owner completes it, then an administrator publishes it.
+  // A complete profile was checked just now, so visitors can find it straight away.
+  const ready = isComplete(proposal);
   const [added] = await db
     .insert(places)
-    .values({ ...proposal, slug: taken ? `${slug}-${short}` : slug, owner_id: ownerId })
+    .values({
+      ...proposal,
+      slug: taken ? `${slug}-${short}` : slug,
+      owner_id: ownerId,
+      published: ready,
+      verified_at: ready ? new Date() : null,
+    })
     .returning();
   return added;
 }
@@ -126,9 +134,11 @@ export async function answerRequest(id: string, decision: z.infer<typeof decisio
     title: approved ? "Your place is ready." : "We couldn’t approve your request.",
     text: !approved
       ? `You asked to manage ${placeName} on LetsGoo. Our answer: ${answered.answer}`
-      : place!.published
-        ? `You can now update the photos, hours, prices and contact details of ${placeName}. Your changes show straight away.`
-        : `You can now add the photos, hours, prices and contact details of ${placeName}. We’ll publish the page once it’s complete.`,
+      : answered.proposal && place!.published
+        ? `We confirmed your business. ${placeName} is on LetsGoo now, and people can find it in search. You can change its page whenever you like.`
+        : place!.published
+          ? `You can now update the photos, hours, prices and contact details of ${placeName}. Your changes show straight away.`
+          : `You can now add the photos, hours, prices and contact details of ${placeName}. We’ll publish the page once it’s complete.`,
     action: approved ? "Open my business" : "See my requests",
     link: `${env().BETTER_AUTH_URL}/business`,
     ignore: "You received this email because you asked to manage a place on LetsGoo.",

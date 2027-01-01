@@ -20,6 +20,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type { Rate, Schedule } from "@/lib/booking";
+import type { Proposal } from "@/lib/business";
 import type { Visit } from "@/lib/visit";
 
 // Property names match the columns, because the pages already use those names.
@@ -138,8 +139,34 @@ export const owners = pgTable("owners", {
   phone: text("phone").notNull().default(""),
   notes: text("notes").notNull().default(""),
   suspended: boolean("suspended").notNull().default(false),
+  // The last day of premium, in Casablanca. Only setPremium changes it, so the history is complete.
+  premium_until: date("premium_until"),
+  // The last day that we already sent a reminder about.
+  premium_reminded_for: date("premium_reminded_for"),
   created_at: createdAt(),
 });
+// Who switched premium on or off, and what the business paid. Only administrators see it.
+export const premiumChanges = pgTable(
+  "premium_changes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    owner_id: uuid("owner_id")
+      .notNull()
+      .references(() => owners.id, { onDelete: "cascade" }),
+    changed_by: uuid("changed_by").references(() => users.id, { onDelete: "set null" }),
+    // null switched it off.
+    until: date("until"),
+    // In MAD. 0 means it was given for free.
+    paid: numeric("paid", { mode: "number" }),
+    created_at: createdAt(),
+  },
+  (t) => [
+    check("premium_changes_paid_check", sql`${t.paid} >= 0`),
+    check("premium_changes_until_paid_check", sql`(${t.until} is null) = (${t.paid} is null)`),
+    index("premium_changes_owner_id_created_at_idx").on(t.owner_id, t.created_at),
+    index("premium_changes_changed_by_idx").on(t.changed_by),
+  ],
+);
 export const places = pgTable(
   "places",
   {
@@ -188,6 +215,30 @@ export const places = pgTable(
     index("places_owner_id_idx").on(t.owner_id),
   ],
 );
+// How many people looked at a place on one day, in Casablanca.
+export const placeViews = pgTable(
+  "place_views",
+  {
+    place_id: uuid("place_id")
+      .notNull()
+      .references(() => places.id, { onDelete: "cascade" }),
+    day: date("day").notNull(),
+    visitors: integer("visitors").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.place_id, t.day] })],
+);
+// Who was counted today, as a code that says nothing by itself. Deleted the next day.
+export const placeVisitors = pgTable(
+  "place_visitors",
+  {
+    place_id: uuid("place_id")
+      .notNull()
+      .references(() => places.id, { onDelete: "cascade" }),
+    day: date("day").notNull(),
+    code: text("code").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.place_id, t.day, t.code] })],
+);
 export const deals = pgTable(
   "deals",
   {
@@ -216,13 +267,6 @@ export const deals = pgTable(
 );
 
 // Someone asks to manage a place, listed already or new. Administrators answer.
-export type Proposal = {
-  name: string;
-  category: string;
-  city: string;
-  neighborhood: string;
-  address: string;
-};
 export const placeRequests = pgTable(
   "place_requests",
   {
@@ -235,7 +279,7 @@ export const placeRequests = pgTable(
     proposal: jsonb("proposal").$type<Proposal>(),
     business_name: text("business_name").notNull(),
     phone: text("phone").notNull(),
-    // How we can check that they run the place.
+    // How we can check that they run a listed place. Empty for a new one.
     proof: text("proof").notNull(),
     status: text("status", { enum: ["pending", "approved", "refused"] })
       .notNull()
@@ -515,7 +559,7 @@ export const passEntries = pgTable(
 );
 
 // The only thing visitors read places from: it leaves out drafts and suspended owners.
-// Its SQL is in drizzle/0001_place_cards.sql.
+// Its SQL is in drizzle/0011_premium_cards.sql.
 export const placeCards = pgView("place_cards", {
   id: uuid("id").notNull(),
   slug: text("slug").notNull(),
@@ -536,4 +580,5 @@ export const placeCards = pgView("place_cards", {
   search_text: text("search_text").notNull(),
   review_count: integer("review_count").notNull(),
   rating: doublePrecision("rating"),
+  premium: boolean("premium").notNull(),
 }).existing();

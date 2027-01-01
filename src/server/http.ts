@@ -2,7 +2,7 @@ import "server-only";
 import type { z } from "zod";
 import { AppError, errorResponse } from "./errors";
 
-const reading = new Set(["GET", "HEAD"]);
+export const reading = new Set(["GET", "HEAD"]);
 const maxBody = 100_000;
 
 // Another site must not be able to act with a visitor's session.

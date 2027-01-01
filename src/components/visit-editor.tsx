@@ -1,12 +1,15 @@
 "use client";
 import { useState } from "react";
-import {
-  getCountries,
-  getCountryCallingCode,
-  parsePhoneNumberFromString,
-  type CountryCode,
-} from "libphonenumber-js";
 import { Dropdown } from "./dropdown";
+import { PhoneField } from "./phone-field";
+import {
+  EmailField,
+  EntryChecks,
+  FacilityFields,
+  ParkingFields,
+  PhotoFields,
+  SocialFields,
+} from "./visit-fields";
 import { WeeklyHours } from "./weekly-hours";
 import { reservations, routes, type Mode, type Visit } from "@/lib/visit";
 import type { Place } from "@/lib/data";
@@ -28,18 +31,10 @@ export function VisitEditor({
   const visit = form.visit || {};
   const change = (part: Partial<Visit>) => update("visit", { ...visit, ...part });
   const [draft, setDraft] = useState("");
-  const [country, setCountry] = useState<CountryCode>(
-    () => parsePhoneNumberFromString(form.phone, "MA")?.country || "MA",
-  );
   const tags = form.activities
     .split(",")
     .map((t) => t.trim())
     .filter(Boolean);
-  const parsed = parsePhoneNumberFromString(form.phone, country);
-  const national =
-    form.phone.startsWith("+") && parsed?.country === country && parsed.isValid()
-      ? parsed.formatNational()
-      : form.phone;
   function commit() {
     const combined = [...tags];
     for (const tag of draft
@@ -119,39 +114,17 @@ export function VisitEditor({
           </div>
         ))}
       </fieldset>
+      <PhotoFields
+        title="More photos"
+        note="These appear after the cover photo on the place page."
+        visit={visit}
+        change={change}
+        busy={busy}
+        upload={uploadPhotos}
+      />
       <fieldset>
-        <legend>More photos</legend>
-        {!!visit.photos?.length && (
-          <div className="photo-list">
-            {visit.photos.map((photo, i) => (
-              <div key={photo}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={photo} alt={"Extra photo " + (i + 1)} />
-                <button
-                  type="button"
-                  className="button button-outline"
-                  onClick={() => change({ photos: visit.photos?.filter((p) => p !== photo) })}
-                >
-                  Remove photo {i + 1}
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-        <label>
-          Add photos · up to 4 MB each
-          <input
-            type="file"
-            multiple
-            accept="image/jpeg,image/png,image/webp"
-            disabled={busy}
-            onChange={(e) => {
-              uploadPhotos(Array.from(e.target.files ?? []));
-              e.target.value = "";
-            }}
-          />
-        </label>
-        <small>These appear after the cover photo on the place page.</small>
+        <legend>Tickets and passes</legend>
+        <EntryChecks visit={visit} change={change} />
       </fieldset>
       <fieldset>
         <legend>Reservations</legend>
@@ -194,53 +167,8 @@ export function VisitEditor({
           <WeeklyHours schedule={visit.schedule} onChange={(schedule) => change({ schedule })} />
         )}
       </fieldset>
-      <fieldset>
-        <legend>Parking</legend>
-        {!visit.parking && form.parking && <p>Current details: {form.parking}</p>}
-        <label>
-          Availability
-          <Dropdown
-            value={visit.parking?.kind || ""}
-            onChange={(e) =>
-              change({ parking: { kind: e.target.value as NonNullable<Visit["parking"]>["kind"] } })
-            }
-          >
-            <option disabled value="">
-              Choose availability
-            </option>
-            {["Unknown", "Unavailable", "Free", "Paid"].map((k) => (
-              <option key={k}>{k}</option>
-            ))}
-          </Dropdown>
-        </label>
-        {visit.parking?.kind === "Paid" && (
-          <>
-            <label className="checkbox-label">
-              <input
-                type="checkbox"
-                checked={visit.parking.rate !== undefined}
-                onChange={(e) =>
-                  change({ parking: { kind: "Paid", rate: e.target.checked ? "" : undefined } })
-                }
-              />
-              Hourly price known
-            </label>
-            {visit.parking.rate !== undefined && (
-              <label>
-                Price per hour (MAD)
-                <input
-                  required
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  value={visit.parking.rate}
-                  onChange={(e) => change({ parking: { kind: "Paid", rate: e.target.value } })}
-                />
-              </label>
-            )}
-          </>
-        )}
-      </fieldset>
+      <ParkingFields visit={visit} change={change} current={form.parking} />
+      <FacilityFields visit={visit} change={change} />
       <fieldset>
         <legend>Getting there</legend>
         {!visit.routes && form.transport && <p>Current directions: {form.transport}</p>}
@@ -304,41 +232,12 @@ export function VisitEditor({
             </p>
           </>
         )}
-        <label htmlFor="branch-phone">Phone number</label>
-        <div className="branch-phone">
-          <Dropdown
-            aria-label="Country calling code"
-            name="phoneCountry"
-            value={country}
-            onChange={(e) => {
-              update("phone", national);
-              setCountry(e.target.value as CountryCode);
-            }}
-          >
-            {getCountries().map((c) => (
-              <option key={c} value={c}>
-                {c} (+{getCountryCallingCode(c)})
-              </option>
-            ))}
-          </Dropdown>
-          <input
-            id="branch-phone"
-            type="tel"
-            autoComplete="tel-national"
-            value={national}
-            onChange={(e) => update("phone", e.target.value)}
-            onBlur={() => {
-              const p = parsePhoneNumberFromString(form.phone, country);
-              if (p?.isValid()) {
-                update("phone", p.number);
-                if (p.country) setCountry(p.country);
-              }
-            }}
-          />
-        </div>
-        {form.phone && !parsePhoneNumberFromString(form.phone, country)?.isValid() && (
-          <small>Check the number and country calling code.</small>
-        )}
+        <PhoneField
+          label="Phone number"
+          value={form.phone}
+          onChange={(phone) => update("phone", phone)}
+        />
+        <EmailField visit={visit} change={change} />
         <label>
           Google Maps share link (optional)
           <input
@@ -359,6 +258,7 @@ export function VisitEditor({
           Paste a branch’s map pin for exact directions, or leave blank to use its street address.
         </small>
       </fieldset>
+      <SocialFields visit={visit} change={change} />
     </div>
   );
 }

@@ -72,13 +72,22 @@ export default function PrivacyPage() {
         <li>
           <strong>Managing a place:</strong> if you sign up as a business owner, your business name
           and phone number. If you ask to manage a place, your business name, phone number, email
-          address, what you tell us to show that you run it, and our answer. We use them to check
-          your request and to reach you about the page.
+          address, what you tell us to show that you run it, and our answer. For a new place, also
+          the profile you complete: its type, address, photos, hours, prices and, if you give them,
+          its phone number, email address and social pages. If your business is premium, until when,
+          what was paid and which administrator noted it. We use them to check your request, to make
+          the page and to reach you about it.
         </li>
         <li>
           <strong>Venue contacts:</strong> names, email addresses, phone numbers and notes about
           people who run listed places, to keep listings correct. Only administrators can see them.
           Businesses also see their own details, without our notes.
+        </li>
+        <li>
+          <strong>Page visits:</strong> how many people look at each place, to show its business. To
+          count you only once a day, we turn your IP address and the kind of browser you use into a
+          code. It differs for every place and every day, we never link it to your account, and we
+          delete it the next day. Only the daily totals stay.
         </li>
         <li>
           <strong>Technical logs:</strong> our hosts receive your IP address and browser details
@@ -92,7 +101,7 @@ export default function PrivacyPage() {
       </p>
       <p>
         We use account data to provide the account you asked for. We do not sell personal data, show
-        targeted advertising, use analytics trackers or send marketing emails.
+        targeted advertising, use other companies’ analytics trackers or send marketing emails.
       </p>
 
       <h2>What other people can see</h2>
@@ -102,8 +111,10 @@ export default function PrivacyPage() {
         or “Anonymous visitor” if you leave the name blank. Who reported a review is only visible to
         administrators. Your account is never shown with a review. Your email address is never
         published. What you add to the page of a place you manage is public, including the phone
-        number shown there. Saved places are private. A ticket or pass opens for anyone who has its
-        link, so you can share it. It shows what was booked, but never your name or phone number.
+        number, email address and social pages shown there. The profile of a new place becomes
+        public once our team has confirmed it. Saved places are private. A ticket or pass opens for
+        anyone who has its link, so you can share it. It shows what was booked, but never your name
+        or phone number.
       </p>
 
       <h2>Who receives data</h2>
@@ -157,9 +168,10 @@ export default function PrivacyPage() {
         these immediately. It also cancels your coming bookings and unpaid passes, and removes your
         name, phone number and note from every booking and pass. A pass you paid for still works
         with its code. The venue keeps only what was booked or bought, when it was used and for how
-        much. What you added to a place’s page stays. If we suspended your business, we keep its
-        name, so that the suspension still counts. Copies in our database provider’s backups
-        disappear when those backups expire.
+        much. What you added to a place’s page stays. Photos you uploaded also stay in our storage,
+        even if no page uses them: write to us to have them removed. If we suspended your business,
+        we keep its name, so that the suspension still counts. Copies in our database provider’s
+        backups disappear when those backups expire.
       </p>
 
       <h2>Your rights</h2>

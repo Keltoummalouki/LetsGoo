@@ -9,6 +9,7 @@ import { Status, useAction } from "@/components/admin/parts";
 import { DatePicker } from "@/components/date-picker";
 import { Dropdown } from "@/components/dropdown";
 import { LoadingSkeleton, LoadProblem } from "@/components/loading-skeleton";
+import { PhoneField } from "@/components/phone-field";
 import { TimePicker, useTimePicker } from "@/components/time-picker";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/use-confirm";
@@ -288,10 +289,11 @@ function AddBookingForm({
           Their name
           <input required maxLength={80} {...field("name")} />
         </label>
-        <label>
-          Their phone number (optional)
-          <input type="tel" maxLength={40} {...field("phone")} />
-        </label>
+        <PhoneField
+          label="Their phone number (optional)"
+          value={guest.phone}
+          onChange={(phone) => setGuest({ ...guest, phone })}
+        />
         <label>
           Note (optional)
           <input maxLength={500} {...field("note")} />

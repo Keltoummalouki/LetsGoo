@@ -9,6 +9,7 @@ import type { Place } from "@/lib/data";
 import { offline } from "@/lib/sign-in";
 import { ticketPath } from "@/lib/ticket";
 import { useCatalog } from "./catalog-provider";
+import { PhoneField } from "./phone-field";
 import { SignInLink } from "./sign-in-link";
 import { ratesText, TimePicker, useTimePicker } from "./time-picker";
 import { Button } from "./ui/button";
@@ -118,10 +119,13 @@ function BookingForm({
               Your name
               <input required maxLength={80} autoComplete="name" {...field("name")} />
             </label>
-            <label>
-              Your phone number
-              <input required type="tel" maxLength={40} autoComplete="tel" {...field("phone")} />
-            </label>
+            <PhoneField
+              label="Your phone number"
+              required
+              autoComplete="tel"
+              value={guest.phone}
+              onChange={(phone) => setGuest({ ...guest, phone })}
+            />
           </div>
           <label>
             Note for the venue (optional)

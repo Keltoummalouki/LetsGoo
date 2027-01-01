@@ -150,7 +150,7 @@ test("someone books a time, and both sides are told", async () => {
   });
   const { items, more } = (await agenda(person)).data;
   expect(more).toBe(false);
-  expect(items).toMatchObject([{ code: data.code, when: { date: soon, from: "10:00", to: "11:00" }, ...guest, note: "A birthday", place_name: place.name }]);
+  expect(items).toMatchObject([{ code: data.code, when: { date: soon, from: "10:00", to: "11:00" }, ...guest, phone: "+212612345678", note: "A birthday", place_name: place.name }]);
   expect(JSON.stringify(items)).not.toContain(sara.email);
 });
 

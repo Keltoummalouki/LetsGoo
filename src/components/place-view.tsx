@@ -1,10 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   CalendarCheck,
+  Check,
   ChevronRight,
   Clock,
   Coins,
@@ -20,13 +21,15 @@ import {
   Smile,
   Star,
   Tag,
+  Ticket,
   User,
   Users,
 } from "lucide-react";
 import { scheduleText } from "@/lib/deal-schedule";
+import { send } from "@/lib/api";
 import { businessHref } from "@/lib/business";
 import { exploreHref } from "@/lib/discovery";
-import { days, openStatus, casablancaNow } from "@/lib/visit";
+import { days, entryKinds, facilities, openStatus, casablancaNow } from "@/lib/visit";
 import { changedByOwner, defaultCity, type Place } from "@/lib/data";
 import { useCatalog, useCatalogData } from "@/components/catalog-provider";
 import { categoryStyle } from "@/components/category-icon";
@@ -34,6 +37,7 @@ import { ActivityIcon } from "@/components/activity-icon";
 import { LoadingSkeleton, LoadProblem } from "@/components/loading-skeleton";
 import { PlaceBooking } from "@/components/place-booking";
 import { PlaceGallery } from "@/components/place-gallery";
+import { PlaceContact } from "@/components/place-contact";
 import { PlacePasses } from "@/components/place-passes";
 import { PlaceLocation } from "@/components/place-location";
 import { PlaceReviews } from "@/components/place-reviews";
@@ -122,6 +126,12 @@ export function PlaceView({ slug, initialPlace }: { slug: string; initialPlace?:
     failed,
     retry,
   } = useCatalogData(`place:${slug}`, (catalog) => catalog.place(slug));
+  // Samples are not real places, and the details of the page before may still be here.
+  const real = details?.place.slug === slug && !sampleCatalog;
+  useEffect(() => {
+    // Only a number for its business, so a failure is nobody's problem.
+    if (real) void send("POST", `/places/${encodeURIComponent(slug)}/view`).catch(() => {});
+  }, [real, slug]);
   const place = details?.place ?? initialPlace;
   if (!place) return <PlaceMissing loading={loading} failed={failed} onRetry={retry} />;
   // Samples replace the catalog when it is unreachable, but not a real place.
@@ -152,6 +162,8 @@ export function PlaceView({ slug, initialPlace }: { slug: string; initialPlace?:
   const website = /^https?:\/\//.test(place.website) ? place.website : "";
   const booking = visit.bookingUrl?.startsWith("https://") ? visit.bookingUrl : "";
   const callToBook = !!place.phone && !!visit.reservation && visit.reservation !== "Not needed";
+  const entry = entryKinds.filter((kind) => visit.entry?.includes(kind));
+  const offered = facilities.filter((facility) => visit.facilities?.includes(facility));
   const status = openStatus(visit.schedule);
   const today = casablancaNow().day;
   const franchise = visit.franchise?.trim();
@@ -225,7 +237,12 @@ export function PlaceView({ slug, initialPlace }: { slug: string; initialPlace?:
       </nav>
       <div className="place-layout">
         <div className="place-lead">
-          <PlaceGallery photos={photos} name={place.name} sample={demo} />
+          <PlaceGallery
+            photos={photos}
+            name={place.name}
+            sample={demo}
+            premium={!!details?.premium}
+          />
           <div className="place-title">
             <div>
               <h1>{place.name}</h1>
@@ -311,7 +328,7 @@ export function PlaceView({ slug, initialPlace }: { slug: string; initialPlace?:
         <div className="place-main">
           <section id="overview">
             <h2>About</h2>
-            <p>{place.description}</p>
+            <p>{place.description || "No description yet."}</p>
             <ul className="audience">
               {place.audience.map((a) => {
                 const { label, Icon, tone } = audienceLabels[a] ?? {
@@ -379,6 +396,18 @@ export function PlaceView({ slug, initialPlace }: { slug: string; initialPlace?:
               )}
             </p>
           </section>
+          {offered.length > 0 && (
+            <section>
+              <h2>Facilities</h2>
+              <ul className="audience">
+                {offered.map((facility) => (
+                  <li key={facility} className="tone-green">
+                    <Check size={18} aria-hidden="true" /> {facility}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {offers.length > 0 && (
             <section>
               <h2>Good deals here</h2>
@@ -419,6 +448,14 @@ export function PlaceView({ slug, initialPlace }: { slug: string; initialPlace?:
                   )}
                 </dd>
               </div>
+              {entry.length > 0 && (
+                <div>
+                  <dt>
+                    <Ticket size={20} aria-hidden="true" /> To get in
+                  </dt>
+                  <dd>{entry.join(", ")}</dd>
+                </div>
+              )}
               <div className={visit.schedule ? undefined : "is-long"}>
                 <dt>
                   <Clock size={20} aria-hidden="true" /> Opening hours
@@ -484,6 +521,7 @@ export function PlaceView({ slug, initialPlace }: { slug: string; initialPlace?:
                 )}
               </div>
             )}
+            <PlaceContact visit={visit} />
             <small>
               {changedByOwner(place)
                 ? `Updated by the business on ${dateText(place.owner_updated_at!)}.`

@@ -29,6 +29,13 @@ export default function TermsPage() {
         Some photos are illustrative.
       </p>
 
+      <h2>Premium places</h2>
+      <p>
+        Some businesses pay us for premium. Their places carry a “Premium” badge and come first in
+        the recommended order when you explore. Premium does not change reviews or ratings, or any
+        other order you choose, such as price.
+      </p>
+
       <h2>Bookings</h2>
       <ul>
         <li>

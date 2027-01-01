@@ -49,6 +49,7 @@ const cardColumns = {
   activities: cards.activities,
   review_count: cards.review_count,
   rating: cards.rating,
+  premium: cards.premium,
 };
 // "École" belongs beside "ecole", whatever the database's own language is.
 const byName = sql`${cards.name} collate "und-x-icu"`;
@@ -114,6 +115,14 @@ export async function search(f: Search) {
   const page = Math.min(f.page, pages);
   const start = (page - 1) * f.size;
   const order: SQL[] = [];
+  // Businesses pay for this, and the page says so. Any order that people choose stays as it says.
+  if (!f.sort)
+    order.push(
+      desc(cards.premium),
+      // A new shuffle every day gives each of them its turn at the top. Within a day it stays
+      // the same, so that going through the pages skips nobody.
+      sql`case when ${cards.premium} then md5(${cards.id}::text || ${casablancaDate()}::text) end`,
+    );
   if (f.sort === "popular")
     order.push(desc(cards.review_count), sql`${cards.rating} desc nulls last`);
   // Places without a confirmed price go last.
@@ -180,6 +189,7 @@ export async function placeBySlug(slug: string) {
       review_count: cards.review_count,
       rating: cards.rating,
       franchise: cards.franchise,
+      premium: cards.premium,
       managed: sql<boolean>`${owners.user_id} is not null`,
     })
     .from(cards)
@@ -238,6 +248,7 @@ export async function placeBySlug(slug: string) {
     place,
     review_count: found.review_count,
     rating: found.rating,
+    premium: found.premium,
     managed: found.managed,
     deals: current,
     bookable,

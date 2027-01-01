@@ -9,6 +9,7 @@ import type { Place } from "@/lib/data";
 import { offline } from "@/lib/sign-in";
 import { planText, ticketPath, type Plan } from "@/lib/ticket";
 import { useCatalog } from "./catalog-provider";
+import { PhoneField } from "./phone-field";
 import { SignInLink } from "./sign-in-link";
 import { Button } from "./ui/button";
 import "./booking.css";
@@ -130,10 +131,13 @@ function TakePass({
           Your name
           <input required autoFocus maxLength={80} autoComplete="name" {...field("name")} />
         </label>
-        <label>
-          Your phone number
-          <input required type="tel" maxLength={40} autoComplete="tel" {...field("phone")} />
-        </label>
+        <PhoneField
+          label="Your phone number"
+          required
+          autoComplete="tel"
+          value={guest.phone}
+          onChange={(phone) => setGuest({ ...guest, phone })}
+        />
       </div>
       <small>The venue sees your name and phone number.</small>
       {problem && (

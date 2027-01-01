@@ -44,7 +44,7 @@ npm run test:e2e -- e2e/tickets.spec.ts --project=phone
 
 - `npm run test:server -- <file>` fails on coverage, because the limits expect every file. Use the second line above.
 - For browser tests without Playwright's Chromium, set `E2E_BROWSER=msedge` (PowerShell: `$env:E2E_BROWSER = "msedge"`).
-- Do not run `npm run format` as part of a task: most of `src` is not formatted with Prettier, so it would bury the change. Match the file you are in.
+- Run `npm run format` before finishing. Prettier's settings are in `.prettierrc.json`, and all of `src` follows them.
 - CI runs typecheck, lint, all three test suites, `npm audit`, and a check that the schema has its migration.
 
 ## Architecture

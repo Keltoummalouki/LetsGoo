@@ -19,7 +19,8 @@ import {
 import { AppError, notFound } from "../errors";
 import { isUpload, savePhoto } from "../photos";
 import { mustBeVisible, spendDailyLimit } from "./members";
-import { line, name, ownerPlaceInput, phone, withVisitText } from "./place-input";
+import { recentVisitors } from "./views";
+import { line, ownerPlaceInput, phone, proposalInput, withVisitText } from "./place-input";
 
 // What people who run a place do for themselves. They only ever reach their own.
 
@@ -30,6 +31,7 @@ const ownerColumns = {
   email: owners.email,
   phone: owners.phone,
   suspended: owners.suspended,
+  premium_until: owners.premium_until,
 };
 async function ownerOf(db: Queries, actor: Actor) {
   const [owner] = await db.select(ownerColumns).from(owners).where(eq(owners.user_id, actor.id));
@@ -53,17 +55,18 @@ const byName = sql`${places.name} collate "und-x-icu"`;
 export async function business(actor: Actor) {
   const db = getDb();
   const owner = await ownerOf(db, actor);
-  const [owned, requests] = await Promise.all([
+  const [owned, visitors, requests] = await Promise.all([
     owner
       ? db.select().from(places).where(eq(places.owner_id, owner.id)).orderBy(byName, places.id)
       : [],
+    owner ? recentVisitors(owner.id) : {},
     db
       .select({
         id: placeRequests.id,
         name: sql<string>`coalesce(${places.name}, ${placeRequests.proposal}->>'name')`,
         // Only pages that visitors can open get a link.
         slug: cards.slug,
-        isNew: sql<boolean>`${placeRequests.proposal} is not null`,
+        proposal: placeRequests.proposal,
         status: placeRequests.status,
         answer: placeRequests.answer,
         created_at: placeRequests.created_at,
@@ -75,7 +78,7 @@ export async function business(actor: Actor) {
       .orderBy(desc(placeRequests.created_at), placeRequests.id)
       .limit(50),
   ]);
-  return { owner, places: owned, requests };
+  return { owner, places: owned, visitors, requests };
 }
 // What a new place can be filed under.
 export async function choices() {
@@ -111,21 +114,26 @@ export async function changeProfile(actor: Actor, input: z.infer<typeof profileI
 export const placeRequestInput = z
   .strictObject({
     place_id: z.uuid().optional(),
-    proposal: z
-      .strictObject({
-        name: line(160).min(1),
-        category: name,
-        city: name,
-        neighborhood: name,
-        address: line(500).min(1),
-      })
-      .optional(),
+    proposal: proposalInput.optional(),
     business_name: line(120).min(1),
     phone,
-    proof: line(1000).min(10, "Tell us in at least 10 characters."),
+    proof: line(1000).default(""),
   })
-  .refine((input) => !input.place_id !== !input.proposal, "Choose a place, or describe a new one.");
+  .refine((input) => !input.place_id !== !input.proposal, "Choose a place, or describe a new one.")
+  // A new page takes nothing from anyone. A listed one could be someone else’s.
+  .refine((input) => !input.place_id || input.proof.length >= 10, {
+    path: ["proof"],
+    message: "Tell us in at least 10 characters.",
+  });
+// A photo elsewhere could be swapped for another one after we have seen it.
+function mustBeUploads(photos: (string | undefined)[], known: string[] = []) {
+  for (const src of photos)
+    if (src && !known.includes(src) && !isUpload(src))
+      throw new AppError(400, "invalid", "Upload your photos here instead of linking to them.");
+}
 export async function requestPlace(actor: Actor, input: z.infer<typeof placeRequestInput>) {
+  const proposal = input.proposal && withVisitText(input.proposal);
+  if (proposal) mustBeUploads([proposal.image, ...(proposal.visit.photos ?? [])]);
   return getDb().transaction(async (tx) => {
     if ((await ownerOf(tx, actor))?.suspended) throw suspended();
     if (input.place_id) {
@@ -144,12 +152,12 @@ export async function requestPlace(actor: Actor, input: z.infer<typeof placeRequ
           "Someone already manages this place. If that’s wrong, contact us.",
         );
     }
-    if (input.proposal && !(await canBeFiled(tx, input.proposal)))
+    if (proposal && !(await canBeFiled(tx, proposal)))
       throw new AppError(400, "invalid", "Choose a category and neighborhood from the lists.");
     if (!actor.admin) await spendDailyLimit(tx, actor, "request");
     const [request] = await tx
       .insert(placeRequests)
-      .values({ ...input, user_id: actor.id })
+      .values({ ...input, proposal, user_id: actor.id })
       .onConflictDoNothing()
       .returning({ id: placeRequests.id, status: placeRequests.status });
     if (!request)
@@ -203,11 +211,10 @@ export async function changeOwnPlace(
       .where(and(eq(places.id, placeId), eq(places.owner_id, owner.id)))
       .for("update");
     if (!place) throw notFound("Place");
-    // A photo elsewhere could be swapped for another one after we have seen it.
-    const known = [place.image, ...(place.visit?.photos ?? [])];
-    for (const src of [input.image, ...(input.visit?.photos ?? [])])
-      if (src && !known.includes(src) && !isUpload(src))
-        throw new AppError(400, "invalid", "Upload your photos here instead of linking to them.");
+    mustBeUploads(
+      [input.image, ...(input.visit?.photos ?? [])],
+      [place.image, ...(place.visit?.photos ?? [])],
+    );
     const franchise = place.visit?.franchise;
     const [changed] = await tx
       .update(places)
@@ -257,10 +264,13 @@ export async function isExpected(userId: string) {
     .limit(1);
   return !!found;
 }
+// Enough for one profile. Anyone with an account can send these, before we have confirmed them.
+const firstPhotos = 25;
 export async function saveOwnPhoto(actor: Actor, request: Request) {
   await getDb().transaction(async (tx) => {
-    await activeOwner(tx, actor);
-    if (!actor.admin) await spendDailyLimit(tx, actor, "photo");
+    const owner = await ownerOf(tx, actor);
+    if (owner?.suspended) throw suspended();
+    if (!actor.admin) await spendDailyLimit(tx, actor, "photo", owner ? undefined : firstPhotos);
   });
   return savePhoto(request);
 }

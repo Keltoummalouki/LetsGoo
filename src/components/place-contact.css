@@ -1,0 +1,22 @@
+.place-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.place-contact a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) {
+  .place-contact a:hover {
+    text-decoration: underline;
+  }
+}

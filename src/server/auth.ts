@@ -2,6 +2,7 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
+import { nextCookies } from "better-auth/next-js";
 import { asc, eq } from "drizzle-orm";
 import { after } from "next/server";
 import type { Account } from "@/lib/account";
@@ -10,6 +11,7 @@ import { accounts, owners, rateLimits, sessions, users, verifications } from "./
 import { postEmail } from "./email";
 import { env } from "./env";
 import { AppError } from "./errors";
+import { reading } from "./http";
 import { isExpected } from "./services/business";
 import { line, phone } from "./services/place-input";
 
@@ -50,8 +52,17 @@ function createAuth() {
     advanced: { database: { generateId: "uuid" } },
     // Kept in the database, because each server instance has its own memory.
     rateLimit: { enabled: process.env.AUTH_RATE_LIMIT !== "off", storage: "database" },
-    // Deleting an account without a password needs a sign-in this recent.
-    session: { freshAge: 5 * 60 },
+    session: {
+      // The refresh token: random, kept in the database, and renewed once a day while in use.
+      expiresIn: 7 * 24 * 60 * 60,
+      updateAge: 24 * 60 * 60,
+      // The access token: a signed JWT that proves who someone is without asking the database.
+      cookieCache: { enabled: true, strategy: "jwt", maxAge: 5 * 60 },
+      // Deleting an account without a password needs a sign-in this recent.
+      freshAge: 5 * 60,
+    },
+    // Sends renewed tokens to the browser. It has to stay last.
+    plugins: [nextCookies()],
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 8,
@@ -160,9 +171,21 @@ export const getAuth = () => (auth ??= createAuth());
 
 export type Actor = { id: string; email: string; name: string; admin: boolean };
 
-// Asks the database every time, so a suspension or a lost role counts at once.
-export async function currentUser(request: Request): Promise<Actor | null> {
-  const session = await getAuth().api.getSession({ headers: request.headers });
+type Check = {
+  // Accept the access token alone. A suspension or a lost role then counts within 5 minutes.
+  trustToken?: boolean;
+  // Send new tokens to the browser. Only GET /api/me does, which every page asks for.
+  renew?: boolean;
+};
+// Asks the database unless told otherwise, so a suspension or a lost role counts at once.
+export async function currentUser(
+  request: Pick<Request, "headers">,
+  { trustToken = false, renew = false }: Check = {},
+): Promise<Actor | null> {
+  const session = await getAuth().api.getSession({
+    headers: request.headers,
+    query: { disableCookieCache: !trustToken, disableRefresh: !renew },
+  });
   if (!session || session.user.suspendedAt) return null;
   const { id, email, name, role } = session.user;
   return { id, email, name, admin: role === "admin" };
@@ -192,13 +215,16 @@ export async function accountOf({ id }: Actor): Promise<Account> {
     providers: ways.map((way) => way.provider),
   };
 }
-export async function requireUser(request: Request) {
-  const user = await currentUser(request);
+async function signedIn(request: Request, check?: Check) {
+  const user = await currentUser(request, check);
   if (!user) throw new AppError(401, "signed_out", "Sign in to continue.");
   return user;
 }
+// The access token is enough to read. Changing something asks the database.
+export const requireUser = (request: Request) =>
+  signedIn(request, { trustToken: reading.has(request.method) });
 export async function requireAdmin(request: Request) {
-  const user = await requireUser(request);
+  const user = await signedIn(request);
   if (!user.admin) throw new AppError(403, "not_allowed", "Only administrators can do that.");
   return user;
 }

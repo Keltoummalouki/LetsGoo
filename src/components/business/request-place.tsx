@@ -4,15 +4,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Plus } from "lucide-react";
 import { get, send } from "@/lib/api";
-import { businessHref, explain, type Choices, type Profile } from "@/lib/business";
-import { defaultCity } from "@/lib/data";
+import { businessHref, explain, type Choices, type Profile, type Proposal } from "@/lib/business";
 import { emptyFilters } from "@/lib/discovery";
 import { useCatalog, useCatalogData } from "@/components/catalog-provider";
-import { Dropdown } from "@/components/dropdown";
 import { LoadingSkeleton, LoadProblem } from "@/components/loading-skeleton";
+import { PhoneField } from "@/components/phone-field";
 import { PlaceImage } from "@/components/place-card";
 import { SearchBox, useAction } from "@/components/admin/parts";
 import { Button } from "@/components/ui/button";
+import { ProfileForm } from "./profile-form";
 
 type Props = {
   // The owner so far, if they already manage a place.
@@ -20,11 +20,16 @@ type Props = {
   onSent: () => Promise<void>;
 };
 const start = { section: "add" };
+const search = { ...start, place: "find" };
 
-// Someone finds their place, or describes a new one, and says how we can check.
-export function RequestPlace({ choice, ...props }: Props & { choice: string }) {
-  if (choice === "new") return <NewPlace {...props} />;
-  if (choice) return <ListedPlace key={choice} slug={choice} {...props} />;
+// A new business completes its profile. One that we already list finds its page instead.
+export function RequestPlace({
+  choice,
+  before,
+  ...props
+}: Props & { choice: string; before: Proposal | null }) {
+  if (choice === "new" || (!choice && !props.owner)) return <NewPlace before={before} {...props} />;
+  if (choice && choice !== "find") return <ListedPlace key={choice} slug={choice} {...props} />;
   return <FindPlace />;
 }
 
@@ -85,7 +90,7 @@ function FindPlace() {
 
 function BackToSearch() {
   return (
-    <Link className="button button-ghost back-to-search" href={businessHref(start)}>
+    <Link className="button button-ghost back-to-search" href={businessHref(search)}>
       <ArrowLeft size={17} aria-hidden="true" /> Search again
     </Link>
   );
@@ -115,110 +120,47 @@ function ListedPlace({ slug, ...props }: Props & { slug: string }) {
       ) : (
         <>
           <h2>Manage {found.place.name}</h2>
-          <RequestForm subject={() => ({ place_id: found.place.id })} {...props} />
+          <RequestForm place_id={found.place.id} {...props} />
         </>
       )}
     </section>
   );
 }
 
-function NewPlace(props: Props) {
+function NewPlace({ before, ...props }: Props & { before: Proposal | null }) {
   const { data, failed, retry } = useCatalogData("choices", () =>
     get<Choices>("/business/choices"),
   );
+  const router = useRouter();
   return (
     <section className="desk-panel">
-      <BackToSearch />
-      <h2>Add your place</h2>
+      <h2>{props.owner ? "Add your place" : "Your business"}</h2>
+      <p className="muted">
+        Already on LetsGoo?{" "}
+        <Link className="text-link" href={businessHref(search)}>
+          Find your place
+        </Link>
+      </p>
       {failed ? (
-        <LoadProblem what="the categories" onRetry={retry} />
+        <LoadProblem what="the form" onRetry={retry} />
       ) : data ? (
-        <NewPlaceForm choices={data} {...props} />
+        <ProfileForm
+          choices={data}
+          {...props}
+          before={before}
+          onSent={async () => {
+            await props.onSent();
+            router.push(businessHref(props.owner ? start : {}));
+          }}
+        />
       ) : (
         <LoadingSkeleton label="Loading the form" />
       )}
     </section>
   );
 }
-function NewPlaceForm({ choices, ...props }: Props & { choices: Choices }) {
-  const cities = [...new Set(choices.areas.map((area) => area.city))];
-  const areasOf = (city: string) =>
-    choices.areas.filter((area) => area.city === city).map((area) => area.name);
-  const [place, setPlace] = useState({
-    name: "",
-    category: "",
-    city: cities.includes(defaultCity) ? defaultCity : (cities[0] ?? ""),
-    neighborhood: "",
-    address: "",
-  });
-  const set = (part: Partial<typeof place>) => setPlace((p) => ({ ...p, ...part }));
-  return (
-    <RequestForm subject={() => ({ proposal: place })} {...props}>
-      <label>
-        Name of the place
-        <input
-          required
-          maxLength={160}
-          value={place.name}
-          onChange={(e) => set({ name: e.target.value })}
-        />
-      </label>
-      <label>
-        Category
-        <Dropdown
-          required
-          value={place.category}
-          onChange={(e) => set({ category: e.target.value })}
-        >
-          <option value="">Choose a category</option>
-          {choices.categories.map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-        </Dropdown>
-      </label>
-      <label>
-        City
-        <Dropdown
-          value={place.city}
-          onChange={(e) => set({ city: e.target.value, neighborhood: "" })}
-        >
-          {cities.map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-        </Dropdown>
-      </label>
-      <label>
-        Neighborhood
-        <Dropdown
-          required
-          value={place.neighborhood}
-          onChange={(e) => set({ neighborhood: e.target.value })}
-        >
-          <option value="">Choose a neighborhood</option>
-          {areasOf(place.city).map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-        </Dropdown>
-      </label>
-      <label>
-        Address
-        <input
-          required
-          maxLength={500}
-          value={place.address}
-          onChange={(e) => set({ address: e.target.value })}
-        />
-      </label>
-    </RequestForm>
-  );
-}
 
-function RequestForm({
-  owner,
-  onSent,
-  subject,
-  children,
-}: Props & { subject: () => object; children?: React.ReactNode }) {
+function RequestForm({ owner, onSent, place_id }: Props & { place_id: string }) {
   const router = useRouter();
   const act = useAction(explain);
   const { user } = useCatalog();
@@ -241,7 +183,7 @@ function RequestForm({
         e.preventDefault();
         setBusy(true);
         const sent = await act(
-          send("POST", "/business/requests", { ...subject(), ...form }),
+          send("POST", "/business/requests", { place_id, ...form }),
           "Request sent. We’ll email you our answer.",
         );
         if (sent) {
@@ -251,15 +193,17 @@ function RequestForm({
       }}
     >
       <div className="form-grid">
-        {children}
         <label>
           Business name
           <input required maxLength={120} autoComplete="organization" {...field("business_name")} />
         </label>
-        <label>
-          Your phone number
-          <input required type="tel" maxLength={40} autoComplete="tel" {...field("phone")} />
-        </label>
+        <PhoneField
+          label="Your phone number"
+          required
+          autoComplete="tel"
+          value={form.phone}
+          onChange={(phone) => setForm({ ...form, phone })}
+        />
       </div>
       <label>
         How can we check that you run it?

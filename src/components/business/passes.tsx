@@ -12,6 +12,7 @@ import { ConfirmButton, Status, useAction } from "@/components/admin/parts";
 import { useCatalog } from "@/components/catalog-provider";
 import { Dropdown } from "@/components/dropdown";
 import { LoadingSkeleton, LoadProblem } from "@/components/loading-skeleton";
+import { PhoneField } from "@/components/phone-field";
 import { stateText } from "@/components/ticket-view";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/use-confirm";
@@ -348,15 +349,13 @@ function SellPass({
             onChange={(e) => setForm({ ...form, name: e.target.value })}
           />
         </label>
-        <label>
-          Their phone number (optional)
-          <input
-            type="tel"
-            maxLength={40}
-            value={form.phone}
-            onChange={(e) => setForm({ ...form, phone: e.target.value })}
-          />
-        </label>
+        <PhoneField
+          // Starts empty again after each sale.
+          key={sold}
+          label="Their phone number (optional)"
+          value={form.phone}
+          onChange={(phone) => setForm({ ...form, phone })}
+        />
       </div>
       {sold && (
         <p className="form-message" role="status">

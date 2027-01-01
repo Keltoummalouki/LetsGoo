@@ -1,7 +1,19 @@
 import type { Problem } from "./api.ts";
 import type { BookableOffer, Schedule } from "./booking.ts";
 import type { Place } from "./data.ts";
+import { casablancaDate } from "./deal-schedule.ts";
 
+// The profile of a place that isn’t listed yet. Requests from before there was one lack the last part.
+export type Proposal = Pick<Place, "name" | "category" | "neighborhood" | "address"> & {
+  city: string;
+} & Partial<
+    Pick<
+      Place,
+      "phone" | "price" | "outdoor" | "kid_friendly" | "image" | "visit" | "hours" | "parking"
+    >
+  >;
+// The form always asks for a photo, so only those older requests have none.
+export const isComplete = (proposal: Proposal) => !!proposal.image;
 export type RequestStatus = "pending" | "approved" | "refused";
 export type Profile = {
   id: string;
@@ -9,20 +21,29 @@ export type Profile = {
   email: string;
   phone: string;
   suspended: boolean;
+  // The last day of premium.
+  premium_until: string | null;
 };
+export const isPremium = (until: string | null, now = new Date()): until is string =>
+  !!until && until >= casablancaDate(now);
 export type OwnRequest = {
   id: string;
   name: string;
   // Only for pages that visitors can open.
   slug: string | null;
-  isNew: boolean;
+  // Only for places that were not listed.
+  proposal: Proposal | null;
   status: RequestStatus;
   answer: string;
   created_at: string;
 };
+// How far back the number of visitors goes.
+export const viewDays = 30;
 export type Business = {
   owner: Profile | null;
   places: Place[];
+  // By place. One without visitors is not in it.
+  visitors: Record<string, number>;
   requests: OwnRequest[];
 };
 export type OwnOffer = BookableOffer & {

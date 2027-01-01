@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { openStatus, visitFields } from "../src/lib/visit.ts";
+import { openStatus, socialLink, visitFields } from "../src/lib/visit.ts";
 
 // 2026-07-06 is a Monday. Casablanca runs one hour ahead of UTC in July.
 const at = (time, day = "06") => new Date(`2026-07-${day}T${time}:00+01:00`);
@@ -56,4 +56,25 @@ test("activity prices, photos and booking links are validated", () => {
   assert.throws(() => visitFields({ bookingUrl: "http://example.test" }), /HTTPS/);
   assert.throws(() => visitFields({ photos: ["javascript:alert(1)"] }), /HTTPS/);
   assert.doesNotThrow(() => visitFields({ prices: { Walk: { from: "0" } }, photos: ["https://example.test/a.jpg"] }));
+});
+test("social pages are saved as links to that network only", () => {
+  assert.equal(socialLink("instagram", " @lets.goo "), "https://www.instagram.com/lets.goo");
+  assert.equal(socialLink("tiktok", "letsgoo"), "https://www.tiktok.com/@letsgoo");
+  assert.equal(socialLink("instagram", "instagram.com/letsgoo?igsh=x"), "https://instagram.com/letsgoo");
+  assert.equal(socialLink("tiktok", "http://www.tiktok.com/@letsgoo"), "https://www.tiktok.com/@letsgoo");
+  const numbered = "https://www.facebook.com/profile.php?id=42";
+  assert.equal(socialLink("facebook", numbered), numbered);
+  for (const text of [
+    "",
+    "instagram.com",
+    "https://www.instagram.com/",
+    "https://evil.test/instagram.com",
+    "https://instagram.com@evil.test/x",
+    "https://notinstagram.com/x",
+    "https://www.facebook.com/letsgoo",
+    "javascript:alert(1)",
+    "two words",
+    "..",
+  ])
+    assert.equal(socialLink("instagram", text), "", text);
 });

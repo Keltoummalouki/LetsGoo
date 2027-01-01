@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation";
 import { Check, X } from "lucide-react";
 import { adminHref, plural, type PlaceRequest } from "@/lib/admin";
 import { send } from "@/lib/api";
-import { explain } from "@/lib/business";
+import { explain, isComplete } from "@/lib/business";
 import type { Place } from "@/lib/data";
 import { matches } from "@/lib/discovery";
 import { useCatalog } from "@/components/catalog-provider";
 import { Dropdown } from "@/components/dropdown";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton, SearchBox, Status, useAction } from "./parts";
+import { RequestProfile } from "./request-profile";
 import type { Directory } from "./use-directory";
 
 const statuses = {
@@ -99,7 +100,10 @@ export function Requests({
                   <a href={`tel:${r.phone.replace(/[^+\d]/g, "")}`}>{r.phone}</a> ·{" "}
                   {new Date(r.created_at).toLocaleDateString("en-GB")}
                 </p>
-                <p className="desk-quote">{r.proof}</p>
+                {r.proof && <p className="desk-quote">{r.proof}</p>}
+                {r.proposal && (
+                  <RequestProfile proposal={r.proposal} open={r.status === "pending"} />
+                )}
                 {r.status === "pending" && owner && <p>Owner today: {owner.name}</p>}
                 {r.answer && <p>Your answer: {r.answer}</p>}
               </div>
@@ -111,9 +115,11 @@ export function Requests({
                     name={`the request for ${name}`}
                     question={`Let ${r.business_name} manage ${name}?`}
                     detail={
-                      r.proposal
-                        ? "This adds the place as a draft. They complete it, then you publish it."
-                        : "Check who they are first. Their changes show to visitors straight away."
+                      !r.proposal
+                        ? "Check who they are first. Their changes show to visitors straight away."
+                        : isComplete(r.proposal)
+                          ? "Check the profile first. Their page goes online and appears in search straight away."
+                          : "This profile isn’t complete, so the page starts as a draft. They complete it, then you publish it."
                     }
                     confirm="Approve"
                     onConfirm={() =>

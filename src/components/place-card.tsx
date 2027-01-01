@@ -4,6 +4,7 @@ import { Heart, MapPin, Star } from "lucide-react";
 import type { Card } from "@/lib/catalog";
 import { useCatalog } from "./catalog-provider";
 import { Photo } from "./photo";
+import { PremiumTag } from "./premium-tag";
 
 // Cards sit three across from 640px, and about two across on phones.
 const cardSizes = "(min-width: 1344px) 430px, (min-width: 640px) 31vw, 50vw";
@@ -83,6 +84,7 @@ export function PlaceCard({
           </span>
         )}
         {demo && <span className="sample-tag">Sample</span>}
+        {place.premium && <PremiumTag />}
       </div>
       <div className="card-body">
         <h3>

@@ -18,14 +18,17 @@ import { get, send } from "@/lib/api";
 import {
   businessHref,
   explain,
+  viewDays,
   type Business,
   type OwnRequest,
   type Profile,
 } from "@/lib/business";
-import type { Place } from "@/lib/data";
+import { plural } from "@/lib/admin";
 import { ConfirmButton, Status, useAction } from "@/components/admin/parts";
 import { useCatalog } from "@/components/catalog-provider";
+import { PremiumStatus } from "@/components/premium-status";
 import { LoadingSkeleton } from "@/components/loading-skeleton";
+import { PhoneField } from "@/components/phone-field";
 import { PlaceImage } from "@/components/place-card";
 import { SignInLink } from "@/components/sign-in-link";
 import { Button } from "@/components/ui/button";
@@ -36,6 +39,7 @@ import { OwnPlaceForm } from "./place-form";
 import { BusinessPoints } from "./points";
 import { RequestPlace } from "./request-place";
 import { Scan } from "./scan";
+import { BusinessSteps } from "./steps";
 
 // On phones the menu is a row that scrolls sideways. This brings the open section into it.
 function reveal(link: HTMLElement | null) {
@@ -65,19 +69,12 @@ export function BusinessHome() {
   return <Desk key={user.id} />;
 }
 
-function Pitch() {
-  return (
-    <>
-      <h1>Run a place? Make its page yours.</h1>
-      <BusinessPoints />
-    </>
-  );
-}
 function Welcome() {
   return (
     <main id="main" className="page city-desk business-start">
-      <Pitch />
-      <p>Sign in or create an account, then tell us which place is yours.</p>
+      <h1>Run a place? Make its page yours.</h1>
+      <BusinessPoints />
+      <p>Create an account, complete your business profile, and we’ll confirm it.</p>
       <SignInLink className="button button-primary">Sign in to start</SignInLink>
     </main>
   );
@@ -120,15 +117,25 @@ function Desk() {
         <LoadingSkeleton label="Loading your business" />
       </main>
     );
-  const { owner, places, requests } = business;
+  const { owner, places, visitors, requests } = business;
   const choice = params.get("place") ?? "";
-  const request = <RequestPlace owner={owner} choice={choice} onSent={load} />;
+  // After a refusal they correct what they sent, instead of starting again.
+  const before = requests[0]?.status === "refused" ? requests[0].proposal : null;
+  const request = <RequestPlace owner={owner} choice={choice} before={before} onSent={load} />;
+  const waiting = requests.some(({ status }) => status === "pending");
   if (!owner)
     return (
       <main id="main" className="page city-desk business-start">
-        <Pitch />
+        <h1>{waiting ? "Your profile is being checked." : "Complete your business profile."}</h1>
+        <BusinessSteps current={waiting ? 2 : 1} />
+        {waiting && (
+          <p>
+            Your business isn’t confirmed yet. We’ll email you our answer, and your page then
+            appears in search.
+          </p>
+        )}
         <Requests requests={requests} onChange={load} />
-        {request}
+        {(!waiting || choice) && request}
       </main>
     );
   // A link from a place page only names the place.
@@ -181,14 +188,14 @@ function Desk() {
         ) : editing ? (
           <OwnPlaceForm key={editing.id} place={editing} onSaved={load} />
         ) : (
-          <OwnPlaces places={places} />
+          <OwnPlaces places={places} visitors={visitors} />
         )}
       </div>
     </main>
   );
 }
 
-function OwnPlaces({ places }: { places: Place[] }) {
+function OwnPlaces({ places, visitors }: Pick<Business, "places" | "visitors">) {
   if (!places.length)
     return (
       <section className="desk-panel">
@@ -227,6 +234,12 @@ function OwnPlaces({ places }: { places: Place[] }) {
                 <p>
                   {place.category} · {place.neighborhood}, {place.city}
                 </p>
+                {place.published && (
+                  <p>
+                    <strong>{plural(visitors[place.id] ?? 0, "visitor")}</strong> in the last{" "}
+                    {viewDays} days
+                  </p>
+                )}
                 {missing.length > 0 && <p>Still missing: {missing.join(", ")}.</p>}
                 {!place.published && <p>Our team puts the page online once it’s complete.</p>}
               </div>
@@ -243,6 +256,9 @@ function OwnPlaces({ places }: { places: Place[] }) {
           );
         })}
       </div>
+      <p className="muted">
+        Each person counts once a day on each page. Your own visits don’t count.
+      </p>
     </section>
   );
 }
@@ -266,6 +282,10 @@ function Details({ owner, onSaved }: { owner: Profile; onSaved: () => Promise<vo
         setBusy(false);
       }}
     >
+      <p>
+        Your account: <Status tone="on">Confirmed</Status>{" "}
+        <PremiumStatus until={owner.premium_until} />
+      </p>
       <p className="muted">
         How our team reaches you. Visitors don’t see this: they see the contact details on each
         place.
@@ -279,10 +299,13 @@ function Details({ owner, onSaved }: { owner: Profile; onSaved: () => Promise<vo
           Contact email
           <input required type="email" maxLength={254} {...field("email")} />
         </label>
-        <label>
-          Phone number
-          <input required type="tel" maxLength={40} {...field("phone")} />
-        </label>
+        <PhoneField
+          label="Phone number"
+          required
+          autoComplete="tel"
+          value={form.phone}
+          onChange={(phone) => setForm({ ...form, phone })}
+        />
       </div>
       <div className="actions">
         <Button disabled={busy}>{busy ? "Saving…" : "Save details"}</Button>
@@ -292,9 +315,9 @@ function Details({ owner, onSaved }: { owner: Profile; onSaved: () => Promise<vo
 }
 
 const statuses = {
-  pending: { label: "Waiting for our answer", tone: "warn" },
-  approved: { label: "Approved", tone: "on" },
-  refused: { label: "Not approved", tone: "off" },
+  pending: { label: "Not confirmed yet", tone: "warn" },
+  approved: { label: "Confirmed", tone: "on" },
+  refused: { label: "Refused", tone: "off" },
 } as const;
 function Requests({
   requests,
@@ -323,7 +346,7 @@ function Requests({
                 </Status>
               </h3>
               <p>
-                {request.isNew ? "New place" : "Listed place"} · Sent{" "}
+                {request.proposal ? "New place" : "Listed place"} · Sent{" "}
                 {new Date(request.created_at).toLocaleDateString("en-GB")}
               </p>
               {request.answer && <p className="desk-quote">{request.answer}</p>}

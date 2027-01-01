@@ -25,7 +25,13 @@ export type Card = Pick<
   | "price"
   | "image"
   | "activities"
-> & { city: string; review_count: number; rating: number | null };
+> & {
+  city: string;
+  review_count: number;
+  rating: number | null;
+  // Its business pays to come first.
+  premium: boolean;
+};
 // What planning and spinning need to choose a place.
 export type Candidate = Card &
   Pick<Place, "audience" | "kid_friendly" | "transport" | "parking"> & {
@@ -50,6 +56,7 @@ export type PlaceDetails = {
   place: Place;
   review_count: number;
   rating: number | null;
+  premium: boolean;
   // Its business looks after the page.
   managed: boolean;
   deals: Deal[];
@@ -143,6 +150,7 @@ export function localCatalog(all: Place[], reviews: Review[] = [], deals: Deal[]
       city: place.city ?? defaultCity,
       review_count: rating?.count ?? 0,
       rating: rating?.average ?? null,
+      premium: false,
     };
   };
   const live = deals.filter((deal) => availableToday(deal));
@@ -176,6 +184,7 @@ export function localCatalog(all: Place[], reviews: Review[] = [], deals: Deal[]
         place,
         review_count,
         rating,
+        premium: false,
         managed: false,
         bookable: [],
         passes: [],

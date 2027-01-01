@@ -251,6 +251,45 @@
   color: var(--foreground);
   font-size: 15px;
 }
+.request-profile {
+  margin-top: 8px;
+  font-size: 14px;
+}
+.request-profile summary {
+  min-height: 44px;
+  align-content: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+.request-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.request-photos img {
+  width: 104px;
+  height: 78px;
+  border-radius: 10px;
+}
+.request-profile dl {
+  margin: 0;
+}
+.request-profile dl > div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 12px;
+  padding: 5px 0;
+}
+.request-profile dt {
+  color: var(--muted-foreground);
+}
+.request-profile dd {
+  margin: 0;
+  white-space: pre-line;
+}
 .desk-row .desk-report {
   display: flex;
   align-items: center;
@@ -309,6 +348,31 @@
 }
 .desk-rename input {
   flex: 1 1 200px;
+}
+.premium-panel {
+  display: grid;
+  gap: 20px;
+  width: 100%;
+  padding: 6px 0;
+}
+.premium-history {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.premium-history span {
+  display: block;
+  color: var(--muted-foreground);
+}
+@media (min-width: 800px) {
+  .premium-panel {
+    grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+    gap: 40px;
+  }
 }
 .desk-panel > .desk-row {
   padding-top: 0;
@@ -474,31 +538,4 @@
   display: flex;
   flex-direction: row;
   align-items: center;
-}
-.visit-editor .branch-phone {
-  display: flex;
-  align-items: stretch;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  overflow: hidden;
-}
-.visit-editor .branch-phone:focus-within {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-.city-desk .branch-phone select,
-.city-desk .branch-phone input {
-  border: 0;
-  border-radius: 0;
-  margin: 0;
-  min-width: 0;
-}
-.city-desk .branch-phone select {
-  width: 8em;
-  flex: none;
-  border-right: 1px solid var(--border);
-}
-.city-desk .branch-phone input {
-  flex: 1;
 }

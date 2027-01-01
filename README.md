@@ -217,19 +217,22 @@ Language availability may vary by development phase.
 
 - [x] Homepage and place discovery
 - [x] Categories, search, and filters
-- [ ] Detailed place pages (social links still to add)
+- [x] Detailed place pages
 - [x] Pricing, opening hours, and transport information
 - [x] Visitor tips and things to know before going
 - [x] Reviews and comments
 - [x] Good deals
 - [x] Authentication, password reset, and favorites
 - [x] Admin content management
-- [x] Business accounts: owners manage their own page
+- [x] Business accounts: a business completes its profile, an administrator confirms it, and its page appears in search
+- [x] Premium businesses: a badge and first place in the recommended order, switched on by an administrator until a date, with a reminder a week before it ends
+- [x] Visitor numbers: each business sees how many people looked at its pages in the last 30 days
+- [ ] Online payment for premium
 - [x] Offers and bookings: confirmed at once, paid at the venue
 - [x] QR tickets and passes: scanned at the entrance by the business
 - [x] Responsive UI
 
-> A checked item is built in the code. It does not mean the live catalog is complete; see [DEVELOPMENT.md](DEVELOPMENT.md) for remaining launch work.
+> A checked item is built in the code. It does not mean the live catalog is complete; see [Put it online](docs/BACKEND.md#put-it-online) for the launch steps.
 
 ### Future Ideas
 

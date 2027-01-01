@@ -28,6 +28,29 @@ export type Place = {
   activities: string;
   published: boolean;
 };
+// Where a form starts.
+export const blankPlace: Omit<Place, "id"> = {
+  slug: "",
+  name: "",
+  category: "",
+  neighborhood: "",
+  description: "",
+  price: null,
+  image: "",
+  address: "",
+  hours: "",
+  transport: "",
+  parking: "",
+  tips: "",
+  audience: [],
+  outdoor: false,
+  kid_friendly: false,
+  verified_at: null,
+  website: "",
+  phone: "",
+  activities: "",
+  published: false,
+};
 // Only what was edited is sent, so saving cannot undo what someone else changed meanwhile.
 export function changedValues<T extends object>(before: T, after: T): Partial<T> {
   return Object.fromEntries(

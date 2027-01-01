@@ -30,6 +30,8 @@ export function isUpload(src: string) {
   return ["/uploads", photos].includes(src.slice(0, at)) && fileName.test(src.slice(at + 1));
 }
 const folder = () => process.env.UPLOADS_DIR || join(process.cwd(), ".uploads");
+// Only known when the site runs. Without these comments, the build packs the whole project.
+const fileAt = (name: string) => join(/* turbopackIgnore: true */ folder(), name);
 
 export async function savePhoto(request: Request) {
   const tooLarge = new AppError(413, "too_large", "Choose a photo smaller than 4 MB.");
@@ -56,7 +58,7 @@ export async function savePhoto(request: Request) {
         "Photo storage isn’t set up yet. Use an image URL instead.",
       );
     await mkdir(folder(), { recursive: true });
-    await writeFile(join(folder(), name), bytes);
+    await writeFile(/* turbopackIgnore: true */ fileAt(name), bytes);
     return { url: `/uploads/${name}` };
   }
   const client = new AwsClient({
@@ -80,7 +82,8 @@ export async function savePhoto(request: Request) {
 // Photos kept on this computer during development.
 export async function readPhoto(name: string) {
   const extension = name.match(fileName)?.[1] as Extension | undefined;
-  const bytes = extension && (await readFile(join(folder(), name)).catch(() => null));
+  const bytes =
+    extension && (await readFile(/* turbopackIgnore: true */ fileAt(name)).catch(() => null));
   if (!bytes) throw notFound("Photo");
   return new Response(new Uint8Array(bytes), {
     headers: {

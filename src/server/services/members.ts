@@ -48,7 +48,12 @@ export async function unsavePlace(actor: Actor, placeId: string) {
 }
 
 const limits = { review: 10, report: 20, request: 5, photo: 60, booking: 10, pass: 5 };
-export async function spendDailyLimit(db: Queries, actor: Actor, kind: keyof typeof limits) {
+export async function spendDailyLimit(
+  db: Queries,
+  actor: Actor,
+  kind: keyof typeof limits,
+  limit = limits[kind],
+) {
   // Parallel requests from one member take turns, so they cannot slip past the count.
   await db.execute(sql`select pg_advisory_xact_lock(hashtextextended(${actor.id}, 0))`);
   const [{ used }] = await db
@@ -61,7 +66,7 @@ export async function spendDailyLimit(db: Queries, actor: Actor, kind: keyof typ
         gt(memberActivity.created_at, sql`now() - interval '1 day'`),
       ),
     );
-  if (used >= limits[kind])
+  if (used >= limit)
     throw new AppError(
       429,
       "daily_limit",

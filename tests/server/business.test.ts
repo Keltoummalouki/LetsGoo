@@ -14,6 +14,7 @@ import * as requestRoute from "@/app/api/business/requests/[id]/route";
 import * as requestsRoute from "@/app/api/business/requests/route";
 import * as businessRoute from "@/app/api/business/route";
 import * as me from "@/app/api/me/route";
+import * as searchRoute from "@/app/api/places/route";
 import * as publicPlace from "@/app/api/places/[slug]/route";
 import * as reviewRoute from "@/app/api/reviews/[id]/route";
 import * as reviewsRoute from "@/app/api/reviews/route";
@@ -30,7 +31,7 @@ beforeAll(async () => {
 });
 afterAll(() => rm(folder, { recursive: true, force: true }));
 
-const details = { business_name: "Bowling SARL", phone: "+212 522 00 00 00", proof: "I am the manager." };
+const details = { business_name: "Bowling SARL", phone: "+212522000000", proof: "I am the manager." };
 const ask = (as: Member | undefined, body: object) =>
   call(requestsRoute.POST, "/api/business/requests", { method: "POST", as, body: { ...details, ...body } });
 const withdraw = (as: Member, id: string) =>
@@ -50,6 +51,18 @@ const newArea = async () => {
   const { category, city, neighborhood } = await newPlace();
   return { category, city, neighborhood, address: "12 rue du Port" };
 };
+const photo = () => `/uploads/${randomUUID()}.webp`;
+// What a new business sends once its profile is complete.
+const newProfile = async (fields: object = {}) => ({
+  ...(await newArea()),
+  name: `Studio ${randomUUID().slice(0, 8)}`,
+  price: 80,
+  outdoor: false,
+  kid_friendly: true,
+  image: photo(),
+  visit: { schedule: { Monday: { open: "10:00", close: "18:00" } }, parking: { kind: "Free" } },
+  ...fields,
+});
 // Someone whose request was approved, and their place.
 async function ownerWithPlace(fields: Parameters<typeof newPlace>[0] = {}) {
   const [person, place] = await Promise.all([member(), newPlace(fields)]);
@@ -75,7 +88,7 @@ test("visitors cannot use the business pages, and members have nothing there yet
   expect((await answer(id, { status: "approved" }, visitor)).status).toBe(403);
   expect((await change(visitor, id, { tips: "Hi" })).data.error.code).toBe("no_business");
   expect((await profile(visitor, { name: "A" })).status).toBe(403);
-  expect(await mine(visitor)).toEqual({ owner: null, places: [], requests: [] });
+  expect(await mine(visitor)).toEqual({ owner: null, places: [], visitors: {}, requests: [] });
 });
 
 test("someone asks for their place, and manages it once approved", async () => {
@@ -87,7 +100,7 @@ test("someone asks for their place, and manages it once approved", async () => {
   expect(await mine(person)).toMatchObject({
     owner: null,
     places: [],
-    requests: [{ name: place.name, slug: place.slug, isNew: false, status: "pending" }],
+    requests: [{ name: place.name, slug: place.slug, proposal: null, status: "pending" }],
   });
   const listed = await call(resourceRoute.GET, "/x", { params: { resource: "requests" }, as: admin });
   expect(listed.data).toContainEqual(
@@ -135,33 +148,108 @@ test("a refusal needs a reason, which the person can read", async () => {
   expect((await answer(randomUUID(), { status: "approved" })).status).toBe(404);
 });
 
-test("a new place starts as a draft of its owner", async () => {
+test("a confirmed profile is online and in search at once, with everything in it", async () => {
   const person = await member();
-  const area = await newArea();
+  const extra = photo();
+  const proposal = await newProfile({ phone: "+212522112233" });
+  const visit = {
+    ...proposal.visit,
+    photos: [extra],
+    email: "hello@studio.test",
+    social: { instagram: "@studio", tiktok: "", facebook: "facebook.com/studio" },
+    entry: ["Tickets", "Bracelet"],
+    facilities: ["Wi-Fi", "Toilets"],
+  };
+  const asked = await ask(person, { proposal: { ...proposal, visit }, proof: undefined });
+  expect(asked.status).toBe(200);
+  const found = async () =>
+    (await call(searchRoute.GET, `/api/places?q=${encodeURIComponent(proposal.name)}`)).data.items;
+  // Not confirmed yet, so nobody else sees it.
+  expect(await found()).toEqual([]);
+  expect(await mine(person)).toMatchObject({
+    owner: null,
+    places: [],
+    requests: [{ status: "pending", slug: null, proposal: { name: proposal.name } }],
+  });
+  const listed = await call(resourceRoute.GET, "/x", { params: { resource: "requests" }, as: admin });
+  expect(listed.data).toContainEqual(
+    expect.objectContaining({
+      id: asked.data.id,
+      proof: "",
+      proposal: expect.objectContaining({ image: proposal.image, parking: "Free parking" }),
+    }),
+  );
+
+  expect((await answer(asked.data.id, { status: "approved" })).status).toBe(200);
+  expect(await found()).toMatchObject([{ name: proposal.name }]);
+  const [{ slug }] = (await mine(person)).places;
+  const { place, managed } = (await seen(slug)).data;
+  expect(managed).toBe(true);
+  expect(place).toMatchObject({
+    ...proposal,
+    published: true,
+    parking: "Free parking",
+    hours: expect.stringContaining("Monday: 10:00–18:00"),
+    visit: {
+      photos: [extra],
+      email: "hello@studio.test",
+      social: {
+        instagram: "https://www.instagram.com/studio",
+        facebook: "https://facebook.com/studio",
+      },
+      entry: ["Tickets", "Bracelet"],
+      facilities: ["Wi-Fi", "Toilets"],
+    },
+  });
+  expect(Date.now() - Date.parse(place.verified_at)).toBeLessThan(20_000);
+});
+
+test("a request from before the profile existed becomes a draft, not an empty page", async () => {
+  const person = await member();
+  const { data } = await ask(person, { proposal: await newProfile() });
+  const old = { ...(await newArea()), name: `Old ${randomUUID().slice(0, 8)}` };
+  await getDb().update(placeRequests).set({ proposal: old }).where(eq(placeRequests.id, data.id));
+  expect((await answer(data.id, { status: "approved" })).status).toBe(200);
+  const [place] = (await mine(person)).places;
+  expect(place).toMatchObject({ name: old.name, published: false, verified_at: null });
+  expect((await seen(place.slug)).status).toBe(404);
+});
+
+test("a refused profile stays hidden, and comes back to be corrected", async () => {
+  const person = await member();
+  const proposal = await newProfile();
+  const { data } = await ask(person, { proposal });
+  expect((await answer(data.id, { status: "refused", answer: "Add your address." })).status).toBe(200);
+  expect(await mine(person)).toMatchObject({
+    owner: null,
+    places: [],
+    requests: [{ status: "refused", answer: "Add your address.", proposal }],
+  });
+  const added = await getDb().select().from(places).where(eq(places.name, proposal.name));
+  expect(added).toEqual([]);
+});
+
+test("new pages get a link of their own, whatever their name", async () => {
+  const person = await member();
   const name = `Café ${randomUUID().slice(0, 8)}`;
   const slug = name.toLowerCase().replace("café ", "cafe-");
   await newPlace({ slug });
-  const request = async (proposal: object) => {
-    const { data } = await ask(person, { proposal });
+  for (const fields of [{ name }, { name: "مقهى" }]) {
+    const { data } = await ask(person, { proposal: await newProfile(fields) });
     expect((await answer(data.id, { status: "approved" })).status).toBe(200);
-  };
-  await request({ ...area, name });
-  await request({ ...area, name: "مقهى" });
-  const { places: owned, requests } = await mine(person);
-  expect(owned).toHaveLength(2);
-  for (const place of owned) expect(place).toMatchObject({ published: false, address: area.address });
+  }
   // The link was taken, and Arabic leaves no letters for one.
-  const links = owned.map((place: { slug: string }) => place.slug);
+  const links = (await mine(person)).places.map((place: { slug: string }) => place.slug);
+  expect(links).toHaveLength(2);
   expect(links).toContainEqual(expect.stringMatching(`^${slug}-[0-9a-f]{8}$`));
   expect(links).toContainEqual(expect.stringMatching(/^place-[0-9a-f]{8}$/));
-  expect(requests).toMatchObject([{ isNew: true, slug: null }, { isNew: true, slug: null }]);
-  expect((await seen(owned[0].slug)).status).toBe(404);
 });
 
 test("requests that make no sense are refused", async () => {
   const [person, place, draft] = await Promise.all([member(), newPlace(), newPlace({ published: false })]);
   const area = await newArea();
-  const proposal = { ...area, name: "A place" };
+  const proposal = await newProfile(area);
+  const { visit } = proposal;
   for (const body of [
     {},
     { place_id: place.id, proposal },
@@ -170,6 +258,22 @@ test("requests that make no sense are refused", async () => {
     { place_id: place.id, status: "approved" },
     { proposal: { ...proposal, category: "No such" } },
     { proposal: { ...proposal, neighborhood: "No such" } },
+    // An unfinished profile would become an unfinished page.
+    { proposal: { ...area, name: "A place" } },
+    { proposal: { ...proposal, price: null } },
+    { proposal: { ...proposal, image: "" } },
+    { proposal: { ...proposal, visit: { ...visit, schedule: {} } } },
+    { proposal: { ...proposal, visit: { schedule: visit.schedule } } },
+    { proposal: { ...proposal, visit: { ...visit, schedule: { Monday: { open: "10:00", close: "10:00" } } } } },
+    { proposal: { ...proposal, visit: { ...visit, facilities: ["Helipad"] } } },
+    { proposal: { ...proposal, visit: { ...visit, social: { instagram: "https://evil.test/x" } } } },
+    { proposal: { ...proposal, visit: { ...visit, franchise: "Big Brand" } } },
+    // Our team must see the photo that visitors will see.
+    { proposal: { ...proposal, image: "https://photos.example.com/a.jpg" } },
+    { proposal: { ...proposal, visit: { ...visit, photos: ["https://photos.example.com/a.jpg"] } } },
+    // Only an administrator decides these.
+    { proposal: { ...proposal, published: true } },
+    { proposal: { ...proposal, owner_id: randomUUID() } },
   ])
     expect((await ask(person, body)).status, JSON.stringify(body)).toBe(400);
   expect((await ask(person, { place_id: draft.id })).status).toBe(404);
@@ -180,7 +284,7 @@ test("requests that make no sense are refused", async () => {
 
 test("a proposal whose category is gone waits instead of failing silently", async () => {
   const person = await member();
-  const { data } = await ask(person, { proposal: { ...(await newArea()), name: "Later" } });
+  const { data } = await ask(person, { proposal: await newProfile() });
   await getDb()
     .update(placeRequests)
     .set({ proposal: { ...(await newArea()), name: "Later", category: "Gone" } })
@@ -258,6 +362,7 @@ test("owners change their page at once, but only their part of it", async () => 
 
   const before = await row(place.id);
   for (const body of [
+    { phone: "call me" },
     {},
     { name: "Best place" },
     { slug: "best" },
@@ -285,9 +390,10 @@ test("owners cannot reach someone else’s place", async () => {
 
 test("owners update their contact details, without touching the rest", async () => {
   const { person } = await ownerWithPlace();
-  const contact = { name: "New name", email: "hello@example.com", phone: "0522 11 22 33" };
-  expect((await profile(person, contact)).data).toMatchObject(contact);
-  for (const body of [{}, { suspended: false }, { notes: "x" }, { email: "nope" }, { name: "" }])
+  const contact = { name: "New name", email: "hello@example.com", phone: "+33123456789" };
+  const typed = { ...contact, phone: "+33 1 23 45 67 89" };
+  expect((await profile(person, typed)).data).toMatchObject(contact);
+  for (const body of [{}, { suspended: false }, { notes: "x" }, { email: "nope" }, { name: "" }, { phone: "" }, { phone: "12345678" }])
     expect((await profile(person, body)).status).toBe(400);
   expect((await mine(person)).owner).toMatchObject(contact);
 });
@@ -308,7 +414,7 @@ test("a suspended owner sees their pages but cannot change anything", async () =
   expect((await answer(waiting.data.id, { status: "approved" })).data.error.code).toBe("suspended");
 });
 
-test("owners upload photos, up to a daily limit", async () => {
+test("people upload photos, up to a daily limit that is lower before they are confirmed", async () => {
   const { person, place } = await ownerWithPlace();
   const upload = async (as: Member) => {
     const response = await photosRoute.POST(
@@ -321,14 +427,23 @@ test("owners upload photos, up to a daily limit", async () => {
     );
     return { status: response.status, data: await response.json() };
   };
-  expect((await upload(await member())).status).toBe(403);
+  const spend = (as: Member, photos: number) =>
+    getDb()
+      .insert(memberActivity)
+      .values(Array.from({ length: photos }, () => ({ user_id: as.id, kind: "photo" as const })));
+  const newcomer = await member();
+  await spend(newcomer, 24);
+  // Two at the same moment cannot both take the last one.
+  const last = await Promise.all([upload(newcomer), upload(newcomer)]);
+  expect(last.map((reply) => reply.status).sort()).toEqual([200, 429]);
   const { data } = await upload(person);
   expect((await change(person, place.id, { image: data.url })).data.image).toBe(data.url);
-  await getDb()
-    .insert(memberActivity)
-    .values(Array.from({ length: 59 }, () => ({ user_id: person.id, kind: "photo" as const })));
+  await spend(person, 59);
   expect((await upload(person)).status).toBe(429);
-  expect(await readdir(folder)).toHaveLength(1);
+  expect(await readdir(folder)).toHaveLength(2);
+  const banned = await ownerWithPlace();
+  await suspend((await mine(banned.person)).owner.id);
+  expect((await upload(banned.person)).data.error.code).toBe("suspended");
 
   const file = `${randomUUID()}.webp`;
   expect(isUpload(`https://cdn.example.com/${file}`)).toBe(false);

@@ -31,7 +31,7 @@ import { postEmail } from "../email";
 import { env } from "../env";
 import { AppError, notFound } from "../errors";
 import { spendDailyLimit } from "./members";
-import { line, phone } from "./place-input";
+import { line, optionalPhone, phone } from "./place-input";
 
 // Booking a time. Nobody has to accept it: it is confirmed while there is room.
 
@@ -165,7 +165,7 @@ export const bookingInput = z.strictObject({
 export const ownBookingInput = z.strictObject({
   ...chosen,
   name: guestName,
-  phone: z.union([z.literal(""), phone]).default(""),
+  phone: optionalPhone.default(""),
   note: line(500).default(""),
 });
 

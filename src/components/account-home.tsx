@@ -1,10 +1,12 @@
 "use client";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Compass, Dices, LayoutDashboard, LogOut, Plus, Star, Store } from "lucide-react";
 import { hasPassword, type Account } from "@/lib/account";
 import type { ReviewStatus } from "@/lib/data";
 import { emptyFilters, exploreHref } from "@/lib/discovery";
+import { roleOf } from "@/lib/roles";
 import { signOut } from "@/lib/sign-in";
 import { useCatalog, useCatalogData } from "./catalog-provider";
 import { DeleteAccount } from "./delete-account";
@@ -143,8 +145,10 @@ export function AccountHome({
   children?: ReactNode;
 }) {
   const { admin, authLoading, accountError, retryAccount, setNotice, signedOut } = useCatalog();
+  const router = useRouter();
   const name = givenName(user);
   const withPassword = hasPassword(user);
+  const role = roleOf(user);
   return (
     <main id="main" className="page account-home">
       <header className="account-hello">
@@ -155,7 +159,7 @@ export function AccountHome({
           <h1>{name ? `Hi, ${name}.` : "You’re in."}</h1>
           <p>Where to next?</p>
         </div>
-        {user.business && (
+        {role === "business" && (
           <Link className="button button-outline" href="/business">
             <Store size={18} aria-hidden="true" /> My business
           </Link>
@@ -179,25 +183,27 @@ export function AccountHome({
         <div className="account-main">
           <OwnBookings key={user.id} />
           <OwnPasses key={`passes-${user.id}`} />
-          {!accountError && <Shortlist />}
+          {role === "member" && !accountError && <Shortlist />}
           <OwnReviews userId={user.id} />
         </div>
         <aside className="account-side">
-          <section aria-labelledby="ideas">
-            <h2 id="ideas">Need an idea?</h2>
-            <div className="helpers">
-              <Link className="helper tone-violet" href="/plan">
-                <Compass size={26} aria-hidden="true" />
-                <strong>Get 3 ideas</strong>
-                <span>Answer a few quick questions.</span>
-              </Link>
-              <Link className="helper tone-orange" href="/spin">
-                <Dices size={26} aria-hidden="true" />
-                <strong>Spin the wheel</strong>
-                <span>Let luck choose the place.</span>
-              </Link>
-            </div>
-          </section>
+          {role === "member" && (
+            <section aria-labelledby="ideas">
+              <h2 id="ideas">Need an idea?</h2>
+              <div className="helpers">
+                <Link className="helper tone-violet" href="/plan">
+                  <Compass size={26} aria-hidden="true" />
+                  <strong>Get 3 ideas</strong>
+                  <span>Answer a few quick questions.</span>
+                </Link>
+                <Link className="helper tone-orange" href="/spin">
+                  <Dices size={26} aria-hidden="true" />
+                  <strong>Spin the wheel</strong>
+                  <span>Let luck choose the place.</span>
+                </Link>
+              </div>
+            </section>
+          )}
           <section className="account-details" aria-labelledby="details">
             <h2 id="details">Account details</h2>
             <dl>
@@ -229,8 +235,13 @@ export function AccountHome({
               variant="outline"
               onClick={async () => {
                 const problem = await signOut();
-                if (problem) setNotice(problem);
-                else signedOut();
+                if (problem) {
+                  setNotice(problem);
+                  return;
+                }
+                signedOut();
+                // Forget the pages kept for this role, redirects included.
+                router.refresh();
               }}
             >
               <LogOut size={17} aria-hidden="true" /> Sign out

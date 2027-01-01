@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { insert, member, newPlace, password, remove, reviewText, select, update } from "./data";
+import { insert, member, newPlace, newVenue, password, remove, reviewText, select, update } from "./data";
 import { signIn } from "./pages";
 
 // Pages must not wait for Google's servers.
@@ -349,7 +349,7 @@ test("business owners and visitors sign in with their own words and go to their 
   await expect(page.getByText("Sign in to manage your place.")).toBeVisible();
   await signIn(page, email);
   await expect(page).toHaveURL("/business");
-  await expect(page.getByRole("heading", { name: "Find your place" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Complete your business profile." })).toBeVisible();
 
   // Links for businesses choose it already. Someone who says otherwise stays on their account.
   await page.context().clearCookies();
@@ -365,7 +365,7 @@ test("a business owner signs up, and the emailed link leads to their business", 
   await page.goto("/account");
   await page.getByRole("radio", { name: "Business owner" }).check();
   await page.getByRole("button", { name: "Create an account" }).click();
-  await expect(page.getByText("then tell us which place is yours")).toBeVisible();
+  await expect(page.getByText("then complete your business profile")).toBeVisible();
   await page.getByLabel("Business name").fill("E2E Lanes");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Phone number").fill("call me");
@@ -373,21 +373,32 @@ test("a business owner signs up, and the emailed link leads to their business", 
   await page.getByLabel("Confirm password").fill(password);
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Create account", exact: true }).click();
-  await expect(page.getByText("Enter a phone number.")).toBeVisible();
-  await page.getByLabel("Phone number").fill("0522 11 22 33");
+  const phone = page.getByLabel("Phone number");
+  await expect(phone).toBeFocused();
+  await expect(phone).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText("Check the number and its country code.")).toBeVisible();
+  // A number with its own code moves the list to its country.
+  const country = page.getByLabel("Country calling code");
+  await expect(country).toHaveValue("MA");
+  await phone.fill("+33 1 23 45 67 89");
+  await phone.blur();
+  await expect(country).toHaveValue("FR");
+  await expect(phone).toHaveValue("01 23 45 67 89");
+  await phone.fill("05 22 11 22 33");
+  await country.selectOption("MA");
   const sent = page.waitForRequest("**/api/auth/sign-up/email");
   await page.getByRole("button", { name: "Create account", exact: true }).click();
   expect((await sent).postDataJSON().callbackURL).toBe("/account?next=%2Fbusiness");
   await expect(page.getByText("Open the link we sent you")).toBeVisible();
   // Choosing it gives no rights: an administrator still has to approve the place.
-  expect(await select("users", { email })).toMatchObject([{ role: "member" }]);
+  expect(await select("users", { email })).toMatchObject([{ role: "member", phone: "+212522112233" }]);
 
-  // What they told us is already there when they ask for their place.
+  // What they told us is already there when they complete their profile.
   await update("users", { email_verified: true }, { email });
-  await page.goto(`/account?next=${encodeURIComponent("/business?section=add&place=new")}`);
+  await page.goto("/account?next=/business");
   await signIn(page, email);
   await expect(page.getByLabel("Business name")).toHaveValue("E2E Lanes");
-  await expect(page.getByLabel("Your phone number")).toHaveValue("0522 11 22 33");
+  await expect(page.getByLabel("Your phone number")).toHaveCount(0);
 });
 
 test("Google keeps the choice of business owner", async ({ page }) => {
@@ -482,11 +493,79 @@ test("an administrator adds a place with a photo, then hides it", async ({ page 
   expect((await page.request.get(`/places/${place.slug}`)).status()).toBe(404);
 });
 
-test("the dashboard is closed to members", async ({ page }) => {
-  await page.goto("/account?next=/admin");
+const visitorPages = ["/", "/explore", "/plan", "/spin", "/deals", "/about", "/saved"];
+// Where the server sends someone, without following it.
+const sentTo = async (page: Page, path: string) => {
+  const reply = await page.request.get(path, { maxRedirects: 0 });
+  const { location } = reply.headers();
+  return location ? new URL(location, reply.url()).pathname : reply.status();
+};
+
+test("the dashboard is closed to members and to people who are not signed in", async ({ page }) => {
+  await page.goto("/admin?section=users");
+  await expect(page).toHaveURL(`/account?next=${encodeURIComponent("/admin?section=users")}`);
   await signIn(page, (await member()).email);
-  await expect(page.getByRole("heading", { name: "Admin access required" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "You’re in." })).toBeVisible();
+  expect(await sentTo(page, "/admin")).toBe("/");
   expect((await page.request.get("/api/admin/places")).status()).toBe(403);
+  for (const path of visitorPages) expect(await sentTo(page, path), path).toBe(200);
+  // They can still apply there.
+  expect(await sentTo(page, "/business")).toBe(200);
+});
+
+test("a page renews the access token from the refresh token, and signing out removes both", async ({ page }) => {
+  await page.goto("/account");
+  await signIn(page, (await member()).email);
+  await expect(page.getByRole("heading", { name: "You’re in." })).toBeVisible();
+  const [access, refresh] = ["better-auth.session_data", "better-auth.session_token"];
+  const cookie = async (name: string) => (await page.context().cookies()).find((one) => one.name === name);
+  expect(await cookie(access)).toMatchObject({ httpOnly: true, sameSite: "Lax" });
+  expect(await cookie(refresh)).toMatchObject({ httpOnly: true, sameSite: "Lax" });
+  // As if five minutes had passed.
+  await page.context().clearCookies({ name: access });
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "You’re in." })).toBeVisible();
+  await expect.poll(async () => (await cookie(access))?.value.split(".").length).toBe(3);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
+  expect(await cookie(access)).toBeUndefined();
+  expect(await cookie(refresh)).toBeUndefined();
+});
+
+test("an administrator lands on the dashboard and stays out of the visitors' pages", async ({ page }) => {
+  const [admin, place] = await Promise.all([member({ admin: true }), newPlace()]);
+  await page.goto("/account?next=/deals");
+  await signIn(page, admin.email);
+  await expect(page).toHaveURL("/admin");
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  for (const path of [...visitorPages, "/business"]) expect(await sentTo(page, path), path).toBe("/admin");
+  const menu = page.getByRole("navigation", { name: /^(Main|Mobile) navigation$/ }).filter({ visible: true });
+  await expect(menu.getByRole("link", { name: "Dashboard" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Plan" })).toHaveCount(0);
+  // Place pages are shared, because the dashboard links to them.
+  await page.goto(`/places/${place.slug}`);
+  await expect(page.getByRole("heading", { name: place.name })).toBeVisible();
+
+  // Signing out opens the visitors' pages again.
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
+  await menu.getByRole("link", { name: "Plan" }).click();
+  await expect(page).toHaveURL("/plan");
+});
+
+test("a business lands on its dashboard and stays out of the other pages", async ({ page }) => {
+  const { owner, place } = await newVenue();
+  await page.goto("/account");
+  await signIn(page, owner.email);
+  await expect(page).toHaveURL("/business");
+  await expect(page.getByRole("link", { name: place.name, exact: true })).toBeVisible();
+  for (const path of [...visitorPages, "/admin"]) expect(await sentTo(page, path), path).toBe("/business");
+  expect((await page.request.get("/api/admin/places")).status()).toBe(403);
+  // The account page stays open, to sign out or delete the account.
+  await page.goto("/account");
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Need an idea?" })).toHaveCount(0);
 });
 
 test("a business claims its place, is approved, and changes its page", async ({ page, browser }) => {
@@ -503,7 +582,7 @@ test("a business claims its place, is approved, and changes its page", async ({ 
   await page.getByLabel("How can we check that you run it?").fill("I am the manager.");
   await page.getByRole("button", { name: "Send my request" }).click();
   await expect(page.locator(".notice")).toContainText("Request sent.");
-  await expect(page.getByRole("region", { name: "Your requests" })).toContainText("Waiting for our answer");
+  await expect(page.getByRole("region", { name: "Your requests" })).toContainText("Not confirmed yet");
 
   const desk = await (await browser.newContext()).newPage();
   await desk.goto(`/account?next=${encodeURIComponent("/admin?section=requests&status=pending")}`);
@@ -543,49 +622,156 @@ test("a business claims its place, is approved, and changes its page", async ({ 
   await expect(page.getByText(/Information reviewed/)).toBeVisible();
 });
 
-test("a new place is refused with a reason, then approved as a draft", async ({ page, browser }) => {
+test("a business completes its profile, is refused once, then confirmed and found in search", async ({ page, browser }) => {
   const [owner, admin] = await Promise.all([member(), member({ admin: true })]);
   const name = `Studio ${crypto.randomUUID().slice(0, 8)}`;
   await page.goto("/account?next=/business");
   await signIn(page, owner.email);
+  const main = page.getByRole("main");
+  await expect(main.locator("[aria-current=step]")).toContainText("Complete your profile");
+  await main.getByLabel("Business name").fill(name);
+  await main.getByLabel("Business type").selectOption("Culture");
+  await main.getByLabel("Neighborhood").selectOption("Anfa");
+  await main.getByLabel("Address").fill("12 rue du Port");
+  // This account was not opened with the business form, so we have no number yet.
+  await main.getByLabel("Your phone number").fill("0522 11 22 33");
+  await main.getByLabel("Business phone number").fill("0522112233");
+  await main.getByLabel("Business email").fill("hello@studio.test");
+  await main.getByLabel("Instagram").fill("https://evil.test/studio");
+  await main.getByLabel("TikTok").fill("@studio");
+  await main.getByLabel("Availability").selectOption("Free");
+  await main.getByLabel("Price from, per person").fill("80");
+  await main.getByLabel("Bracelet").check();
+  await main.getByLabel("Kid-friendly").check();
+  await main.getByLabel("Wi-Fi").check();
+  await main
+    .getByLabel(/Add photos/)
+    .setInputFiles(["public/images/hassan-ii-mosque.webp", "public/images/bowling-lanes.jpg"]);
+  await expect(main.getByRole("button", { name: "Remove photo 2" })).toBeVisible();
+  const send = main.getByRole("button", { name: "Send my profile" });
+  // A link to somewhere else is not an Instagram page.
+  await send.click();
+  await expect(main.getByLabel("Instagram")).toBeFocused();
+  await main.getByLabel("Instagram").fill("@studio");
+  await send.click();
+  await expect(page.locator(".notice")).toContainText("Choose at least one day");
+  await main.getByRole("checkbox", { name: "Monday" }).check();
+  await send.click();
+  await expect(page.getByRole("heading", { name: "Your profile is being checked." })).toBeVisible();
+  await expect(main.locator("[aria-current=step]")).toContainText("Our team confirms it");
+  await expect(send).toHaveCount(0);
+
   const desk = await (await browser.newContext()).newPage();
   await desk.goto(`/account?next=${encodeURIComponent("/admin?section=requests")}`);
   await signIn(desk, admin.email);
-  async function ask() {
-    await page.getByLabel("Search by name").fill(name);
-    await expect(page.getByText(`We don’t list “${name}” yet.`)).toBeVisible();
-    await page.getByRole("link", { name: "My place isn’t listed" }).click();
-    await page.getByLabel("Name of the place").fill(name);
-    await page.getByLabel("Category").selectOption("Culture");
-    await page.getByRole("main").getByLabel("Neighborhood").selectOption("Anfa");
-    await page.getByLabel("Address").fill("12 rue du Port");
-    await page.getByLabel("Business name").fill("Studio SARL");
-    await page.getByLabel("Your phone number").fill("0522 11 22 33");
-    await page.getByLabel("How can we check that you run it?").fill("I am the manager.");
-    await page.getByRole("button", { name: "Send my request" }).click();
-    await expect(page.getByText("Waiting for our answer")).toBeVisible();
-    await desk.reload();
-  }
-  await ask();
+  const request = desk.getByRole("article").filter({ hasText: name });
+  await expect(request).toContainText("From 80 MAD per person");
+  await expect(request.getByRole("link", { name: "TikTok" })).toHaveAttribute(
+    "href",
+    "https://www.tiktok.com/@studio",
+  );
+  await expect(request.getByRole("link", { name: "Open photo 2" })).toBeVisible();
   await desk.getByRole("button", { name: `Refuse the request for ${name}` }).click();
-  await desk.getByLabel(/Why you refuse/).fill("Send us a work email.");
+  await desk.getByLabel(/Why you refuse/).fill("Which floor?");
   await desk.getByRole("button", { name: "Refuse", exact: true }).click();
   await expect(desk.locator(".notice")).toContainText("Request refused.");
-  await page.goto("/business");
-  await expect(page.getByText("Send us a work email.")).toBeVisible();
 
-  await ask();
+  // They correct what they sent, instead of starting again.
+  await page.goto("/business");
+  await expect(page.getByText("Which floor?")).toBeVisible();
+  await expect(main.getByLabel("Business name")).toHaveValue(name);
+  await expect(main.getByRole("button", { name: "Remove photo 2" })).toBeVisible();
+  await main.getByLabel("Address").fill("12 rue du Port, 2nd floor");
+  await main.getByLabel("Your phone number").fill("0522 11 22 33");
+  await send.click();
+  await expect(page.getByText("Not confirmed yet")).toBeVisible();
+
+  await desk.reload();
   await desk.getByRole("button", { name: `Approve the request for ${name}` }).click();
   await desk.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
   await expect(desk.locator(".notice")).toContainText("now manages");
-  await page.goto("/business");
-  await expect(page.getByText("Not online yet")).toBeVisible();
-  await expect(page.getByText("Still missing: a photo, a description")).toBeVisible();
-  expect(await select("places", { name })).toMatchObject([{ published: false, address: "12 rue du Port" }]);
+  expect(await select("places", { name })).toMatchObject([
+    { published: true, address: "12 rue du Port, 2nd floor", phone: "+212522112233", price: "80" },
+  ]);
 
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.route(/^https:\/\/www\.google\.com\/maps/, (route) => route.abort());
+  await visitor.goto(`/explore?q=${encodeURIComponent(name)}`);
+  await visitor.getByRole("link", { name }).first().click();
+  await expect(visitor.getByRole("heading", { name: "Facilities" })).toBeVisible();
+  await expect(visitor.getByText("Bracelet", { exact: true })).toBeVisible();
+  await expect(visitor.getByRole("link", { name: "hello@studio.test" })).toBeVisible();
+  await expect(visitor.getByRole("link", { name: "Instagram" })).toHaveAttribute(
+    "href",
+    "https://www.instagram.com/studio",
+  );
+
+  await page.goto("/business");
   await page.getByRole("link", { name: "Business details" }).click();
+  await expect(page.getByText("Not premium")).toBeVisible();
   await page.getByLabel("Contact email").fill("studio@e2e.test");
   await page.getByRole("button", { name: "Save details" }).click();
   await expect(page.locator(".notice")).toContainText("Business details saved.");
   expect(await select("owners", { user_id: owner.id })).toMatchObject([{ email: "studio@e2e.test" }]);
+});
+
+test("an administrator switches premium on until a day, and off again", async ({ page, browser }) => {
+  const [{ owner, place }, admin] = await Promise.all([newVenue(), member({ admin: true })]);
+  await page.goto(`/account?next=${encodeURIComponent("/admin?section=owners")}`);
+  await signIn(page, admin.email);
+  await page.getByLabel("Search owners").fill(owner.email);
+  const row = page.getByRole("article").filter({ hasText: place.name });
+  await expect(row).toContainText("Not premium");
+  await row.getByRole("button", { name: /^Premium for/ }).click();
+  const form = row.getByRole("form");
+  await expect(form.getByRole("button", { name: "Save" })).toBeDisabled();
+  await form.getByLabel("Last day of premium").click();
+  await form.getByRole("button", { name: "Next month" }).click();
+  await form.getByRole("button", { name: /^15 / }).click();
+  await form.getByLabel("Amount paid").fill("500");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(page.locator(".notice")).toContainText("is premium until");
+  await expect(form).toHaveCount(0);
+  await expect(row).toContainText(/Premium until \w+ 15 /);
+  await row.getByRole("button", { name: /^Premium for/ }).click();
+  const history = row.getByRole("region", { name: "Premium history" });
+  await expect(history).toContainText("500 MAD");
+  await expect(history).toContainText(admin.email);
+
+  // Visitors see the badge, and why the place comes first.
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto(`/explore?q=${encodeURIComponent(place.name)}`);
+  await expect(visitor.getByRole("article").filter({ hasText: place.name })).toContainText("Premium");
+  await expect(visitor.getByText("Premium places come first.")).toBeVisible();
+  const counted = visitor.waitForResponse((reply) => reply.url().endsWith(`/api/places/${place.slug}/view`));
+  await visitor.goto(`/places/${place.slug}`);
+  await expect(visitor.getByText("Premium", { exact: true })).toBeVisible();
+  expect((await counted).status()).toBe(204);
+
+  const desk = await (await browser.newContext()).newPage();
+  await desk.goto("/account?next=/business");
+  await signIn(desk, owner.email);
+  await expect(desk.getByRole("article").filter({ hasText: place.name })).toContainText("1 visitor in the last 30 days");
+  await desk.getByRole("link", { name: "Business details" }).click();
+  await expect(desk.getByText(/Premium until \w+ 15 /)).toBeVisible();
+
+  // Once the day has passed, it is over without anyone doing anything.
+  await update("owners", { premium_until: "2026-01-31", premium_reminded_for: "2026-01-31" }, { user_id: owner.id });
+  await desk.reload();
+  await expect(desk.getByText("Premium ended on Saturday 31 January 2026")).toBeVisible();
+  await page.reload();
+  await page.getByLabel("Search owners").fill(owner.email);
+  await page.getByRole("combobox", { name: "Premium" }).selectOption("Ending soon");
+  await expect(row).toHaveCount(0);
+  await page.getByRole("combobox", { name: "Premium" }).selectOption("Premium ended");
+  await expect(row).toContainText("Reminder sent");
+  // A reminder about an earlier day says nothing about the new one.
+  await update("owners", { premium_until: "2099-01-31" }, { user_id: owner.id });
+  await page.reload();
+  await page.getByLabel("Search owners").fill(owner.email);
+  await row.getByRole("button", { name: /^Premium for/ }).click();
+  await expect(row).not.toContainText("Reminder sent");
+  await form.getByRole("button", { name: "Turn off premium" }).click();
+  await expect(row).toContainText("Not premium");
+  expect(await select("owners", { user_id: owner.id })).toMatchObject([{ premium_until: null }]);
 });

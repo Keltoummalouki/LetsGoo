@@ -2,17 +2,27 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Ban, Pencil, Plus, Trash2, UserCheck } from "lucide-react";
-import { desk, adminHref, plural, type Owner } from "@/lib/admin";
+import { Ban, Crown, Pencil, Plus, Trash2, UserCheck } from "lucide-react";
+import { desk, adminHref, plural, premiumState, type Owner } from "@/lib/admin";
+import { send } from "@/lib/api";
+import { dayText } from "@/lib/booking";
 import { matches } from "@/lib/discovery";
 import type { Place } from "@/lib/data";
 import { useCatalog } from "@/components/catalog-provider";
 import { Dropdown } from "@/components/dropdown";
+import { PhoneField } from "@/components/phone-field";
+import { PremiumStatus } from "@/components/premium-status";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton, SearchBox, Status, useAction } from "./parts";
+import { PremiumForm } from "./premium-form";
 import type { Directory } from "./use-directory";
 
 const list = desk("owners");
+const premiumViews = {
+  on: { label: "Premium now", states: ["on", "ending"] },
+  ending: { label: "Ending soon", states: ["ending"] },
+  ended: { label: "Premium ended", states: ["ended"] },
+};
 function OwnerForm({ owner, onSaved }: { owner?: Owner; onSaved: () => Promise<void> }) {
   const router = useRouter();
   const act = useAction();
@@ -37,7 +47,7 @@ function OwnerForm({ owner, onSaved }: { owner?: Owner; onSaved: () => Promise<v
         const values = {
           name: form.name.trim(),
           email: form.email.trim(),
-          phone: form.phone.trim(),
+          phone: form.phone,
           notes: form.notes.trim(),
         };
         const saved = await act(
@@ -60,10 +70,11 @@ function OwnerForm({ owner, onSaved }: { owner?: Owner; onSaved: () => Promise<v
           Email (optional)
           <input type="email" maxLength={254} {...field("email")} />
         </label>
-        <label>
-          Phone (optional)
-          <input type="tel" maxLength={40} {...field("phone")} />
-        </label>
+        <PhoneField
+          label="Phone (optional)"
+          value={form.phone}
+          onChange={(phone) => setForm({ ...form, phone })}
+        />
       </div>
       <label>
         Private notes (optional)
@@ -93,6 +104,8 @@ export function Owners({
   const act = useAction();
   const [search, setSearch] = useState("");
   const [state, setState] = useState("");
+  const [premium, setPremium] = useState<keyof typeof premiumViews | "">("");
+  const [premiumFor, setPremiumFor] = useState("");
   const { owners } = directory;
   const editing = owners.find((owner) => owner.id === edit);
   if (edit === "new" || editing)
@@ -100,8 +113,11 @@ export function Owners({
   const shown = owners.filter(
     (o) =>
       (!state || o.suspended === (state === "suspended")) &&
+      (!premium || premiumViews[premium].states.includes(premiumState(o.premium_until))) &&
       matches(search, o.name, o.email, o.phone),
   );
+  // Whoever has to renew first comes first.
+  if (premium) shown.sort((a, b) => (a.premium_until ?? "").localeCompare(b.premium_until ?? ""));
   async function after(done: boolean) {
     if (done) await Promise.all([directory.reload(), reload()]);
   }
@@ -113,6 +129,18 @@ export function Owners({
           <option value="">Any status</option>
           <option value="active">Active</option>
           <option value="suspended">Suspended</option>
+        </Dropdown>
+        <Dropdown
+          aria-label="Premium"
+          value={premium}
+          onChange={(e) => setPremium(e.target.value as typeof premium)}
+        >
+          <option value="">Premium or not</option>
+          {Object.entries(premiumViews).map(([value, { label }]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
         </Dropdown>
         <Link className="button button-primary" href={adminHref("owners", { edit: "new" })}>
           <Plus size={17} aria-hidden="true" /> Add owner
@@ -132,7 +160,16 @@ export function Owners({
                   <Status tone={owner.suspended ? "off" : "on"}>
                     {owner.suspended ? "Suspended" : "Active"}
                   </Status>{" "}
-                  {owner.user_id && <Status tone="on">Has an account</Status>}
+                  {owner.user_id && (
+                    <>
+                      <Status tone="on">Has an account</Status>{" "}
+                      <PremiumStatus until={owner.premium_until} />{" "}
+                      {owner.premium_until &&
+                        owner.premium_reminded_for === owner.premium_until && (
+                          <Status tone="warn">Reminder sent</Status>
+                        )}
+                    </>
+                  )}
                 </h3>
                 <p>
                   {[owner.email, owner.phone].filter(Boolean).join(" · ") || "No contact details"}
@@ -156,6 +193,16 @@ export function Owners({
                 >
                   <Pencil size={16} aria-hidden="true" /> Edit
                 </Link>
+                {owner.user_id && (
+                  <Button
+                    variant="ghost"
+                    aria-label={`Premium for ${owner.name}`}
+                    aria-expanded={premiumFor === owner.id}
+                    onClick={() => setPremiumFor(premiumFor === owner.id ? "" : owner.id)}
+                  >
+                    <Crown size={16} aria-hidden="true" /> Premium
+                  </Button>
+                )}
                 <ConfirmButton
                   icon={owner.suspended ? <UserCheck size={16} /> : <Ban size={16} />}
                   label={owner.suspended ? "Reactivate" : "Suspend"}
@@ -186,7 +233,7 @@ export function Owners({
                     label="Delete"
                     name={owner.name}
                     question={`Delete ${owner.name}?`}
-                    detail="This also deletes their contact details. It can’t be undone."
+                    detail="This also deletes their contact details and premium history. It can’t be undone."
                     confirm="Delete owner"
                     danger
                     onConfirm={async () =>
@@ -195,6 +242,22 @@ export function Owners({
                   />
                 )}
               </div>
+              {premiumFor === owner.id && (
+                <PremiumForm
+                  owner={owner}
+                  onCancel={() => setPremiumFor("")}
+                  onSave={async (change) => {
+                    const saved = await act(
+                      send("PUT", `/admin/owners/${owner.id}/premium`, change),
+                      change.until
+                        ? `${owner.name} is premium until ${dayText(change.until)}.`
+                        : `${owner.name} is no longer premium.`,
+                    );
+                    if (saved) setPremiumFor("");
+                    await after(saved);
+                  }}
+                />
+              )}
             </article>
           );
         })}

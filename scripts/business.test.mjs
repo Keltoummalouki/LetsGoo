@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { businessHref, explain, ownerChanges } from "../src/lib/business.ts";
+import { businessHref, explain, isPremium, ownerChanges } from "../src/lib/business.ts";
 import { changedByOwner, changedValues, demoPlaces } from "../src/lib/data.ts";
 
 test("owners only send their own part of a place, without its brand", () => {
@@ -13,6 +13,12 @@ test("owners only send their own part of a place, without its brand", () => {
   for (const key of ["id", "name", "slug", "category", "neighborhood", "published", "owner_id", "verified_at"])
     assert.ok(!(key in sent), key);
   assert.ok(!("visit" in ownerChanges({ ...demoPlaces[0], visit: null })));
+});
+test("premium lasts through its last day in Casablanca", () => {
+  // Midnight in Casablanca, where the clock follows UTC in January 2027.
+  assert.equal(isPremium("2027-01-31", new Date("2027-01-31T23:59:00Z")), true);
+  assert.equal(isPremium("2027-01-31", new Date("2027-02-01T00:01:00Z")), false);
+  assert.equal(isPremium(null), false);
 });
 test("only edited values are sent", () => {
   const before = { price: 10, audience: ["Solo"], tips: "" };

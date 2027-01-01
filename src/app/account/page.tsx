@@ -9,6 +9,7 @@ import { AccountHome } from "@/components/account-home";
 import { GoogleButton } from "@/components/google-button";
 import { LoadingSkeleton } from "@/components/loading-skeleton";
 import { PasswordField } from "@/components/password-field";
+import { PhoneField } from "@/components/phone-field";
 import { Button } from "@/components/ui/button";
 import { forgetGoogle, readGoogle } from "@/lib/google-return";
 import { legal, termsVersion } from "@/lib/legal";
@@ -20,6 +21,7 @@ import {
   safePath,
   takeRememberedPath,
 } from "@/lib/return-path";
+import { landing, roleOf } from "@/lib/roles";
 import { acceptTerms, requestReset, resetPassword, signIn, signUp } from "@/lib/sign-in";
 import "../account.css";
 const copy = {
@@ -41,7 +43,7 @@ const copy = {
 };
 const businessIntro = {
   signin: "Sign in to manage your place.",
-  signup: "Create your account, then tell us which place is yours.",
+  signup: "Create your account, then complete your business profile.",
   forgot: copy.forgot.intro,
 };
 const audiences = [
@@ -90,11 +92,17 @@ function Account() {
     if (user && !authLink && google.terms && user.terms_version !== google.terms)
       void acceptTerms(google.terms);
   }, [google, user, authLoading, authLink]);
+  // They have just signed in, rather than opened their account.
+  const arriving = useRef(!!google && !google.deleting);
   // Someone who came here to save or review something goes back to it once signed in.
+  // Administrators and businesses go to their dashboard instead.
   useEffect(() => {
     if (!user || authLoading || authLink) return;
     const remembered = takeRememberedPath();
-    if (next || remembered) router.replace(next || remembered);
+    const wanted = next || remembered;
+    if (!wanted && !arriving.current) return;
+    const target = landing(roleOf(user), wanted);
+    if (target) router.replace(target);
   }, [user, authLoading, authLink, next, router]);
   // When another form takes the place of this one, start from its title.
   const title = useRef<HTMLHeadingElement>(null);
@@ -133,6 +141,7 @@ function Account() {
     if (!problem) {
       if (task === "signup" && next) rememberPath(next);
       if (task === "reset") setMode("signin");
+      if (task === "signin") arriving.current = true;
       if (task === "reset" || task === "signin") await accountChanged();
       setPassword("");
       setRepeated("");
@@ -334,17 +343,13 @@ function Account() {
                 />
               </label>
               {mode === "signup" && business && (
-                <label>
-                  Phone number
-                  <input
-                    type="tel"
-                    autoComplete="tel"
-                    required
-                    maxLength={40}
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                  />
-                </label>
+                <PhoneField
+                  label="Phone number"
+                  required
+                  autoComplete="tel"
+                  value={phone}
+                  onChange={setPhone}
+                />
               )}
               {mode !== "forgot" && (
                 <div className="password-row">

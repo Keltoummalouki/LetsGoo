@@ -3,13 +3,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { adminHref, defaultCity, desk, errorText, slugify } from "@/lib/admin";
-import { changedByOwner, changedValues, type Place } from "@/lib/data";
+import { blankPlace, changedByOwner, changedValues, type Place } from "@/lib/data";
 import { visitFields } from "@/lib/visit";
 import { useCatalog } from "@/components/catalog-provider";
 import { Dropdown } from "@/components/dropdown";
 import { Button } from "@/components/ui/button";
 import {
-  checkedPhone,
   ContactFields,
   CoverPhoto,
   DetailFields,
@@ -21,28 +20,6 @@ import type { Directory } from "./use-directory";
 const list = desk("places");
 // The server keeps these itself.
 const fixed = ["id", "created_at", "owner_updated_at"];
-const blank: Omit<Place, "id"> = {
-  slug: "",
-  name: "",
-  category: "",
-  neighborhood: "",
-  description: "",
-  price: null,
-  image: "",
-  address: "",
-  hours: "",
-  transport: "",
-  parking: "",
-  tips: "",
-  audience: [],
-  outdoor: false,
-  kid_friendly: false,
-  verified_at: null,
-  website: "",
-  phone: "",
-  activities: "",
-  published: false,
-};
 
 export function PlaceForm({
   place,
@@ -64,7 +41,7 @@ export function PlaceForm({
       ) as Omit<Place, "id">;
     const city = cities.includes(defaultCity) ? defaultCity : (cities[0] ?? "");
     return {
-      ...blank,
+      ...blankPlace,
       category: categories[0] ?? "",
       neighborhood: firstArea(city),
       city,
@@ -91,8 +68,7 @@ export function PlaceForm({
       return;
     }
     try {
-      const phone = checkedPhone(form, place?.phone, e.currentTarget);
-      const payload = { ...form, ...visitFields(form.visit || {}), phone };
+      const payload = { ...form, ...visitFields(form.visit || {}) };
       const changes = place ? changedValues<Partial<Place>>(place, payload) : payload;
       setSaving(true);
       if (Object.keys(changes).length) {

@@ -1,13 +1,30 @@
 import "server-only";
 import { z } from "zod";
-import { days, reservations, routes, visitFields, type Mode, type Visit } from "@/lib/visit";
+import { readPhone } from "@/lib/phone";
+import {
+  days,
+  entryKinds,
+  facilities,
+  networks,
+  reservations,
+  routes,
+  socialLink,
+  visitFields,
+  type Mode,
+  type Network,
+  type Visit,
+} from "@/lib/visit";
 import { AppError } from "../errors";
 
 // What a place may hold. Administrators set everything, owners only their part.
 
 export const line = (max: number) => z.string().trim().max(max);
 export const name = line(80).min(1);
-export const phone = line(40).regex(/^\+?[\d\s().-]{6,}$/, "Enter a phone number.");
+// Saved in international form, such as +212612345678. Empty means it is not a real number.
+export const phone = line(40)
+  .overwrite((text) => readPhone(text)?.number ?? "")
+  .min(1, "Enter a valid phone number, with its country code.");
+export const optionalPhone = z.union([z.literal(""), phone]);
 const website = z.union([z.literal(""), z.url({ protocol: /^https?$/ }).max(500)]);
 const photo = z
   .string()
@@ -22,6 +39,15 @@ export const schedule = z.partialRecord(
     pause: z.strictObject({ start: time, end: time }).optional(),
   }),
 );
+const social = (network: Network) =>
+  line(300)
+    .transform((text, context) => {
+      const link = text && socialLink(network, text);
+      if (text && !link)
+        context.addIssue(`Enter your ${networks[network].label} name, or a link to your page.`);
+      return link;
+    })
+    .optional();
 const visit = z.strictObject({
   googleMapsUrl: line(1000).optional(),
   wazeUrl: line(1000).optional(),
@@ -42,6 +68,16 @@ const visit = z.strictObject({
     .optional(),
   reservation: z.enum(reservations).optional(),
   bookingUrl: line(1000).optional(),
+  email: z.union([z.literal(""), z.email().max(254)]).optional(),
+  social: z
+    .strictObject({
+      instagram: social("instagram"),
+      tiktok: social("tiktok"),
+      facebook: social("facebook"),
+    })
+    .optional(),
+  entry: z.array(z.enum(entryKinds)).max(entryKinds.length).optional(),
+  facilities: z.array(z.enum(facilities)).max(facilities.length).optional(),
 });
 
 // No defaults here: a partial change must not reset what it leaves out.
@@ -70,7 +106,7 @@ export const placeInput = z.strictObject({
   kid_friendly: z.boolean().optional(),
   verified_at: z.coerce.date().nullable().optional(),
   website: website.optional(),
-  phone: line(40).optional(),
+  phone: optionalPhone.optional(),
   activities: line(2000).optional(),
   published: z.boolean().optional(),
   owner_id: z.uuid().nullable().optional(),
@@ -98,6 +134,27 @@ export const ownerPlaceInput = placeInput
   .extend({ visit: visit.omit({ franchise: true }).optional() })
   .partial()
   .refine((values) => Object.keys(values).length > 0, "Send something to change.");
+
+// The profile a business completes before we confirm it. Its page goes online from this alone.
+export const proposalInput = z.strictObject({
+  name: line(160).min(1),
+  category: name,
+  city: name,
+  neighborhood: name,
+  address: line(500).min(1),
+  phone: optionalPhone.optional(),
+  price: z.number().min(0).max(1_000_000),
+  outdoor: z.boolean(),
+  kid_friendly: z.boolean(),
+  image: photo.min(1, "Add at least one photo."),
+  visit: visit
+    .omit({ franchise: true })
+    .required({ schedule: true, parking: true })
+    .refine(({ schedule }) => Object.keys(schedule).length > 0, {
+      path: ["schedule"],
+      message: "Choose at least one day when you’re open.",
+    }),
+});
 
 // The dashboard shows hours, parking and transport as text made from the visit.
 export function withVisitText<T extends { visit?: Visit | null }>(input: T): T {

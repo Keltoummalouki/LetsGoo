@@ -1,7 +1,6 @@
 "use client";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { Upload } from "lucide-react";
-import { parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js";
 import { send } from "@/lib/api";
 import type { Place } from "@/lib/data";
 import { useCatalog } from "./catalog-provider";
@@ -11,19 +10,6 @@ import { VisitEditor } from "./visit-editor";
 export type PlaceValues = Omit<Place, "id">;
 type Update = (key: keyof PlaceValues, value: unknown) => void;
 type Part = { form: PlaceValues; update: Update };
-
-// Checks a number that was changed, and returns it in international form.
-export function checkedPhone(
-  form: PlaceValues,
-  before: string | undefined,
-  element: HTMLFormElement,
-) {
-  if (!form.phone || form.phone === before) return form.phone;
-  const country = new FormData(element).get("phoneCountry") as CountryCode;
-  const phone = parsePhoneNumberFromString(form.phone, country);
-  if (!phone?.isValid()) throw new Error("Enter a valid phone number for the selected country.");
-  return phone.number;
-}
 
 export function usePhotoUpload(path: string, setForm: Dispatch<SetStateAction<PlaceValues>>) {
   const { setNotice } = useCatalog();

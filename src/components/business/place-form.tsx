@@ -8,7 +8,6 @@ import { changedValues, type Place } from "@/lib/data";
 import { useCatalog } from "@/components/catalog-provider";
 import { PlaceImage } from "@/components/place-card";
 import {
-  checkedPhone,
   ContactFields,
   CoverPhoto,
   DetailFields,
@@ -31,8 +30,7 @@ export function OwnPlaceForm({ place, onSaved }: { place: Place; onSaved: () => 
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     try {
-      const phone = checkedPhone(form, place.phone, e.currentTarget);
-      const changes = changedValues(ownerChanges(place), ownerChanges({ ...form, phone }));
+      const changes = changedValues(ownerChanges(place), ownerChanges(form));
       if (!Object.keys(changes).length) {
         setNotice("You haven’t changed anything yet.");
         return;

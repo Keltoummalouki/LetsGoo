@@ -249,6 +249,11 @@ export function ExploreView({ first }: { first?: Seed<Results> }) {
         </div>
       ) : items.length ? (
         <>
+          {!filters.sort && items.some((p) => p.premium) && (
+            <p className="list-range muted">
+              Premium places come first. Their businesses pay for this.
+            </p>
+          )}
           <div className="place-grid" aria-busy={loading}>
             {items.map((p, i) => (
               <PlaceCard key={p.id} place={p} eager={i < firstRow} />
