@@ -45,10 +45,7 @@ export default function Deals() {
         <div className="empty-state">
           <Tag size={36} aria-hidden="true" />
           <h2>Good things are on the way.</h2>
-          <p>
-            No active offers yet. In the meantime, discover places with free
-            entry.
-          </p>
+          <p>No active offers yet. In the meantime, discover places with free entry.</p>
           <Link className="button button-primary" href="/explore?entry=free">
             See free places
           </Link>

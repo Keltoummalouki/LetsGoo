@@ -19,7 +19,15 @@ import { useLoad } from "@/components/use-load";
 import "@/components/booking.css";
 
 const listHref = businessHref({ section: "passes" });
-export function Passes({ places, editing, suspended }: { places: Place[]; editing: string | null; suspended: boolean }) {
+export function Passes({
+  places,
+  editing,
+  suspended,
+}: {
+  places: Place[];
+  editing: string | null;
+  suspended: boolean;
+}) {
   const { reload: reloadCatalog } = useCatalog();
   const { data: plans, failed, reload } = useLoad<OwnPlan[]>("/business/pass-plans");
   const act = useAction(explain);
@@ -31,7 +39,8 @@ export function Passes({ places, editing, suspended }: { places: Place[]; editin
     ) : (
       <LoadingSkeleton label="Loading your passes" />
     );
-  if (!places.length) return <p className="desk-panel">You can add passes once you manage a place.</p>;
+  if (!places.length)
+    return <p className="desk-panel">You can add passes once you manage a place.</p>;
   const plan = plans.find((p) => p.id === editing);
   if (!suspended && (plan || editing === "new"))
     return <PlanForm key={editing} places={places} plan={plan} onSaved={refresh} />;
@@ -39,8 +48,14 @@ export function Passes({ places, editing, suspended }: { places: Place[]; editin
     <>
       {!suspended && (
         <section className="desk-panel">
-          <p>Day passes, monthly passes or ten-entry cards. People take one on your page, pay when they come, and you start it.</p>
-          <Link className="button button-primary add-offer" href={businessHref({ section: "passes", plan: "new" })}>
+          <p>
+            Day passes, monthly passes or ten-entry cards. People take one on your page, pay when
+            they come, and you start it.
+          </p>
+          <Link
+            className="button button-primary add-offer"
+            href={businessHref({ section: "passes", plan: "new" })}
+          >
             <Plus size={18} aria-hidden="true" /> Add a pass
           </Link>
           {plans.length > 0 && (
@@ -49,13 +64,17 @@ export function Passes({ places, editing, suspended }: { places: Place[]; editin
                 <article className="desk-row" key={p.id}>
                   <div className="desk-row-main">
                     <h3>
-                      {p.name} <Status tone={p.active ? "on" : "off"}>{p.active ? "On sale" : "Paused"}</Status>
+                      {p.name}{" "}
+                      <Status tone={p.active ? "on" : "off"}>
+                        {p.active ? "On sale" : "Paused"}
+                      </Status>
                     </h3>
                     <p>
                       {moneyText(p.price)} · {planText(p)}
                     </p>
                     <p>
-                      {places.find((place) => place.id === p.place_id)?.name} · {p.sold} taken so far
+                      {places.find((place) => place.id === p.place_id)?.name} · {p.sold} taken so
+                      far
                     </p>
                   </div>
                   <div className="desk-row-actions">
@@ -71,12 +90,23 @@ export function Passes({ places, editing, suspended }: { places: Place[]; editin
                       variant="ghost"
                       aria-label={`${p.active ? "Pause" : "Resume"} ${p.name}`}
                       onClick={async () => {
-                        const done = p.active ? "Paused. Passes already taken still work." : "People can take it again.";
-                        if (await act(send("PATCH", `/business/pass-plans/${p.id}`, { active: !p.active }), done))
+                        const done = p.active
+                          ? "Paused. Passes already taken still work."
+                          : "People can take it again.";
+                        if (
+                          await act(
+                            send("PATCH", `/business/pass-plans/${p.id}`, { active: !p.active }),
+                            done,
+                          )
+                        )
                           await refresh();
                       }}
                     >
-                      {p.active ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}{" "}
+                      {p.active ? (
+                        <Pause size={16} aria-hidden="true" />
+                      ) : (
+                        <Play size={16} aria-hidden="true" />
+                      )}{" "}
                       {p.active ? "Pause" : "Resume"}
                     </Button>
                     <ConfirmButton
@@ -88,7 +118,10 @@ export function Passes({ places, editing, suspended }: { places: Place[]; editin
                       confirm="Delete"
                       danger
                       onConfirm={async () => {
-                        if (await act(send("DELETE", `/business/pass-plans/${p.id}`), "Pass deleted.")) await refresh();
+                        if (
+                          await act(send("DELETE", `/business/pass-plans/${p.id}`), "Pass deleted.")
+                        )
+                          await refresh();
                       }}
                     />
                   </div>
@@ -98,7 +131,9 @@ export function Passes({ places, editing, suspended }: { places: Place[]; editin
           )}
         </section>
       )}
-      {(plans.length > 0 || suspended) && <Holders plans={plans} suspended={suspended} onSold={reload} />}
+      {(plans.length > 0 || suspended) && (
+        <Holders plans={plans} suspended={suspended} onSold={reload} />
+      )}
     </>
   );
 }
@@ -108,7 +143,15 @@ const views = [
   { key: "waiting", label: "To be paid", none: "No passes waiting to be paid." },
   { key: "ended", label: "Ended", none: "No ended passes." },
 ];
-function Holders({ plans, suspended, onSold }: { plans: OwnPlan[]; suspended: boolean; onSold: () => Promise<void> }) {
+function Holders({
+  plans,
+  suspended,
+  onSold,
+}: {
+  plans: OwnPlan[];
+  suspended: boolean;
+  onSold: () => Promise<void>;
+}) {
   const [view, setView] = useState(views[0]);
   const [selling, setSelling] = useState(false);
   const { data, loading, failed, reload } = useLoad<{ items: PassRow[]; more: boolean }>(
@@ -134,7 +177,12 @@ function Holders({ plans, suspended, onSold }: { plans: OwnPlan[]; suspended: bo
         ))}
       <div className="booking-views holder-views" role="group" aria-label="Show">
         {views.map((v) => (
-          <button key={v.key} type="button" aria-pressed={v.key === view.key} onClick={() => setView(v)}>
+          <button
+            key={v.key}
+            type="button"
+            aria-pressed={v.key === view.key}
+            onClick={() => setView(v)}
+          >
             {v.label}
           </button>
         ))}
@@ -151,13 +199,23 @@ function Holders({ plans, suspended, onSold }: { plans: OwnPlan[]; suspended: bo
               <Holder key={pass.id} pass={pass} suspended={suspended} onChange={reload} />
             ))}
           </div>
-          {data.more && <p>Only the latest 100 are shown. Scan a pass or type its code to find an older one.</p>}
+          {data.more && (
+            <p>Only the latest 100 are shown. Scan a pass or type its code to find an older one.</p>
+          )}
         </div>
       )}
     </section>
   );
 }
-function Holder({ pass, suspended, onChange }: { pass: PassRow; suspended: boolean; onChange: () => Promise<void> }) {
+function Holder({
+  pass,
+  suspended,
+  onChange,
+}: {
+  pass: PassRow;
+  suspended: boolean;
+  onChange: () => Promise<void>;
+}) {
   const ask = useConfirm();
   const act = useAction(explain);
   const name = pass.name || "Deleted account";
@@ -194,12 +252,19 @@ function Holder({ pass, suspended, onChange }: { pass: PassRow; suspended: boole
               detail="The pass starts today."
               confirm="Yes, start it"
               onConfirm={async () => {
-                await act(send("POST", `/business/passes/${pass.id}/activate`), "The pass is active.");
+                await act(
+                  send("POST", `/business/passes/${pass.id}/activate`),
+                  "The pass is active.",
+                );
                 await onChange();
               }}
             />
           )}
-          <Link className="button button-ghost" href={ticketPath(pass.code)} aria-label={`Show the QR code of ${name}`}>
+          <Link
+            className="button button-ghost"
+            href={ticketPath(pass.code)}
+            aria-label={`Show the QR code of ${name}`}
+          >
             <QrCode size={16} aria-hidden="true" /> QR code
           </Link>
           <Button
@@ -210,14 +275,18 @@ function Holder({ pass, suspended, onChange }: { pass: PassRow; suspended: boole
             onClick={() =>
               void ask({
                 title: `Cancel the pass of ${name}?`,
-                detail: "It stops working now. If they paid, give them back what you owe. If they took it on LetsGoo, we email them your reason.",
+                detail:
+                  "It stops working now. If they paid, give them back what you owe. If they took it on LetsGoo, we email them your reason.",
                 confirm: "Cancel the pass",
                 cancel: "Keep it",
                 danger: true,
                 answer: "Your reason",
                 run: async (reason) => {
                   if (!reason.trim()) return "Tell them why.";
-                  await act(send("POST", `/business/passes/${pass.id}/cancel`, { reason }), "Pass cancelled.");
+                  await act(
+                    send("POST", `/business/passes/${pass.id}/cancel`, { reason }),
+                    "Pass cancelled.",
+                  );
                   await onChange();
                 },
               })
@@ -230,7 +299,15 @@ function Holder({ pass, suspended, onChange }: { pass: PassRow; suspended: boole
     </article>
   );
 }
-function SellPass({ plans, onClose, onSold }: { plans: OwnPlan[]; onClose: () => void; onSold: () => Promise<void> }) {
+function SellPass({
+  plans,
+  onClose,
+  onSold,
+}: {
+  plans: OwnPlan[];
+  onClose: () => void;
+  onSold: () => Promise<void>;
+}) {
   const act = useAction(explain);
   const [form, setForm] = useState({ plan_id: plans[0].id, name: "", phone: "" });
   const [busy, setBusy] = useState(false);
@@ -264,16 +341,30 @@ function SellPass({ plans, onClose, onSold }: { plans: OwnPlan[]; onClose: () =>
         </label>
         <label>
           Their name
-          <input required maxLength={80} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          <input
+            required
+            maxLength={80}
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+          />
         </label>
         <label>
           Their phone number (optional)
-          <input type="tel" maxLength={40} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+          <input
+            type="tel"
+            maxLength={40}
+            value={form.phone}
+            onChange={(e) => setForm({ ...form, phone: e.target.value })}
+          />
         </label>
       </div>
       {sold && (
         <p className="form-message" role="status">
-          Sold. <Link className="text-link" href={ticketPath(sold)}>Open its QR code</Link> and let them take a photo of it.
+          Sold.{" "}
+          <Link className="text-link" href={ticketPath(sold)}>
+            Open its QR code
+          </Link>{" "}
+          and let them take a photo of it.
         </p>
       )}
       <div className="actions">
@@ -294,7 +385,14 @@ const lengths = [
   { days: 180, label: "180 days" },
   { days: 365, label: "1 year" },
 ];
-type Draft = { place_id: string; name: string; description: string; price: string; entries: string | null; days: number };
+type Draft = {
+  place_id: string;
+  name: string;
+  description: string;
+  price: string;
+  entries: string | null;
+  days: number;
+};
 const values = (draft: Draft) => ({
   name: draft.name.trim(),
   description: draft.description.trim(),
@@ -307,19 +405,30 @@ const draftOf = (plan: OwnPlan): Draft => ({
   price: String(plan.price),
   entries: plan.entries === null ? null : String(plan.entries),
 });
-function PlanForm({ places, plan, onSaved }: { places: Place[]; plan?: OwnPlan; onSaved: () => Promise<void> }) {
+function PlanForm({
+  places,
+  plan,
+  onSaved,
+}: {
+  places: Place[];
+  plan?: OwnPlan;
+  onSaved: () => Promise<void>;
+}) {
   const router = useRouter();
   const { setNotice } = useCatalog();
   const act = useAction(explain);
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState<Draft>(() =>
-    plan ? draftOf(plan) : { place_id: places[0].id, name: "", description: "", price: "", entries: null, days: 1 },
+    plan
+      ? draftOf(plan)
+      : { place_id: places[0].id, name: "", description: "", price: "", entries: null, days: 1 },
   );
   const update = (part: Partial<Draft>) => setForm((before) => ({ ...before, ...part }));
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const changes = plan ? changedValues(values(draftOf(plan)), values(form)) : null;
-    if (changes && !Object.keys(changes).length) return setNotice("You haven’t changed anything yet.");
+    if (changes && !Object.keys(changes).length)
+      return setNotice("You haven’t changed anything yet.");
     setBusy(true);
     const saved = await act(
       changes
@@ -431,7 +540,9 @@ function PlanForm({ places, plan, onSaved }: { places: Place[]; plan?: OwnPlan; 
         </label>
       </div>
       <div className="actions">
-        <Button disabled={busy}>{busy ? "Saving…" : plan ? "Save changes" : "Save this pass"}</Button>
+        <Button disabled={busy}>
+          {busy ? "Saving…" : plan ? "Save changes" : "Save this pass"}
+        </Button>
         <Link className="button button-outline" href={listHref}>
           Cancel
         </Link>

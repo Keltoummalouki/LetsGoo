@@ -92,9 +92,7 @@ export function useCatalogData<T>(
   const ready = !!known?.has(key);
   const seeded = seed?.key === key;
   const previous =
-    latest?.data !== undefined && (latest.key === key || !seeded)
-      ? latest.data
-      : seed?.data;
+    latest?.data !== undefined && (latest.key === key || !seeded) ? latest.data : seed?.data;
   const data = ready ? (known!.get(key) as T) : previous;
   if (ready && catalog && (latest?.key !== key || latest.catalog !== catalog))
     setLatest({ catalog, key, data });
@@ -117,14 +115,8 @@ export function CatalogProvider({
   initialFacets?: Facet[] | null;
   children: ReactNode;
 }) {
-  const [store] = useState(
-    () => new CatalogStore(backend, demoPlaces, authLink, initialFacets),
-  );
-  const state = useSyncExternalStore(
-    store.subscribe,
-    store.getSnapshot,
-    store.getServerSnapshot,
-  );
+  const [store] = useState(() => new CatalogStore(backend, demoPlaces, authLink, initialFacets));
+  const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
   useEffect(() => store.start(), [store]);
   useEffect(() => {
     const check = () => {
@@ -135,10 +127,7 @@ export function CatalogProvider({
   }, [store]);
   const facets = state.catalog?.facets ?? initialFacets;
   const cities = useMemo(
-    () =>
-      [...new Set(facets?.map((facet) => facet.city))].sort((a, b) =>
-        a.localeCompare(b),
-      ),
+    () => [...new Set(facets?.map((facet) => facet.city))].sort((a, b) => a.localeCompare(b)),
     [facets],
   );
   // A reset token or a sign-in problem has been read by now, so take it out of the address.

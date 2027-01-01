@@ -64,8 +64,7 @@ export default function AccountPage() {
 function Account() {
   const router = useRouter();
   const from = safePath(useSearchParams().get("next"));
-  const { user, authLink, authLoading, accountError, retryAccount, accountChanged } =
-    useCatalog();
+  const { user, authLink, authLoading, accountError, retryAccount, accountChanged } = useCatalog();
   const [mode, setMode] = useState<keyof typeof copy>("signin"),
     [name, setName] = useState(""),
     [businessName, setBusinessName] = useState(""),
@@ -79,24 +78,16 @@ function Account() {
     [sent, setSent] = useState(false),
     [chosen, setChosen] = useState<boolean | null>(null);
   // Why this tab went to Google, if it just came back.
-  const [google] = useState(() =>
-    typeof window === "undefined" ? null : readGoogle(),
-  );
+  const [google] = useState(() => (typeof window === "undefined" ? null : readGoogle()));
   const choosingPassword = authLink === "recovery";
   // The same account serves both. This only changes the words and where people go next.
-  const business =
-    chosen ?? (forBusiness(from) || (!authLoading && !!google?.business));
+  const business = chosen ?? (forBusiness(from) || (!authLoading && !!google?.business));
   const next = destination(from, business);
   // Google can open an account in one step, so note the terms shown beside its button.
   useEffect(() => {
     if (!google || authLoading) return;
     forgetGoogle();
-    if (
-      user &&
-      !authLink &&
-      google.terms &&
-      user.terms_version !== google.terms
-    )
+    if (user && !authLink && google.terms && user.terms_version !== google.terms)
       void acceptTerms(google.terms);
   }, [google, user, authLoading, authLink]);
   // Someone who came here to save or review something goes back to it once signed in.
@@ -128,7 +119,8 @@ function Account() {
     const problem = await {
       reset: () => resetPassword(password),
       signin: () => signIn(email, password, next),
-      signup: () => signUp(
+      signup: () =>
+        signUp(
           {
             email,
             password,
@@ -173,19 +165,15 @@ function Account() {
   );
   if (user && !choosingPassword)
     return (
-      <AccountHome
-        user={user}
-        deleting={!authLink && google?.deleting === user.id}
-      >
+      <AccountHome user={user} deleting={!authLink && google?.deleting === user.id}>
         {feedback}
-        {google?.deleting &&
-          (authLink === "google" || google.deleting !== user.id) && (
-            <p role="alert" className="form-message is-error">
-              {authLink === "google"
-                ? "Google didn’t confirm it’s you, so nothing was deleted."
-                : "You chose a different Google account, so nothing was deleted."}
-            </p>
-          )}
+        {google?.deleting && (authLink === "google" || google.deleting !== user.id) && (
+          <p role="alert" className="form-message is-error">
+            {authLink === "google"
+              ? "Google didn’t confirm it’s you, so nothing was deleted."
+              : "You chose a different Google account, so nothing was deleted."}
+          </p>
+        )}
       </AccountHome>
     );
   return (
@@ -198,16 +186,9 @@ function Account() {
           <>
             <h1>Choose a new password.</h1>
             <form className="stack-form" onSubmit={submit}>
-              <PasswordField
-                label="New password"
-                isNew
-                value={password}
-                onChange={setPassword}
-              />
+              <PasswordField label="New password" isNew value={password} onChange={setPassword} />
               {feedback}
-              <Button disabled={busy}>
-                {busy ? "One moment…" : "Save new password"}
-              </Button>
+              <Button disabled={busy}>{busy ? "One moment…" : "Save new password"}</Button>
             </form>
           </>
         ) : sent ? (
@@ -221,22 +202,18 @@ function Account() {
             {/* Neither text reveals whether the email already has an account. */}
             {mode === "signup" ? (
               <p>
-                Open the link we sent you at <strong>{email}</strong> to finish
-                creating your account.
+                Open the link we sent you at <strong>{email}</strong> to finish creating your
+                account.
               </p>
             ) : (
               <p>
-                If <strong>{email}</strong> has an account, a link to choose a
-                new password is on its way.
+                If <strong>{email}</strong> has an account, a link to choose a new password is on
+                its way.
               </p>
             )}
             <p className="muted">
               Nothing there? Check your spam folder, or{" "}
-              <button
-                type="button"
-                className="inline-button"
-                onClick={() => switchMode(mode)}
-              >
+              <button type="button" className="inline-button" onClick={() => switchMode(mode)}>
                 use another email
               </button>
               .
@@ -415,18 +392,15 @@ function Account() {
                 </>
               )}
               {feedback}
-              <Button disabled={busy}>
-                {busy ? "One moment…" : copy[mode].action}
-              </Button>
+              <Button disabled={busy}>{busy ? "One moment…" : copy[mode].action}</Button>
               {mode === "signup" && (
                 <small className="account-law">
                   We use your{" "}
                   {business
                     ? "email to run your account, and your business name and phone number to reach you about your place"
                     : "name and email to run your account"}
-                  . Under{" "}
-                  <span className="whitespace-nowrap">law 09-08</span> you can
-                  see, correct or delete your data, or object to its use.
+                  . Under <span className="whitespace-nowrap">law 09-08</span> you can see, correct
+                  or delete your data, or object to its use.
                   {legal.cndpReceipt && ` CNDP receipt: ${legal.cndpReceipt}.`}
                 </small>
               )}
@@ -439,9 +413,7 @@ function Account() {
               <button
                 type="button"
                 className="text-button"
-                onClick={() =>
-                  switchMode(mode === "signin" ? "signup" : "signin")
-                }
+                onClick={() => switchMode(mode === "signin" ? "signup" : "signin")}
               >
                 {mode === "signin"
                   ? "Create an account"

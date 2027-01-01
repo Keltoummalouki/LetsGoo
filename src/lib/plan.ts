@@ -37,8 +37,7 @@ function whole(text: string | null, min: number, max: number) {
   const value = Number(text);
   return value >= min && value <= max ? value : undefined;
 }
-const yesNo = (text: string | null) =>
-  text === "yes" ? true : text === "no" ? false : undefined;
+const yesNo = (text: string | null) => (text === "yes" ? true : text === "no" ? false : undefined);
 
 // Answers live in the URL, so a result can be shared and the back button works.
 export function readAnswers(params: Params): Answers {
@@ -102,23 +101,27 @@ const youngAge = 30;
 const calmAge = 50;
 
 const activitiesOf = (place: Candidate) =>
-  place.activities.split(",").map((name) => name.trim()).filter(Boolean);
+  place.activities
+    .split(",")
+    .map((name) => name.trim())
+    .filter(Boolean);
 
 export type Reason = { good: boolean; text: string };
 type Judged = { score: number; reason?: Reason };
 
-const withChildren = (plan: Plan) =>
-  plan.kids || (plan.age !== undefined && plan.age < childAge);
+const withChildren = (plan: Plan) => plan.kids || (plan.age !== undefined && plan.age < childAge);
 
 function judgeAge(plan: Plan, activities: string[]): Judged {
   const share = (words: RegExp) =>
     activities.filter((name) => words.test(name)).length / (activities.length || 1);
-  if (withChildren(plan))
-    return { score: 12 * share(forChildren) + 6 * share(lively) };
+  if (withChildren(plan)) return { score: 12 * share(forChildren) + 6 * share(lively) };
   if (plan.age === undefined) return { score: 0 };
   if (plan.age < youngAge) {
     const score = 12 * share(lively);
-    return { score, reason: score >= 6 ? { good: true, text: "Lively, for a young group" } : undefined };
+    return {
+      score,
+      reason: score >= 6 ? { good: true, text: "Lively, for a young group" } : undefined,
+    };
   }
   if (plan.age < calmAge) return { score: 0 };
   const score = 12 * share(calm) - 15 * share(lively);
@@ -135,7 +138,10 @@ function judgeTravel(plan: Plan, place: Candidate): Judged {
     return { score: 5, reason: { good: true, text: parking } };
   }
   if (carOnly)
-    return { score: -25, reason: { good: false, text: "Hard to reach without a car; plan a taxi" } };
+    return {
+      score: -25,
+      reason: { good: false, text: "Hard to reach without a car; plan a taxi" },
+    };
   // Written by visitFields() in visit.ts: "Tramway · Line: T2 · Station: Anfa Clubs".
   const route = place.transport
     .split("\n")
@@ -184,15 +190,9 @@ export function suggest(plan: Plan, places: Candidate[], count = 3): Suggestion[
     .filter((place) => allowed(plan, place))
     .map((place) => {
       const activities = activitiesOf(place);
-      const suitable = activities.filter(
-        (name) => withChildren(plan) || !childrenOnly.test(name),
-      );
-      const met = plan.moods.filter((mood) =>
-        suitable.some((name) => moodWords[mood].test(name)),
-      );
-      const fitting = suitable.filter((name) =>
-        met.some((mood) => moodWords[mood].test(name)),
-      );
+      const suitable = activities.filter((name) => withChildren(plan) || !childrenOnly.test(name));
+      const met = plan.moods.filter((mood) => suitable.some((name) => moodWords[mood].test(name)));
+      const fitting = suitable.filter((name) => met.some((mood) => moodWords[mood].test(name)));
       const fitsMood = fitting.length > 0;
       const age = judgeAge(plan, activities);
       const travel = judgeTravel(plan, place);

@@ -30,9 +30,7 @@ export function HomeHero() {
           <br />a good <span className="hero-story">story.</span>
           <Sparks />
         </h1>
-        <p className="hero-lead">
-          Find places, activities and deals around you.
-        </p>
+        <p className="hero-lead">Find places, activities and deals around you.</p>
         <p className="hero-tag">
           <span>Less searching. More exploring.</span>
           <Sparks />

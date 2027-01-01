@@ -22,7 +22,11 @@ export function useTimePicker(offer: BookableOffer, path: string) {
   const [people, setPeople] = useState(Math.min(2, mostPeople(offer)));
   const [date, setDate] = useState("");
   const [start, setStart] = useState("");
-  const query = new URLSearchParams({ minutes: `${minutes}`, people: `${people}`, ...(date && { date }) });
+  const query = new URLSearchParams({
+    minutes: `${minutes}`,
+    people: `${people}`,
+    ...(date && { date }),
+  });
   const times = useLoad<Times>(`${path}/${offer.id}/times?${query}`);
   // A time that no longer fits these people or this duration is not chosen anymore.
   const chosen = times.data?.times.find((time) => time.start === start && time.free);
@@ -38,7 +42,8 @@ export function useTimePicker(offer: BookableOffer, path: string) {
     setDate,
     setStart,
     times,
-    chosen: !times.loading && times.data?.date && chosen ? { ...chosen, date: times.data.date } : null,
+    chosen:
+      !times.loading && times.data?.date && chosen ? { ...chosen, date: times.data.date } : null,
     total: totalFor(offer, rate, people),
   };
 }
@@ -108,31 +113,35 @@ export function TimePicker({ picker }: { picker: Picker }) {
       ) : !data ? (
         <p role="status">Loading the times…</p>
       ) : !data.date ? (
-        <p role="status">{loading ? "Loading the times…" : "Nothing is free in the next two months."}</p>
+        <p role="status">
+          {loading ? "Loading the times…" : "Nothing is free in the next two months."}
+        </p>
       ) : (
         <>
           <fieldset className="choices day-strip" aria-busy={loading}>
             <legend>Which day?</legend>
             <div>
-              {(data.days.includes(data.date) ? data.days : [data.date, ...data.days].sort()).map((day) => {
-                const [name, number, month] = dayText(day, "short").split(" ");
-                return (
-                  <label key={day} className="choice">
-                    <input
-                      type="radio"
-                      name={`${id}-day`}
-                      aria-label={dayText(day)}
-                      checked={day === picker.day}
-                      onChange={() => picker.setDate(day)}
-                    />
-                    <span>
-                      <small>{name}</small>
-                      <strong>{number}</strong>
-                      <small>{month}</small>
-                    </span>
-                  </label>
-                );
-              })}
+              {(data.days.includes(data.date) ? data.days : [data.date, ...data.days].sort()).map(
+                (day) => {
+                  const [name, number, month] = dayText(day, "short").split(" ");
+                  return (
+                    <label key={day} className="choice">
+                      <input
+                        type="radio"
+                        name={`${id}-day`}
+                        aria-label={dayText(day)}
+                        checked={day === picker.day}
+                        onChange={() => picker.setDate(day)}
+                      />
+                      <span>
+                        <small>{name}</small>
+                        <strong>{number}</strong>
+                        <small>{month}</small>
+                      </span>
+                    </label>
+                  );
+                },
+              )}
             </div>
           </fieldset>
           <fieldset className="choices" aria-busy={loading}>
@@ -150,7 +159,13 @@ export function TimePicker({ picker }: { picker: Picker }) {
                   />
                   <span>
                     <strong>{time.time}</strong>
-                    <small>{!time.left ? "Full" : !time.free ? `Only ${time.left} left` : `${time.left} left`}</small>
+                    <small>
+                      {!time.left
+                        ? "Full"
+                        : !time.free
+                          ? `Only ${time.left} left`
+                          : `${time.left} left`}
+                    </small>
                   </span>
                 </label>
               ))
@@ -166,6 +181,7 @@ export function TimePicker({ picker }: { picker: Picker }) {
 
 // What a booking costs, in the words of its offer.
 export function ratesText(offer: BookableOffer) {
-  const each = offer.price_per === "person" ? "per person" : `per group of up to ${offer.max_people}`;
+  const each =
+    offer.price_per === "person" ? "per person" : `per group of up to ${offer.max_people}`;
   return `${offer.rates.map((rate) => `${durationText(rate.minutes)}: ${moneyText(rate.price)}`).join(" · ")} · ${each}`;
 }

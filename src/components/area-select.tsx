@@ -34,8 +34,7 @@ export function AreaSelect({
     return byCity;
   }, [facets]);
   const several = cities.length > 1;
-  const listed = (city: string) =>
-    [...(areas.get(city) ?? [])].sort((a, b) => a.localeCompare(b));
+  const listed = (city: string) => [...(areas.get(city) ?? [])].sort((a, b) => a.localeCompare(b));
   // Links shared before there were several cities name only the neighborhood.
   const selected: Where = !several
     ? { city: value.city === cities[0] ? "" : value.city, area: value.area }
@@ -58,9 +57,7 @@ export function AreaSelect({
         onChange={(e) => onChange(decode(e.target.value))}
       >
         <option value="">{several ? "All cities" : (cities[0] ?? defaultCity)}</option>
-        {!known && (
-          <option value={encode(selected)}>{selected.area || selected.city}</option>
-        )}
+        {!known && <option value={encode(selected)}>{selected.area || selected.city}</option>}
         {several
           ? cities.map((city) => (
               <optgroup key={city} label={city}>

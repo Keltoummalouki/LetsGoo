@@ -35,7 +35,13 @@ const schema = z
   })
   .refine(
     (env) => {
-      const set = [env.S3_ENDPOINT, env.S3_BUCKET, env.S3_ACCESS_KEY_ID, env.S3_SECRET_ACCESS_KEY, env.NEXT_PUBLIC_PHOTOS_URL].filter(Boolean);
+      const set = [
+        env.S3_ENDPOINT,
+        env.S3_BUCKET,
+        env.S3_ACCESS_KEY_ID,
+        env.S3_SECRET_ACCESS_KEY,
+        env.NEXT_PUBLIC_PHOTOS_URL,
+      ].filter(Boolean);
       return set.length === 0 || set.length === 5;
     },
     { path: ["S3_ENDPOINT"], error: "Set every photo storage value, or none." },

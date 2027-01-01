@@ -46,7 +46,10 @@ const visit = z.strictObject({
 
 // No defaults here: a partial change must not reset what it leaves out.
 export const placeInput = z.strictObject({
-  slug: z.string().max(120).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use small letters, numbers and hyphens."),
+  slug: z
+    .string()
+    .max(120)
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use small letters, numbers and hyphens."),
   name: line(160).min(1),
   category: name,
   neighborhood: name,
@@ -59,7 +62,10 @@ export const placeInput = z.strictObject({
   transport: line(2000).optional(),
   parking: line(500).optional(),
   tips: line(2000).optional(),
-  audience: z.array(z.enum(["Solo", "Couple", "Friends", "Family"])).max(4).optional(),
+  audience: z
+    .array(z.enum(["Solo", "Couple", "Friends", "Family"]))
+    .max(4)
+    .optional(),
   outdoor: z.boolean().optional(),
   kid_friendly: z.boolean().optional(),
   verified_at: z.coerce.date().nullable().optional(),

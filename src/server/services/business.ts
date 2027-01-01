@@ -81,7 +81,10 @@ export async function business(actor: Actor) {
 export async function choices() {
   const db = getDb();
   const [kinds, areas] = await Promise.all([
-    db.select().from(categories).orderBy(sql`${categories.name} collate "und-x-icu"`),
+    db
+      .select()
+      .from(categories)
+      .orderBy(sql`${categories.name} collate "und-x-icu"`),
     db
       .select()
       .from(neighborhoods)
@@ -97,7 +100,11 @@ export const profileInput = z
 export async function changeProfile(actor: Actor, input: z.infer<typeof profileInput>) {
   const db = getDb();
   const { id } = await activeOwner(db, actor);
-  const [owner] = await db.update(owners).set(input).where(eq(owners.id, id)).returning(ownerColumns);
+  const [owner] = await db
+    .update(owners)
+    .set(input)
+    .where(eq(owners.id, id))
+    .returning(ownerColumns);
   return owner;
 }
 
@@ -131,7 +138,11 @@ export async function requestPlace(actor: Actor, input: z.infer<typeof placeRequ
       if (current?.user_id === actor.id)
         throw new AppError(409, "already_yours", "You already manage this place.");
       if (current?.user_id)
-        throw new AppError(409, "managed", "Someone already manages this place. If that’s wrong, contact us.");
+        throw new AppError(
+          409,
+          "managed",
+          "Someone already manages this place. If that’s wrong, contact us.",
+        );
     }
     if (input.proposal && !(await canBeFiled(tx, input.proposal)))
       throw new AppError(400, "invalid", "Choose a category and neighborhood from the lists.");
@@ -142,7 +153,11 @@ export async function requestPlace(actor: Actor, input: z.infer<typeof placeRequ
       .onConflictDoNothing()
       .returning({ id: placeRequests.id, status: placeRequests.status });
     if (!request)
-      throw new AppError(409, "already_exists", "You’ve already asked for this place. We’ll answer soon.");
+      throw new AppError(
+        409,
+        "already_exists",
+        "You’ve already asked for this place. We’ll answer soon.",
+      );
     return request;
   });
 }

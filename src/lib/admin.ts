@@ -37,13 +37,9 @@ export type PlaceRequest = {
 };
 export { defaultCity } from "./data.ts";
 
-export function adminHref(
-  section: string,
-  params: Record<string, string | undefined> = {},
-) {
+export function adminHref(section: string, params: Record<string, string | undefined> = {}) {
   const query = new URLSearchParams({ section });
-  for (const [key, value] of Object.entries(params))
-    if (value) query.set(key, value);
+  for (const [key, value] of Object.entries(params)) if (value) query.set(key, value);
   return `/admin?${query}`;
 }
 export function slugify(name: string) {
@@ -74,8 +70,7 @@ export const desk = (list: string) => {
   };
 };
 export function errorText({ code, message, fields }: Problem) {
-  if (code === "in_use")
-    return "This is still in use. Move or remove what depends on it first.";
+  if (code === "in_use") return "This is still in use. Move or remove what depends on it first.";
   if (code === "already_exists") return "That name or link is already used.";
   if (code === "signed_out" || code === "not_allowed")
     return "This account is not allowed to do that. Sign in again as an administrator.";

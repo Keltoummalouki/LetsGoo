@@ -5,7 +5,15 @@ import { dayText, localTime, whenOf } from "@/lib/booking";
 import { bookingState, readCode, type ScannedTicket, type TicketState } from "@/lib/ticket";
 import type { Actor } from "../auth";
 import { getDb, type Queries } from "../db/client";
-import { bookingOffers, bookings, passEntries, passes, passPlans, placeCards as cards, places } from "../db/schema";
+import {
+  bookingOffers,
+  bookings,
+  passEntries,
+  passes,
+  passPlans,
+  placeCards as cards,
+  places,
+} from "../db/schema";
 import { AppError, notFound } from "../errors";
 import { anyOwner } from "./business";
 import { asTicket, passColumns } from "./passes";
@@ -31,8 +39,17 @@ const bookingColumns = {
   checked_in_at: bookings.checked_in_at,
   place: { name: places.name, slug: cards.slug, address: places.address, phone: places.phone },
 };
-type BookingColumns = Pick<typeof bookings.$inferSelect, "status" | "starts_at" | "ends_at" | "checked_in_at">;
-function bookingTicket<T extends BookingColumns>({ status, starts_at, ends_at, checked_in_at, ...booking }: T) {
+type BookingColumns = Pick<
+  typeof bookings.$inferSelect,
+  "status" | "starts_at" | "ends_at" | "checked_in_at"
+>;
+function bookingTicket<T extends BookingColumns>({
+  status,
+  starts_at,
+  ends_at,
+  checked_in_at,
+  ...booking
+}: T) {
   const now = new Date();
   const when = whenOf({ starts_at, ends_at });
   return {
@@ -43,7 +60,12 @@ function bookingTicket<T extends BookingColumns>({ status, starts_at, ends_at, c
     left: null,
     days: null,
     valid_until: null,
-    state: bookingState({ status, starts_at, ends_at, checked_in_at }, when.date, localTime(now).date, now),
+    state: bookingState(
+      { status, starts_at, ends_at, checked_in_at },
+      when.date,
+      localTime(now).date,
+      now,
+    ),
   };
 }
 async function findBooking(db: Queries, code: string, ownerId?: string) {
@@ -133,8 +155,14 @@ function refusal({ state, when, valid_until, entered }: ScannedTicket) {
 }
 // Two phones scanning the same ticket take turns, so it lets people in once.
 async function takeTurn(db: Queries, code: string) {
-  if (isPass(code)) await db.select({ id: passes.id }).from(passes).where(eq(passes.code, code)).for("update");
-  else await db.select({ id: bookings.id }).from(bookings).where(eq(bookings.code, code)).for("update");
+  if (isPass(code))
+    await db.select({ id: passes.id }).from(passes).where(eq(passes.code, code)).for("update");
+  else
+    await db
+      .select({ id: bookings.id })
+      .from(bookings)
+      .where(eq(bookings.code, code))
+      .for("update");
 }
 // A booking comes in together. A pass can bring several people, one entry each.
 export const enterInput = z.strictObject({ people: z.number().int().min(1).max(1000).default(1) });

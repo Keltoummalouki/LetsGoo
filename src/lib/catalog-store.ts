@@ -43,8 +43,7 @@ export type CatalogState = Desk & {
 };
 
 export const signInNotice = "Sign in to save places to your shortlist.";
-const accountProblem =
-  "We couldn’t load your account access or saved places. Please try again.";
+const accountProblem = "We couldn’t load your account access or saved places. Please try again.";
 
 // Discards answers for an earlier account, including late ones after sign-out.
 export class CatalogStore {
@@ -192,7 +191,14 @@ export class CatalogStore {
       ++this.deskRequest;
       this.deskOpen = false;
       this.pending.clear();
-      this.update({ ...emptyDesk, ...settled, user, admin: !!user?.admin, saved, pendingSaves: [] });
+      this.update({
+        ...emptyDesk,
+        ...settled,
+        user,
+        admin: !!user?.admin,
+        saved,
+        pendingSaves: [],
+      });
     } else
       this.update({
         ...settled,
@@ -264,8 +270,7 @@ export class CatalogStore {
           : [...new Set([...this.state.saved, id])],
       });
     } catch {
-      if (current())
-        this.setNotice("Couldn’t update your saved places. Please try again.");
+      if (current()) this.setNotice("Couldn’t update your saved places. Please try again.");
     } finally {
       if (current()) {
         this.pending.delete(id);

@@ -2,15 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  Eye,
-  EyeOff,
-  MessageSquare,
-  Pencil,
-  Plus,
-  Tag,
-  Trash2,
-} from "lucide-react";
+import { Eye, EyeOff, MessageSquare, Pencil, Plus, Tag, Trash2 } from "lucide-react";
 import { desk, adminHref, defaultCity, plural } from "@/lib/admin";
 import { matches } from "@/lib/discovery";
 import { changedByOwner, type Place } from "@/lib/data";
@@ -23,20 +15,15 @@ import { PlaceForm } from "./place-form";
 import type { Directory } from "./use-directory";
 
 const list = desk("places");
-const filters: Record<string, { label: string; test: (p: Place) => boolean }> =
-  {
-    published: { label: "Published", test: (p) => p.published },
-    draft: { label: "Drafts", test: (p) => !p.published },
-    "owner-changed": { label: "Changed by owner", test: changedByOwner },
-    "no-photo": { label: "No photo", test: (p) => !p.image },
-    "no-price": { label: "No price", test: (p) => p.price === null },
-  };
+const filters: Record<string, { label: string; test: (p: Place) => boolean }> = {
+  published: { label: "Published", test: (p) => p.published },
+  draft: { label: "Drafts", test: (p) => !p.published },
+  "owner-changed": { label: "Changed by owner", test: changedByOwner },
+  "no-photo": { label: "No photo", test: (p) => !p.image },
+  "no-price": { label: "No price", test: (p) => p.price === null },
+};
 const priceText = (price: number | null) =>
-  price === null
-    ? "Price not confirmed"
-    : price === 0
-      ? "Free"
-      : `From ${price} MAD`;
+  price === null ? "Price not confirmed" : price === 0 ? "Free" : `From ${price} MAD`;
 
 export function Places({
   places,
@@ -56,37 +43,23 @@ export function Places({
   const [category, setCategory] = useState("");
   const editing = places.find((p) => p.id === edit);
   if (edit === "new" || editing) {
-    if (directory.status !== "ready")
-      return <LoadingSkeleton label="Loading the place form" />;
+    if (directory.status !== "ready") return <LoadingSkeleton label="Loading the place form" />;
     if (!directory.categories.length || !directory.areas.length)
       return (
         <section className="desk-panel">
           <h2>Two things first</h2>
           <p>A place needs at least one category and one neighborhood.</p>
           <div className="actions">
-            <Link
-              className="button button-primary"
-              href={adminHref("categories")}
-            >
+            <Link className="button button-primary" href={adminHref("categories")}>
               Categories
             </Link>
-            <Link
-              className="button button-outline"
-              href={adminHref("locations")}
-            >
+            <Link className="button button-outline" href={adminHref("locations")}>
               Locations
             </Link>
           </div>
         </section>
       );
-    return (
-      <PlaceForm
-        key={edit}
-        place={editing}
-        places={places}
-        directory={directory}
-      />
-    );
+    return <PlaceForm key={edit} place={editing} places={places} directory={directory} />;
   }
   const shown = places.filter(
     (p) =>
@@ -124,10 +97,7 @@ export function Places({
             <option key={name}>{name}</option>
           ))}
         </Dropdown>
-        <Link
-          className="button button-primary"
-          href={adminHref("places", { edit: "new" })}
-        >
+        <Link className="button button-primary" href={adminHref("places", { edit: "new" })}>
           <Plus size={17} aria-hidden="true" /> Add place
         </Link>
       </div>
@@ -138,9 +108,7 @@ export function Places({
         {shown.map((p) => {
           const owner = directory.owners.find((o) => o.id === p.owner_id);
           const placeDeals = deals.filter((d) => d.place_id === p.id).length;
-          const placeReviews = reviews.filter(
-            (r) => r.place_id === p.id,
-          ).length;
+          const placeReviews = reviews.filter((r) => r.place_id === p.id).length;
           const hidden = p.published && owner?.suspended;
           const city = p.city && p.city !== defaultCity ? `, ${p.city}` : "";
           return (
@@ -152,11 +120,7 @@ export function Places({
                 <h3>
                   <Link href={`/places/${p.slug}`}>{p.name}</Link>{" "}
                   <Status tone={hidden ? "warn" : p.published ? "on" : "off"}>
-                    {hidden
-                      ? "Hidden, owner suspended"
-                      : p.published
-                        ? "Published"
-                        : "Draft"}
+                    {hidden ? "Hidden, owner suspended" : p.published ? "Published" : "Draft"}
                   </Status>
                 </h3>
                 <p>
@@ -194,26 +158,21 @@ export function Places({
                   aria-label={`${plural(placeReviews, "review")} of ${p.name}`}
                   href={adminHref("reviews", { place: p.id })}
                 >
-                  <MessageSquare size={16} aria-hidden="true" />{" "}
-                  {plural(placeReviews, "review")}
+                  <MessageSquare size={16} aria-hidden="true" /> {plural(placeReviews, "review")}
                 </Link>
                 <ConfirmButton
                   icon={p.published ? <EyeOff size={16} /> : <Eye size={16} />}
                   label={p.published ? "Unpublish" : "Publish"}
                   name={p.name}
                   question={
-                    p.published
-                      ? `Hide ${p.name} from visitors?`
-                      : `Show ${p.name} to visitors?`
+                    p.published ? `Hide ${p.name} from visitors?` : `Show ${p.name} to visitors?`
                   }
                   confirm={p.published ? "Unpublish" : "Publish"}
                   onConfirm={async () => {
                     if (
                       await act(
                         list.update({ id: p.id }, { published: !p.published }),
-                        p.published
-                          ? `${p.name} is hidden.`
-                          : `${p.name} is published.`,
+                        p.published ? `${p.name} is hidden.` : `${p.name} is published.`,
                       )
                     )
                       await reload();
@@ -228,13 +187,7 @@ export function Places({
                   confirm="Delete place"
                   danger
                   onConfirm={async () => {
-                    if (
-                      await act(
-                        list.remove({ id: p.id }),
-                        `${p.name} deleted.`,
-                      )
-                    )
-                      await reload();
+                    if (await act(list.remove({ id: p.id }), `${p.name} deleted.`)) await reload();
                   }}
                 />
               </div>

@@ -104,11 +104,30 @@ const named = (column: SQL | typeof places.name | typeof categories.name) =>
   sql`${column} collate "und-x-icu"`;
 
 export const resources: Record<string, Resource> = {
-  places: resource("Place", places, placeInput, [named(places.name), asc(places.id)], (p) => eq(places.id, id(p)), withVisitText),
-  deals: resource("Deal", deals, dealInput, [desc(deals.expires_at), asc(deals.id)], (p) => eq(deals.id, id(p))),
-  owners: resource("Owner", owners, ownerInput, [named(sql`${owners.name}`), asc(owners.id)], (p) => eq(owners.id, id(p))),
-  categories: resource("Category", categories, z.strictObject({ name }), [named(categories.name)], (p) => eq(categories.name, key(p, "name"))),
-  cities: resource("City", cities, z.strictObject({ name }), [named(sql`${cities.name}`)], (p) => eq(cities.name, key(p, "name"))),
+  places: resource(
+    "Place",
+    places,
+    placeInput,
+    [named(places.name), asc(places.id)],
+    (p) => eq(places.id, id(p)),
+    withVisitText,
+  ),
+  deals: resource("Deal", deals, dealInput, [desc(deals.expires_at), asc(deals.id)], (p) =>
+    eq(deals.id, id(p)),
+  ),
+  owners: resource("Owner", owners, ownerInput, [named(sql`${owners.name}`), asc(owners.id)], (p) =>
+    eq(owners.id, id(p)),
+  ),
+  categories: resource(
+    "Category",
+    categories,
+    z.strictObject({ name }),
+    [named(categories.name)],
+    (p) => eq(categories.name, key(p, "name")),
+  ),
+  cities: resource("City", cities, z.strictObject({ name }), [named(sql`${cities.name}`)], (p) =>
+    eq(cities.name, key(p, "name")),
+  ),
   neighborhoods: resource(
     "Neighborhood",
     neighborhoods,
@@ -124,7 +143,10 @@ export const resources: Record<string, Resource> = {
   },
   reports: {
     list: () =>
-      getDb().select().from(reviewReports).orderBy(desc(reviewReports.created_at), reviewReports.id),
+      getDb()
+        .select()
+        .from(reviewReports)
+        .orderBy(desc(reviewReports.created_at), reviewReports.id),
   },
 };
 
@@ -202,7 +224,10 @@ async function explainMiss(memberId: string): Promise<never> {
   throw new AppError(403, "not_allowed", "Administrator accounts cannot be changed here.");
 }
 export const suspensionInput = z.strictObject({ suspended: z.boolean() });
-export async function setSuspended(memberId: string, { suspended }: z.infer<typeof suspensionInput>) {
+export async function setSuspended(
+  memberId: string,
+  { suspended }: z.infer<typeof suspensionInput>,
+) {
   const changed = await getDb().transaction(async (tx) => {
     const rows = await tx
       .update(users)

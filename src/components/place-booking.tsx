@@ -147,7 +147,8 @@ function BookingForm({
         </p>
         {user ? (
           <Button disabled={busy || !chosen}>
-            <CalendarCheck size={18} aria-hidden="true" /> {busy ? "Booking…" : "Confirm my booking"}
+            <CalendarCheck size={18} aria-hidden="true" />{" "}
+            {busy ? "Booking…" : "Confirm my booking"}
           </Button>
         ) : (
           <SignInLink section="book" className="button button-primary">
@@ -173,7 +174,9 @@ function Booked({ place, done, onAgain }: { place: Place; done: Done; onAgain: (
         Your code: <strong className="booking-code">{done.code}</strong>
       </p>
       <p>
-        {done.total ? `Show your ticket when you arrive, and pay ${moneyText(done.total)} there.` : "Show your ticket when you arrive. It’s free."}{" "}
+        {done.total
+          ? `Show your ticket when you arrive, and pay ${moneyText(done.total)} there.`
+          : "Show your ticket when you arrive. It’s free."}{" "}
         We’ve sent it to your email too.
       </p>
       <div className="actions">

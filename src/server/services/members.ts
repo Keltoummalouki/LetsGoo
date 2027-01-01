@@ -39,10 +39,7 @@ async function mustNotManage(db: Queries, actor: Actor, placeId: string) {
 export async function savePlace(actor: Actor, placeId: string) {
   const db = getDb();
   await mustBeVisible(db, placeId);
-  await db
-    .insert(favorites)
-    .values({ user_id: actor.id, place_id: placeId })
-    .onConflictDoNothing();
+  await db.insert(favorites).values({ user_id: actor.id, place_id: placeId }).onConflictDoNothing();
 }
 export async function unsavePlace(actor: Actor, placeId: string) {
   await getDb()
@@ -70,22 +67,20 @@ export async function spendDailyLimit(db: Queries, actor: Actor, kind: keyof typ
       "daily_limit",
       `You’ve reached today’s limit for ${kind === "pass" ? "passes" : `${kind}s`}. Please try again tomorrow.`,
     );
-  await db.delete(memberActivity).where(
-    and(
-      eq(memberActivity.user_id, actor.id),
-      sql`${memberActivity.created_at} < now() - interval '1 day'`,
-    ),
-  );
+  await db
+    .delete(memberActivity)
+    .where(
+      and(
+        eq(memberActivity.user_id, actor.id),
+        sql`${memberActivity.created_at} < now() - interval '1 day'`,
+      ),
+    );
   await db.insert(memberActivity).values({ user_id: actor.id, kind });
 }
 
 const reviewText = {
   rating: z.number().int().min(1).max(5),
-  body: z
-    .string()
-    .trim()
-    .min(10, "Describe your visit in at least 10 characters.")
-    .max(2000),
+  body: z.string().trim().min(10, "Describe your visit in at least 10 characters.").max(2000),
   display_name: z
     .string()
     .trim()
@@ -106,8 +101,7 @@ export async function writeReview(actor: Actor, input: z.infer<typeof newReviewI
       .values({ ...input, user_id: actor.id, status: actor.admin ? "published" : "pending" })
       .onConflictDoNothing()
       .returning();
-    if (!review)
-      throw new AppError(409, "already_exists", "You’ve already reviewed this place.");
+    if (!review) throw new AppError(409, "already_exists", "You’ve already reviewed this place.");
     return review;
   });
 }
@@ -161,9 +155,7 @@ export async function ownReviews(actor: Actor, { place }: z.infer<typeof ownRevi
     })
     .from(reviews)
     .innerJoin(cards, eq(cards.id, reviews.place_id))
-    .where(
-      and(eq(reviews.user_id, actor.id), place ? eq(reviews.place_id, place) : undefined),
-    )
+    .where(and(eq(reviews.user_id, actor.id), place ? eq(reviews.place_id, place) : undefined))
     .orderBy(desc(reviews.created_at), reviews.id)
     .limit(5);
 }

@@ -17,21 +17,13 @@ export function useAction(explain: (problem: Problem) => string = errorText) {
       setNotice(error ? explain(error) : success);
       return !error;
     } catch {
-      setNotice(
-        "Couldn’t reach the server. Check your connection and try again.",
-      );
+      setNotice("Couldn’t reach the server. Check your connection and try again.");
       return false;
     }
   };
 }
 
-export function Status({
-  tone,
-  children,
-}: {
-  tone: "on" | "off" | "warn";
-  children: ReactNode;
-}) {
+export function Status({ tone, children }: { tone: "on" | "off" | "warn"; children: ReactNode }) {
   return <span className={`desk-status is-${tone}`}>{children}</span>;
 }
 

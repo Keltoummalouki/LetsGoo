@@ -76,8 +76,7 @@ export type Review = {
 };
 // The launch city. Rows without a city belong to it.
 export const defaultCity = "Casablanca";
-const photo = (id: string) =>
-  `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1100&q=85`;
+const photo = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1100&q=85`;
 export const demoPlaces: Place[] = [
   {
     id: "demo-7",
@@ -85,7 +84,8 @@ export const demoPlaces: Place[] = [
     name: "Knock down a few pins",
     category: "Entertainment",
     neighborhood: "Aïn Diab",
-    description: "Loud shoes, friendly rivalry, one more round. Sample listing with illustrative pricing; no booking is available.",
+    description:
+      "Loud shoes, friendly rivalry, one more round. Sample listing with illustrative pricing; no booking is available.",
     price: 80,
     image: "/images/bowling-lanes.jpg",
     address: "Aïn Diab, Casablanca — sample venue",
@@ -93,7 +93,7 @@ export const demoPlaces: Place[] = [
     transport: "Confirm the exact venue address before planning your route.",
     parking: "Availability not verified.",
     tips: "Ask about group rates and bring socks. Sample price only.",
-    audience: ["Couple","Friends","Family"],
+    audience: ["Couple", "Friends", "Family"],
     outdoor: false,
     kid_friendly: true,
     activities: "Bowling, group challenges",
@@ -180,7 +180,8 @@ export const demoPlaces: Place[] = [
     name: "Reach the next hold",
     category: "Sports & activities",
     neighborhood: "City center",
-    description: "Chalk up and try a wall that suits your level. An illustrative indoor climbing session, not a verified venue.",
+    description:
+      "Chalk up and try a wall that suits your level. An illustrative indoor climbing session, not a verified venue.",
     price: 100,
     image: "/images/climbing-gym.jpg",
     address: "City center, Casablanca — sample venue",
@@ -188,7 +189,7 @@ export const demoPlaces: Place[] = [
     transport: "Check stops near your chosen gym.",
     parking: "Availability not verified.",
     tips: "Ask whether shoes and a first lesson are included. Sample price only.",
-    audience: ["Solo","Friends","Family"],
+    audience: ["Solo", "Friends", "Family"],
     outdoor: false,
     kid_friendly: true,
     activities: "Climbing, bouldering",
@@ -203,7 +204,8 @@ export const demoPlaces: Place[] = [
     name: "An hour with the art",
     category: "Culture",
     neighborhood: "Anfa",
-    description: "A quiet room, a few good pictures, and time to look properly. An illustrative gallery visit for the demo catalog.",
+    description:
+      "A quiet room, a few good pictures, and time to look properly. An illustrative gallery visit for the demo catalog.",
     price: 0,
     image: photo("photo-1518998053901-5348d3961a04"),
     address: "Anfa, Casablanca — sample venue",
@@ -211,7 +213,7 @@ export const demoPlaces: Place[] = [
     transport: "Choose a gallery close to your transport route.",
     parking: "Check nearby street parking.",
     tips: "Check whether photography is allowed before you start.",
-    audience: ["Solo","Couple","Friends"],
+    audience: ["Solo", "Couple", "Friends"],
     outdoor: false,
     kid_friendly: false,
     activities: "Exhibitions, photography",

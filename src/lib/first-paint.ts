@@ -10,7 +10,11 @@ const patience = 3000;
 
 const cachedFacets = unstable_cache(firstCatalog.facets, ["facets"], fresh);
 const cachedHome = unstable_cache(() => homePicks(firstCatalog), ["home"], fresh);
-const cachedExplore = unstable_cache(() => firstCatalog.search(emptyFilters, 1), ["explore"], fresh);
+const cachedExplore = unstable_cache(
+  () => firstCatalog.search(emptyFilters, 1),
+  ["explore"],
+  fresh,
+);
 
 // Undefined when the database is missing, slow or failing: the browser then loads it.
 async function soon<T>(load: () => Promise<T>): Promise<T | undefined> {

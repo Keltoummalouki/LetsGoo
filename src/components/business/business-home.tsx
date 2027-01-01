@@ -2,7 +2,18 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { CalendarDays, CreditCard, IdCard, MapPin, Pencil, Plus, ScanLine, Store, Ticket, Undo2 } from "lucide-react";
+import {
+  CalendarDays,
+  CreditCard,
+  IdCard,
+  MapPin,
+  Pencil,
+  Plus,
+  ScanLine,
+  Store,
+  Ticket,
+  Undo2,
+} from "lucide-react";
 import { get, send } from "@/lib/api";
 import {
   businessHref,
@@ -147,8 +158,9 @@ function Desk() {
         <h1>{current.label}</h1>
         {owner.suspended && (
           <p className="desk-alert" role="alert">
-            Your business is suspended, so visitors can’t see your places and you can’t change
-            them. Contact us to find out why. You can still scan tickets, and see and cancel bookings and passes.
+            Your business is suspended, so visitors can’t see your places and you can’t change them.
+            Contact us to find out why. You can still scan tickets, and see and cancel bookings and
+            passes.
           </p>
         )}
         {current.key === "scan" ? (
@@ -216,9 +228,7 @@ function OwnPlaces({ places }: { places: Place[] }) {
                   {place.category} · {place.neighborhood}, {place.city}
                 </p>
                 {missing.length > 0 && <p>Still missing: {missing.join(", ")}.</p>}
-                {!place.published && (
-                  <p>Our team puts the page online once it’s complete.</p>
-                )}
+                {!place.published && <p>Our team puts the page online once it’s complete.</p>}
               </div>
               <div className="desk-row-actions">
                 <Link

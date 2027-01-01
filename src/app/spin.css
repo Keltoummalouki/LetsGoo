@@ -49,8 +49,7 @@
   display: block;
 }
 .landing-name span {
-  background: linear-gradient(var(--orange), var(--orange)) 0 100% / 100% 3px
-    no-repeat;
+  background: linear-gradient(var(--orange), var(--orange)) 0 100% / 100% 3px no-repeat;
   animation: spin-underline 0.7s 0.25s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 

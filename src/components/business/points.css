@@ -1,7 +1,31 @@
-.business-points { display: grid; gap: 12px; width: 100%; margin: 0; padding: 0; list-style: none; }
-.business-points li { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 18px; background: var(--tint); font-weight: 600; line-height: 1.35; }
-.business-points svg { flex-shrink: 0; color: var(--tone); }
+.business-points {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.business-points li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--tint);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.business-points svg {
+  flex-shrink: 0;
+  color: var(--tone);
+}
 @media (min-width: 640px) {
-  .business-points { grid-template-columns: repeat(3, 1fr); }
-  .business-points li { flex-direction: column; align-items: start; }
+  .business-points {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .business-points li {
+    flex-direction: column;
+    align-items: start;
+  }
 }

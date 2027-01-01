@@ -172,7 +172,8 @@ export const ownBookingInput = z.strictObject({
 // No 0, 1, I, L, O or U: people read these out at the entrance. The code alone opens the
 // ticket, so it has to stay impossible to guess.
 const letters = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
-export const newCode = () => Array.from({ length: 8 }, () => letters[randomInt(letters.length)]).join("");
+export const newCode = () =>
+  Array.from({ length: 8 }, () => letters[randomInt(letters.length)]).join("");
 
 // Runs in a transaction that has taken its turn, so what is free stays free until it ends.
 export async function addBooking(
@@ -192,7 +193,11 @@ export async function addBooking(
     day <= addDays(localTime(new Date()).date, bookingDays) &&
     startsOn(day, plan).some((time) => time.getTime() === start.getTime());
   if (!offered)
-    throw new AppError(409, "not_available", "This time can’t be booked anymore. Choose another one.");
+    throw new AppError(
+      409,
+      "not_available",
+      "This time can’t be booked anymore. Choose another one.",
+    );
   const end = new Date(start.getTime() + input.minutes * 60_000);
   const left = offer.capacity - mostTaken(await takenFrom(db, offer.id, start), start, end);
   if (units > left)
@@ -300,8 +305,7 @@ export async function ownBookings(actor: Actor) {
           ...row,
           when: whenOf(row),
           arrived: row.checked_in_at && localTime(row.checked_in_at).time,
-          canCancel:
-            row.status === "confirmed" && !row.checked_in_at && row.starts_at > new Date(),
+          canCancel: row.status === "confirmed" && !row.checked_in_at && row.starts_at > new Date(),
         })),
       );
   const [coming, past] = await Promise.all([list(true), list(false)]);

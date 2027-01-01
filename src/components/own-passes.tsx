@@ -27,7 +27,13 @@ export function OwnPasses() {
     const { label, tone } = stateText(pass);
     return (
       <li key={pass.id}>
-        <h3>{pass.place.slug ? <Link href={`/places/${pass.place.slug}`}>{pass.place.name}</Link> : pass.place.name}</h3>
+        <h3>
+          {pass.place.slug ? (
+            <Link href={`/places/${pass.place.slug}`}>{pass.place.name}</Link>
+          ) : (
+            pass.place.name
+          )}
+        </h3>
         <span className={`own-status ${tone}`}>{label}</span>
         <p>
           <strong>{pass.title}</strong>
@@ -39,7 +45,11 @@ export function OwnPasses() {
         )}
         {!ended(pass) && (
           <div className="own-actions">
-            <Link className="button button-outline" href={ticketPath(pass.code)} aria-label={`Show my pass for ${pass.place.name}`}>
+            <Link
+              className="button button-outline"
+              href={ticketPath(pass.code)}
+              aria-label={`Show my pass for ${pass.place.name}`}
+            >
               <QrIcon size={17} aria-hidden="true" /> Show my pass
             </Link>
             {pass.state === "waiting" && (

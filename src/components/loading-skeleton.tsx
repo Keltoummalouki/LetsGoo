@@ -1,7 +1,13 @@
 import { Button } from "./ui/button";
 
-export function LoadingSkeleton({label}: {label:string}) {
-  return <div role="status" aria-label={label} className="loading-skeleton"><i/><i/><i/></div>;
+export function LoadingSkeleton({ label }: { label: string }) {
+  return (
+    <div role="status" aria-label={label} className="loading-skeleton">
+      <i />
+      <i />
+      <i />
+    </div>
+  );
 }
 export function LoadProblem({ what, onRetry }: { what: string; onRetry: () => void }) {
   return (

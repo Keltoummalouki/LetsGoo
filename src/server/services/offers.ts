@@ -41,7 +41,11 @@ const offerFields = {
   rates: z
     .array(
       z.strictObject({
-        minutes: z.number().int().min(15).max(24 * 60),
+        minutes: z
+          .number()
+          .int()
+          .min(15)
+          .max(24 * 60),
         price: z
           .number()
           .min(0)
@@ -51,11 +55,19 @@ const offerFields = {
     )
     .min(1, "Add a duration and its price.")
     .max(6)
-    .refine((rates) => new Set(rates.map((r) => r.minutes)).size === rates.length, "Use each duration once.")
+    .refine(
+      (rates) => new Set(rates.map((r) => r.minutes)).size === rates.length,
+      "Use each duration once.",
+    )
     .transform((rates) => rates.sort((a, b) => a.minutes - b.minutes)),
   schedule: schedule.nullable().optional(),
   step_minutes: z.literal([...steps]).optional(),
-  notice_minutes: z.number().int().min(0).max(14 * 24 * 60).optional(),
+  notice_minutes: z
+    .number()
+    .int()
+    .min(0)
+    .max(14 * 24 * 60)
+    .optional(),
   active: z.boolean().optional(),
 };
 export const offerInput = z.strictObject({
@@ -79,7 +91,11 @@ function checkOffer(
   if (offer.schedule) withVisitText({ visit: { schedule: offer.schedule } });
   const open = offer.schedule ?? placeSchedule;
   if (!open || !Object.keys(open).length)
-    throw new AppError(400, "invalid", "Choose when it’s available, or set the opening hours of the place first.");
+    throw new AppError(
+      400,
+      "invalid",
+      "Choose when it’s available, or set the opening hours of the place first.",
+    );
 }
 
 export async function ownOffers(actor: Actor) {
@@ -142,7 +158,11 @@ export async function removeOffer(actor: Actor, id: string) {
     await takeTurn(tx, id);
     await ownOffer(tx, owner.id, id);
     if (await tx.$count(bookings, eq(bookings.offer_id, id)))
-      throw new AppError(409, "in_use", "People have booked this offer, so it can’t be deleted. Pause it instead.");
+      throw new AppError(
+        409,
+        "in_use",
+        "People have booked this offer, so it can’t be deleted. Pause it instead.",
+      );
     await tx.delete(bookingOffers).where(eq(bookingOffers.id, id));
   });
 }
@@ -167,7 +187,9 @@ export async function closeDay(actor: Actor, placeId: string, day: string) {
     .select({ booked: sql<number>`count(*)::int` })
     .from(bookings)
     .innerJoin(bookingOffers, eq(bookingOffers.id, bookings.offer_id))
-    .where(and(eq(bookingOffers.place_id, placeId), eq(bookings.status, "confirmed"), bookedOn(day)));
+    .where(
+      and(eq(bookingOffers.place_id, placeId), eq(bookings.status, "confirmed"), bookedOn(day)),
+    );
   return { booked };
 }
 export async function openDay(actor: Actor, placeId: string, day: string) {

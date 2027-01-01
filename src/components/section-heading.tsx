@@ -1,15 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
-export function SectionHeading({
-  id,
-  title,
-  href,
-}: {
-  id: string;
-  title: string;
-  href: string;
-}) {
+export function SectionHeading({ id, title, href }: { id: string; title: string; href: string }) {
   return (
     <div className="section-heading">
       <h2 id={id}>{title}</h2>

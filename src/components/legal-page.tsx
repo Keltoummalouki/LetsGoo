@@ -16,8 +16,7 @@ export function LegalPage({
       <p className="page-intro">{intro}</p>
       {!legalReady && (
         <p className="demo-banner" role="note">
-          This page is a draft. Details marked “to be confirmed” are still being
-          completed.
+          This page is a draft. Details marked “to be confirmed” are still being completed.
         </p>
       )}
       {children}

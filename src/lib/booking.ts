@@ -147,13 +147,15 @@ export const moneyText = (price: number) =>
     : `${price.toLocaleString("en-US", { minimumFractionDigits: price % 1 ? 2 : 0, maximumFractionDigits: 2 })} MAD`;
 export const peopleText = (people: number) => (people === 1 ? "1 person" : `${people} people`);
 export function dayText(date: string, style: "long" | "short" = "long") {
-  return new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", {
-    timeZone: "UTC",
-    weekday: style,
-    day: "numeric",
-    month: style,
-    ...(style === "long" && { year: "numeric" }),
-  }).replace(",", "");
+  return new Date(`${date}T12:00:00Z`)
+    .toLocaleDateString("en-GB", {
+      timeZone: "UTC",
+      weekday: style,
+      day: "numeric",
+      month: style,
+      ...(style === "long" && { year: "numeric" }),
+    })
+    .replace(",", "");
 }
 export type When = { date: string; from: string; to: string };
 export function whenOf({ starts_at, ends_at }: { starts_at: Date; ends_at: Date }): When {

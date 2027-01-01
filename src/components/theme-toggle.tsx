@@ -1,19 +1,10 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
-import {
-  chooseTheme,
-  currentTheme,
-  subscribeTheme,
-  type Theme,
-} from "@/lib/theme";
+import { chooseTheme, currentTheme, subscribeTheme, type Theme } from "@/lib/theme";
 
 export function ThemeToggle() {
-  const theme = useSyncExternalStore<Theme>(
-    subscribeTheme,
-    currentTheme,
-    () => "light",
-  );
+  const theme = useSyncExternalStore<Theme>(subscribeTheme, currentTheme, () => "light");
   const next = theme === "dark" ? "light" : "dark";
   // CSS picks the icon, so it is right before React loads.
   return (

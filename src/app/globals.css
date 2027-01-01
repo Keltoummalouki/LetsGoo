@@ -82,22 +82,70 @@
   --hero-haze: #141b2a;
   --shadow: 0 1px 2px #0006, 0 6px 20px #0005;
 }
-.tone-pink { --tint: #fdeef5; --tone: #d4126a; }
-.tone-green { --tint: #ebf8ed; --tone: #14822b; }
-.tone-blue { --tint: #e7f3ff; --tone: #1262e0; }
-.tone-violet { --tint: #f0ecfd; --tone: #6431d1; }
-.tone-orange { --tint: #fff0e5; --tone: #d94600; }
-.tone-yellow { --tint: #fff7dc; --tone: #f0a000; }
-.tone-rose { --tint: #ffecef; --tone: #dc1f4e; }
-.tone-ink { --tint: #f1f1f5; --tone: #0e1016; }
-[data-theme="dark"] .tone-pink { --tint: #351b28; --tone: #ff7ab5; }
-[data-theme="dark"] .tone-green { --tint: #182e1d; --tone: #63d481; }
-[data-theme="dark"] .tone-blue { --tint: #182942; --tone: #7db0ff; }
-[data-theme="dark"] .tone-violet { --tint: #261f41; --tone: #b295ff; }
-[data-theme="dark"] .tone-orange { --tint: #38221a; --tone: #ff8f61; }
-[data-theme="dark"] .tone-yellow { --tint: #322a16; --tone: #ffc04a; }
-[data-theme="dark"] .tone-rose { --tint: #371c23; --tone: #ff7d95; }
-[data-theme="dark"] .tone-ink { --tint: #232733; --tone: #f1f2f6; }
+.tone-pink {
+  --tint: #fdeef5;
+  --tone: #d4126a;
+}
+.tone-green {
+  --tint: #ebf8ed;
+  --tone: #14822b;
+}
+.tone-blue {
+  --tint: #e7f3ff;
+  --tone: #1262e0;
+}
+.tone-violet {
+  --tint: #f0ecfd;
+  --tone: #6431d1;
+}
+.tone-orange {
+  --tint: #fff0e5;
+  --tone: #d94600;
+}
+.tone-yellow {
+  --tint: #fff7dc;
+  --tone: #f0a000;
+}
+.tone-rose {
+  --tint: #ffecef;
+  --tone: #dc1f4e;
+}
+.tone-ink {
+  --tint: #f1f1f5;
+  --tone: #0e1016;
+}
+[data-theme="dark"] .tone-pink {
+  --tint: #351b28;
+  --tone: #ff7ab5;
+}
+[data-theme="dark"] .tone-green {
+  --tint: #182e1d;
+  --tone: #63d481;
+}
+[data-theme="dark"] .tone-blue {
+  --tint: #182942;
+  --tone: #7db0ff;
+}
+[data-theme="dark"] .tone-violet {
+  --tint: #261f41;
+  --tone: #b295ff;
+}
+[data-theme="dark"] .tone-orange {
+  --tint: #38221a;
+  --tone: #ff8f61;
+}
+[data-theme="dark"] .tone-yellow {
+  --tint: #322a16;
+  --tone: #ffc04a;
+}
+[data-theme="dark"] .tone-rose {
+  --tint: #371c23;
+  --tone: #ff7d95;
+}
+[data-theme="dark"] .tone-ink {
+  --tint: #232733;
+  --tone: #f1f2f6;
+}
 * {
   box-sizing: border-box;
 }

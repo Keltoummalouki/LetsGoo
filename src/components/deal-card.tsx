@@ -23,8 +23,7 @@ export function DealCard({ place, deal }: { place: Card; deal?: Deal }) {
         <p className="deal-meta">
           {deal ? (
             <>
-              <CalendarDays size={16} aria-hidden="true" /> Until{" "}
-              {untilDate(deal.expires_at)}
+              <CalendarDays size={16} aria-hidden="true" /> Until {untilDate(deal.expires_at)}
             </>
           ) : (
             <>

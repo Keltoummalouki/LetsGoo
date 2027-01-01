@@ -55,13 +55,22 @@ export function Bookings({ places, suspended }: { places: Place[]; suspended: bo
         <div className="booking-tools">
           <div className="booking-views" role="group" aria-label="Show">
             {views.map((v) => (
-              <button key={v.key} type="button" aria-pressed={v.key === view.key} onClick={() => setView(v)}>
+              <button
+                key={v.key}
+                type="button"
+                aria-pressed={v.key === view.key}
+                onClick={() => setView(v)}
+              >
                 {v.label}
               </button>
             ))}
           </div>
           {places.length > 1 && (
-            <Dropdown aria-label="Place" value={placeId} onChange={(e) => setPlaceId(e.target.value)}>
+            <Dropdown
+              aria-label="Place"
+              value={placeId}
+              onChange={(e) => setPlaceId(e.target.value)}
+            >
               <option value="">All my places</option>
               {places.map((place) => (
                 <option key={place.id} value={place.id}>
@@ -78,7 +87,9 @@ export function Bookings({ places, suspended }: { places: Place[]; suspended: bo
           <LoadingSkeleton label="Loading your bookings" />
         ) : (
           <div aria-busy={loading}>
-            {byDay.length === 0 && <p className="desk-empty">{date ? `Nothing on ${dayText(date)}.` : view.none}</p>}
+            {byDay.length === 0 && (
+              <p className="desk-empty">{date ? `Nothing on ${dayText(date)}.` : view.none}</p>
+            )}
             {byDay.map(([day, bookings]) => (
               <section key={day} className="booking-day">
                 <h2>{dayText(day)}</h2>
@@ -94,7 +105,9 @@ export function Bookings({ places, suspended }: { places: Place[]; suspended: bo
                 </div>
               </section>
             ))}
-            {data.more && <p>Only the first 100 are shown. Choose a day to see all of its bookings.</p>}
+            {data.more && (
+              <p>Only the first 100 are shown. Choose a day to see all of its bookings.</p>
+            )}
           </div>
         )}
       </section>
@@ -121,7 +134,9 @@ function BookingRow({
           {booking.when.from}–{booking.when.to} · {name}{" "}
           {booking.arrived && <Status tone="on">Came in at {booking.arrived}</Status>}
           {booking.status === "cancelled" && (
-            <Status tone="off">{booking.cancelled_by === "guest" ? "Cancelled by the guest" : "Cancelled by you"}</Status>
+            <Status tone="off">
+              {booking.cancelled_by === "guest" ? "Cancelled by the guest" : "Cancelled by you"}
+            </Status>
           )}
         </h3>
         <p>
@@ -136,7 +151,11 @@ function BookingRow({
       </div>
       <div className="desk-row-actions">
         {booking.phone && (
-          <a className="button button-ghost" href={`tel:${booking.phone}`} aria-label={`Call ${name}, ${booking.phone}`}>
+          <a
+            className="button button-ghost"
+            href={`tel:${booking.phone}`}
+            aria-label={`Call ${name}, ${booking.phone}`}
+          >
             <Phone size={16} aria-hidden="true" /> {booking.phone}
           </a>
         )}
@@ -165,7 +184,10 @@ function BookingRow({
                 answer: "Your reason",
                 run: async (reason) => {
                   if (!reason.trim()) return "Tell them why.";
-                  await act(send("POST", `/business/bookings/${booking.id}/cancel`, { reason }), "Booking cancelled.");
+                  await act(
+                    send("POST", `/business/bookings/${booking.id}/cancel`, { reason }),
+                    "Booking cancelled.",
+                  );
                   await onChange();
                 },
               })
@@ -215,7 +237,8 @@ function AddBooking({
                 {data.offers.map((o) => (
                   <option key={o.id} value={o.id}>
                     {o.name}
-                    {places.length > 1 && ` · ${places.find((place) => place.id === o.place_id)?.name}`}
+                    {places.length > 1 &&
+                      ` · ${places.find((place) => place.id === o.place_id)?.name}`}
                   </option>
                 ))}
               </Dropdown>
@@ -243,7 +266,8 @@ function AddBookingForm({
   const { chosen, minutes, people, total } = picker;
   const field = (key: keyof typeof guest) => ({
     value: guest[key],
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) => setGuest({ ...guest, [key]: e.target.value }),
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
+      setGuest({ ...guest, [key]: e.target.value }),
   });
   return (
     <form
@@ -275,7 +299,11 @@ function AddBookingForm({
       </div>
       <div className="actions">
         <Button disabled={busy || !chosen}>
-          {busy ? "Adding…" : chosen ? `Add at ${chosen.time} · ${moneyText(total)}` : "Choose a time"}
+          {busy
+            ? "Adding…"
+            : chosen
+              ? `Add at ${chosen.time} · ${moneyText(total)}`
+              : "Choose a time"}
         </Button>
         <Button type="button" variant="outline" onClick={onClose}>
           Close

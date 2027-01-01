@@ -23,15 +23,18 @@ export function PlacePasses({ place, plans }: { place: Place; plans: Plan[] }) {
   return (
     <section id="passes">
       <h2>Passes</h2>
-      <p>For people who come often, or for the whole day. You pay at the venue, and it starts then.</p>
+      <p>
+        For people who come often, or for the whole day. You pay at the venue, and it starts then.
+      </p>
       {taken && (
         <div className="booked">
           <h3 ref={heading} tabIndex={-1}>
             Your pass for {place.name} is waiting.
           </h3>
           <p>
-            Show it when you arrive{taken.plan.price ? ` and pay ${moneyText(taken.plan.price)}` : ""}. The venue then starts it.
-            We’ve sent it to your email too.
+            Show it when you arrive
+            {taken.plan.price ? ` and pay ${moneyText(taken.plan.price)}` : ""}. The venue then
+            starts it. We’ve sent it to your email too.
           </p>
           <div className="actions">
             <Link className="button button-primary" href={ticketPath(taken.code)}>
@@ -61,11 +64,19 @@ export function PlacePasses({ place, plans }: { place: Place; plans: Plan[] }) {
                 }}
               />
             ) : user ? (
-              <Button variant="outline" aria-label={`Get the pass ${plan.name}`} onClick={() => setChosen(plan.id)}>
+              <Button
+                variant="outline"
+                aria-label={`Get the pass ${plan.name}`}
+                onClick={() => setChosen(plan.id)}
+              >
                 Get this pass
               </Button>
             ) : (
-              <SignInLink section="passes" className="button button-outline" aria-label={`Sign in to get the pass ${plan.name}`}>
+              <SignInLink
+                section="passes"
+                className="button button-outline"
+                aria-label={`Sign in to get the pass ${plan.name}`}
+              >
                 Sign in to get it
               </SignInLink>
             )}
@@ -91,7 +102,8 @@ function TakePass({
   const [problem, setProblem] = useState("");
   const field = (key: keyof typeof guest) => ({
     value: guest[key],
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) => setGuest({ ...guest, [key]: e.target.value }),
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
+      setGuest({ ...guest, [key]: e.target.value }),
   });
   return (
     <form
@@ -101,7 +113,10 @@ function TakePass({
         setBusy(true);
         setProblem("");
         try {
-          const { data, error } = await send<{ code: string }>("POST", "/passes", { plan_id: plan.id, ...guest });
+          const { data, error } = await send<{ code: string }>("POST", "/passes", {
+            plan_id: plan.id,
+            ...guest,
+          });
           if (!error) return onTaken(data.code);
           setProblem(explain(error));
         } catch {

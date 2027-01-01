@@ -3,12 +3,7 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { QrCode as QrIcon, X } from "lucide-react";
 import { send } from "@/lib/api";
-import {
-  moneyText,
-  peopleText,
-  whenText,
-  type OwnBooking,
-} from "@/lib/booking";
+import { moneyText, peopleText, whenText, type OwnBooking } from "@/lib/booking";
 import { explain } from "@/lib/business";
 import { ticketPath } from "@/lib/ticket";
 import { ConfirmButton, useAction } from "./admin/parts";
@@ -25,8 +20,7 @@ export function OwnBookings() {
   const ready = !!data;
   // Emails link here, before the bookings have loaded.
   useEffect(() => {
-    if (ready && window.location.hash === "#bookings")
-      section.current?.scrollIntoView();
+    if (ready && window.location.hash === "#bookings") section.current?.scrollIntoView();
   }, [ready]);
   if (failed && !data)
     return (
@@ -71,23 +65,16 @@ function List({
         return (
           <li key={booking.id}>
             <h3>
-              {place.slug ? (
-                <Link href={`/places/${place.slug}`}>{place.name}</Link>
-              ) : (
-                place.name
-              )}
+              {place.slug ? <Link href={`/places/${place.slug}`}>{place.name}</Link> : place.name}
             </h3>
-            <span
-              className={`own-status ${cancelled ? "tone-rose" : "tone-green"}`}
-            >
+            <span className={`own-status ${cancelled ? "tone-rose" : "tone-green"}`}>
               {cancelled ? "Cancelled" : booking.arrived ? "Used" : "Confirmed"}
             </span>
             <p>
               <strong>{whenText(when)}</strong>
             </p>
             <p>
-              {booking.offer_name} · {peopleText(booking.people)} ·{" "}
-              {moneyText(booking.price)}
+              {booking.offer_name} · {peopleText(booking.people)} · {moneyText(booking.price)}
               {!cancelled && booking.price > 0 && " at the venue"}
             </p>
             {cancelled ? (
@@ -100,9 +87,7 @@ function List({
                   <p>
                     {place.address}
                     {place.address && place.phone && " · "}
-                    {place.phone && (
-                      <a href={`tel:${place.phone}`}>{place.phone}</a>
-                    )}
+                    {place.phone && <a href={`tel:${place.phone}`}>{place.phone}</a>}
                   </p>
                 )}
               </>

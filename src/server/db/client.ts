@@ -23,7 +23,9 @@ export function getDb(): Db {
   });
   // An idle connection the host closes must not stop the server.
   if (!kept.letsgooPool.listenerCount("error"))
-    kept.letsgooPool.on("error", (error) => console.error("Database connection lost:", error.message));
+    kept.letsgooPool.on("error", (error) =>
+      console.error("Database connection lost:", error.message),
+    );
   return (db = drizzle(kept.letsgooPool, { schema }));
 }
 export async function closeDb() {

@@ -113,8 +113,7 @@ export function liveCatalog(facets: Facet[]): Catalog {
       if (error) throw new Error(error.message);
       return data;
     },
-    reviews: (placeId, offset) =>
-      get("/reviews", { place: placeId, offset: String(offset) }),
+    reviews: (placeId, offset) => get("/reviews", { place: placeId, offset: String(offset) }),
     async ownReview(placeId) {
       const [own] = await get<OwnReview[]>("/me/reviews", { place: placeId });
       return own?.review ?? null;
@@ -125,26 +124,29 @@ export function liveCatalog(facets: Facet[]): Catalog {
 export const openCatalog = async () => liveCatalog(await get<Facet[]>("/facets"));
 
 // Answers from lists already in memory: the samples, shown when the server cannot be reached.
-export function localCatalog(
-  all: Place[],
-  reviews: Review[] = [],
-  deals: Deal[] = [],
-): Catalog {
+export function localCatalog(all: Place[], reviews: Review[] = [], deals: Deal[] = []): Catalog {
   const places = all.filter((place) => place.published);
   const ratings = ratingsByPlace(reviews);
   const card = (place: Place): Card => {
     const rating: Rating | undefined = ratings.get(place.id);
     const { id, slug, name, category, neighborhood, address, price, image, activities } = place;
     return {
-      id, slug, name, category, neighborhood, address, price, image, activities,
+      id,
+      slug,
+      name,
+      category,
+      neighborhood,
+      address,
+      price,
+      image,
+      activities,
       city: place.city ?? defaultCity,
       review_count: rating?.count ?? 0,
       rating: rating?.average ?? null,
     };
   };
   const live = deals.filter((deal) => availableToday(deal));
-  const forPlace = (placeId: string) =>
-    reviews.filter((review) => review.place_id === placeId);
+  const forPlace = (placeId: string) => reviews.filter((review) => review.place_id === placeId);
   return {
     facets: facetsOf(places),
     async search(filters, page = 1, { size = pageSize, together = false } = {}) {

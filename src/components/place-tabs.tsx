@@ -24,17 +24,12 @@ export function PlaceTabs({ tabs }: { tabs: PlaceTab[] }) {
       const sections = ids
         .split(",")
         .map((id) => document.getElementById(id))
-        .filter(
-          (el): el is HTMLElement =>
-            el !== null && !(beside && el.closest("aside")),
-        );
+        .filter((el): el is HTMLElement => el !== null && !(beside && el.closest("aside")));
       const atEnd =
-        window.innerHeight + window.scrollY >=
-        document.documentElement.scrollHeight - 4;
-      const passed = sections.filter(
-        (el) => el.getBoundingClientRect().top <= 190,
-      );
-      const current = atEnd && window.scrollY > 0 ? sections.at(-1) : (passed.at(-1) ?? sections[0]);
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      const passed = sections.filter((el) => el.getBoundingClientRect().top <= 190);
+      const current =
+        atEnd && window.scrollY > 0 ? sections.at(-1) : (passed.at(-1) ?? sections[0]);
       if (current) setActive(current.id);
     };
     const schedule = () => {
@@ -44,9 +39,7 @@ export function PlaceTabs({ tabs }: { tabs: PlaceTab[] }) {
       chosen.current = "";
     };
     const manual = ["wheel", "touchmove", "keydown"] as const;
-    manual.forEach((type) =>
-      window.addEventListener(type, release, { passive: true }),
-    );
+    manual.forEach((type) => window.addEventListener(type, release, { passive: true }));
     update();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);

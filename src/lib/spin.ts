@@ -20,13 +20,7 @@ export const wrap = (n: number, size: number) => ((n % size) + size) % size;
 const fullTurns = 5;
 // The angle that brings a slice under the pointer. The wheel turns clockwise, or
 // the other way when way is -1. Slice 0 is centered under the pointer at angle 0.
-export function spinTo(
-  from: number,
-  slice: number,
-  slices: number,
-  random = Math.random,
-  way = 1,
-) {
+export function spinTo(from: number, slice: number, slices: number, random = Math.random, way = 1) {
   const width = 360 / slices;
   // Stop somewhere inside the slice, clear of its edges.
   const drift = (random() - 0.5) * 0.6 * width;
@@ -71,10 +65,7 @@ export function spinFrames(
       angle = to - (to - from + back) * (1 - (time - letGo) / (1 - letGo)) ** 3;
       // A fast wheel takes a peg past between two moments. Once free, the pointer
       // springs back.
-      lean =
-        pegsPast(angle) > past
-          ? 1
-          : Math.max(pegPush(angle, slices, way), lean * 0.8);
+      lean = pegsPast(angle) > past ? 1 : Math.max(pegPush(angle, slices, way), lean * 0.8);
     }
     past = pegsPast(angle);
     wheel.push(angle);

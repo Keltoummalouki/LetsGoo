@@ -62,14 +62,9 @@ const rideOptions: Option<"yes" | "no">[] = [
   { value: "yes", label: "Yes, car or motorbike", Icon: Car },
   { value: "no", label: "No, tram, bus or taxi", Icon: Bus },
 ];
-const yesNo = (value?: boolean) =>
-  value === undefined ? undefined : value ? "yes" : "no";
+const yesNo = (value?: boolean) => (value === undefined ? undefined : value ? "yes" : "no");
 
-function Tile({
-  label,
-  Icon,
-  ...input
-}: Omit<Option<string>, "value"> & ComponentProps<"input">) {
+function Tile({ label, Icon, ...input }: Omit<Option<string>, "value"> & ComponentProps<"input">) {
   return (
     <label className="choice">
       <input {...input} />
@@ -183,13 +178,7 @@ function BudgetField({ chosen }: { chosen?: number }) {
 
 // The fields carry the names used in the address, so the form also works
 // for someone who submits it before the scripts have loaded.
-function PlanForm({
-  answers,
-  onDone,
-}: {
-  answers: Answers;
-  onDone: (plan: Plan) => void;
-}) {
+function PlanForm({ answers, onDone }: { answers: Answers; onDone: (plan: Plan) => void }) {
   const [group, setGroup] = useState(answers.group);
   const start = useStartCity();
   const [city, setCity] = useState(answers.city);
@@ -233,9 +222,7 @@ function PlanForm({
         <MoodChoice chosen={answers.moods} />
         <div className="plan-numbers">
           <label className="field">
-            <span>
-              {group === "Solo" ? "Your age" : "Average age of the group"} (optional)
-            </span>
+            <span>{group === "Solo" ? "Your age" : "Average age of the group"} (optional)</span>
             <input
               type="number"
               name="age"
@@ -315,8 +302,8 @@ function PlanResults({ plan, arrived }: { plan: Plan; arrived: boolean }) {
       </p>
       {demo && (
         <p className="demo-banner">
-          You’re exploring the sample catalog. Places, prices, and photos are
-          illustrative, not verified venue information.
+          You’re exploring the sample catalog. Places, prices, and photos are illustrative, not
+          verified venue information.
         </p>
       )}
       {failed ? (
@@ -349,8 +336,7 @@ function PlanResults({ plan, arrived }: { plan: Plan; arrived: boolean }) {
           <p className="muted plan-note">
             {plan.age !== undefined &&
               "Venues don’t tell us an age range, so age only helps us choose between lively and calm places. "}
-            Check the place’s page for prices and hours
-            before you go.
+            Check the place’s page for prices and hours before you go.
           </p>
         </>
       ) : (

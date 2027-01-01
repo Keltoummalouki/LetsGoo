@@ -12,13 +12,7 @@ import { SignInLink } from "./sign-in-link";
 import { Button } from "./ui/button";
 import { useConfirm } from "./use-confirm";
 
-function ReviewEditor({
-  placeId,
-  existing,
-}: {
-  placeId: string;
-  existing: Review | undefined;
-}) {
+function ReviewEditor({ placeId, existing }: { placeId: string; existing: Review | undefined }) {
   const { reload, setNotice, admin } = useCatalog();
   const [body, setBody] = useState(existing?.body ?? "");
   const [rating, setRating] = useState(existing?.rating ?? 5);
@@ -54,11 +48,7 @@ function ReviewEditor({
       );
       await reload();
     } catch (e) {
-      setErrorText(
-        e instanceof Error
-          ? e.message
-          : "Could not send your review. Try again.",
-      );
+      setErrorText(e instanceof Error ? e.message : "Could not send your review. Try again.");
     } finally {
       setBusy(false);
     }
@@ -111,9 +101,7 @@ function ReviewEditor({
           How we use your data
         </Link>
       </small>
-      <small id="review-length">
-        At least 10 characters · {body.trim().length}/2000
-      </small>
+      <small id="review-length">At least 10 characters · {body.trim().length}/2000</small>
       {errorText && <p role="alert">{errorText}</p>}
       <Button disabled={busy}>
         <Check size={16} />
@@ -161,9 +149,7 @@ function ReportButton({ review }: { review: Review }) {
       setNotice("Thanks. Our team will look at this review.");
       setOpen(false);
     } catch (e) {
-      setErrorText(
-        e instanceof Error ? e.message : "Could not send your report. Try again.",
-      );
+      setErrorText(e instanceof Error ? e.message : "Could not send your report. Try again.");
     } finally {
       setBusy(false);
     }
@@ -200,11 +186,7 @@ function ReviewBody({ review }: { review: Review }) {
     <>
       <div>
         <strong>
-          <span
-            className="review-stars"
-            role="img"
-            aria-label={`${review.rating} out of 5 stars`}
-          >
+          <span className="review-stars" role="img" aria-label={`${review.rating} out of 5 stars`}>
             {[1, 2, 3, 4, 5].map((n) => (
               <Star key={n} size={16} fill={n <= review.rating ? "currentColor" : "none"} />
             ))}
@@ -238,9 +220,7 @@ export function PlaceReviews({
   const [pages, setPages] = useState(1);
   const list = useCatalogData(`reviews:${placeId}:${pages}`, async (source) => {
     const batches = await Promise.all(
-      Array.from({ length: pages }, (_, i) =>
-        source.reviews(placeId, i * reviewsPerPage),
-      ),
+      Array.from({ length: pages }, (_, i) => source.reviews(placeId, i * reviewsPerPage)),
     );
     return {
       items: batches.flatMap((batch) => batch.items),
@@ -265,8 +245,7 @@ export function PlaceReviews({
         Reviews <span className="count">{count}</span>
       </h2>
       <p className="muted">
-        Visitor reports are personal experiences and have not been verified by
-        LetsGoo.
+        Visitor reports are personal experiences and have not been verified by LetsGoo.
       </p>
       {own && (
         <article className="review" aria-label="Your review">
@@ -296,11 +275,7 @@ export function PlaceReviews({
         </article>
       ))}
       {list.data?.more && (
-        <Button
-          variant="outline"
-          disabled={list.loading}
-          onClick={() => setPages(pages + 1)}
-        >
+        <Button variant="outline" disabled={list.loading} onClick={() => setPages(pages + 1)}>
           {list.loading ? "Loading…" : "Show more reviews"}
         </Button>
       )}

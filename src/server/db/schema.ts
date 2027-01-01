@@ -35,7 +35,9 @@ export const users = pgTable(
     email: text("email").notNull().unique(),
     emailVerified: boolean("email_verified").notNull().default(false),
     image: text("image"),
-    role: text("role", { enum: ["member", "admin"] }).notNull().default("member"),
+    role: text("role", { enum: ["member", "admin"] })
+      .notNull()
+      .default("member"),
     suspendedAt: instant("suspended_at"),
     // Which terms its owner agreed to.
     termsVersion: text("terms_version"),
@@ -245,7 +247,10 @@ export const placeRequests = pgTable(
   },
   (t) => [
     check("place_requests_status_check", sql`${t.status} in ('pending', 'approved', 'refused')`),
-    check("place_requests_subject_check", sql`${t.place_id} is not null or ${t.proposal} is not null`),
+    check(
+      "place_requests_subject_check",
+      sql`${t.place_id} is not null or ${t.proposal} is not null`,
+    ),
     uniqueIndex("place_requests_pending_key")
       .on(t.user_id, t.place_id)
       .where(sql`${t.status} = 'pending'`),
@@ -326,7 +331,9 @@ export const memberActivity = pgTable(
     user_id: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    kind: text("kind", { enum: ["review", "report", "request", "photo", "booking", "pass"] }).notNull(),
+    kind: text("kind", {
+      enum: ["review", "report", "request", "photo", "booking", "pass"],
+    }).notNull(),
     created_at: createdAt(),
   },
   (t) => [index("member_activity_idx").on(t.user_id, t.kind, t.created_at)],
@@ -402,7 +409,9 @@ export const bookings = pgTable(
     name: text("name").notNull(),
     phone: text("phone").notNull().default(""),
     note: text("note").notNull().default(""),
-    status: text("status", { enum: ["confirmed", "cancelled"] }).notNull().default("confirmed"),
+    status: text("status", { enum: ["confirmed", "cancelled"] })
+      .notNull()
+      .default("confirmed"),
     cancelled_by: text("cancelled_by", { enum: ["guest", "business"] }),
     cancel_reason: text("cancel_reason").notNull().default(""),
     // Their ticket was scanned. It works once.
@@ -467,7 +476,9 @@ export const passes = pgTable(
     name: text("name").notNull(),
     phone: text("phone").notNull().default(""),
     // It waits until the business has been paid.
-    status: text("status", { enum: ["waiting", "active", "cancelled"] }).notNull().default("waiting"),
+    status: text("status", { enum: ["waiting", "active", "cancelled"] })
+      .notNull()
+      .default("waiting"),
     // The last day it works, in Casablanca.
     valid_until: date("valid_until"),
     cancelled_by: text("cancelled_by", { enum: ["guest", "business"] }),

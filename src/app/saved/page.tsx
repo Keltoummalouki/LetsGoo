@@ -7,14 +7,7 @@ import { SignInLink } from "@/components/sign-in-link";
 import { PagedList } from "@/components/paged-list";
 import { PlaceCard } from "@/components/place-card";
 export default function Saved() {
-  const {
-    saved,
-    user,
-    authLoading,
-    savedLoading,
-    accountError,
-    retryAccount,
-  } = useCatalog();
+  const { saved, user, authLoading, savedLoading, accountError, retryAccount } = useCatalog();
   const { data, loading, failed, retry } = useCatalogData(
     `saved:${[...saved].sort().join()}`,
     (catalog) => catalog.cards(saved),
@@ -24,19 +17,14 @@ export default function Saved() {
   return (
     <main id="main" className="page">
       <h1>Your next good days.</h1>
-      <p className="page-intro">
-        A little shortlist of places you’d love to go.
-      </p>
+      <p className="page-intro">A little shortlist of places you’d love to go.</p>
       {(loading && !list.length) || authLoading || savedLoading ? (
         <p>Loading your shortlist…</p>
       ) : accountError ? (
         <div className="empty-state">
           <h2>Your shortlist couldn’t load.</h2>
           <p role="status">{accountError}</p>
-          <button
-            className="button button-primary"
-            onClick={() => void retryAccount()}
-          >
+          <button className="button button-primary" onClick={() => void retryAccount()}>
             Try again
           </button>
         </div>
@@ -55,11 +43,7 @@ export default function Saved() {
       ) : (
         <div className="empty-state">
           <Heart size={35} />
-          <h2>
-            {user
-              ? "Your shortlist is waiting."
-              : "Keep a good idea for later."}
-          </h2>
+          <h2>{user ? "Your shortlist is waiting." : "Keep a good idea for later."}</h2>
           <p>
             {user
               ? "Tap the heart on a place to save it here."
@@ -70,9 +54,7 @@ export default function Saved() {
               Discover places
             </Link>
           ) : (
-            <SignInLink className="button button-primary">
-              Sign in to save places
-            </SignInLink>
+            <SignInLink className="button button-primary">Sign in to save places</SignInLink>
           )}
         </div>
       )}

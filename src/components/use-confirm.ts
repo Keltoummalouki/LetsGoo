@@ -30,16 +30,7 @@ export function useConfirm() {
       dismiss.current?.();
     };
   }, []);
-  return async ({
-    title,
-    detail,
-    confirm,
-    cancel,
-    danger,
-    password,
-    answer,
-    run,
-  }: Question) => {
+  return async ({ title, detail, confirm, cancel, danger, password, answer, run }: Question) => {
     try {
       const { default: Swal } = await import("sweetalert2");
       if (!mounted.current) return;
@@ -81,8 +72,7 @@ export function useConfirm() {
         allowEscapeKey: idle,
         preConfirm: async (value: unknown) => {
           const typed = typeof value === "string" ? value : "";
-          const problem =
-            password && !typed ? "Enter your password." : await run(typed);
+          const problem = password && !typed ? "Enter your password." : await run(typed);
           if (problem) Swal.showValidationMessage(problem);
         },
       });

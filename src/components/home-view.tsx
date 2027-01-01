@@ -66,8 +66,8 @@ export function HomeView({ first }: { first?: Picks }) {
       </nav>
       {demo && (
         <p className="demo-banner">
-          You’re exploring the sample catalog. Places, prices, and photos are
-          illustrative, not verified venue information.
+          You’re exploring the sample catalog. Places, prices, and photos are illustrative, not
+          verified venue information.
         </p>
       )}
       <section className="home-section" aria-labelledby="undecided">
@@ -147,11 +147,7 @@ export function HomeView({ first }: { first?: Picks }) {
       )}
       {weekend.length > 0 && (
         <section className="home-section" aria-labelledby="weekend">
-          <SectionHeading
-            id="weekend"
-            title="Weekend picks"
-            href={exploreHref()}
-          />
+          <SectionHeading id="weekend" title="Weekend picks" href={exploreHref()} />
           <div className="rail rail-weekend" data-lenis-prevent-horizontal>
             {weekend.map((p) => (
               <PlaceCard key={p.id} place={p} heart="photo" />

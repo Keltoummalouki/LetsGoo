@@ -63,13 +63,7 @@ export function pageNumbers(page: number, pages: number): (number | null)[] {
   const from = Math.max(2, Math.min(page - 1, pages - 4));
   const to = Math.min(pages - 1, Math.max(page + 1, 5));
   const middle = Array.from({ length: to - from + 1 }, (_, i) => from + i);
-  return [
-    1,
-    ...(from > 2 ? [null] : []),
-    ...middle,
-    ...(to < pages - 1 ? [null] : []),
-    pages,
-  ];
+  return [1, ...(from > 2 ? [null] : []), ...middle, ...(to < pages - 1 ? [null] : []), pages];
 }
 
 export type Rating = { average: number; count: number };
@@ -82,10 +76,7 @@ export function ratingsByPlace(reviews: Review[]) {
     totals.set(review.place_id, total);
   }
   return new Map<string, Rating>(
-    [...totals].map(([id, { sum, count }]) => [
-      id,
-      { average: sum / count, count },
-    ]),
+    [...totals].map(([id, { sum, count }]) => [id, { average: sum / count, count }]),
   );
 }
 
@@ -95,8 +86,7 @@ export function byPopularity(places: Place[], ratings: Map<string, Rating>) {
     const first = ratings.get(a.id);
     const second = ratings.get(b.id);
     return (
-      (second?.count ?? 0) - (first?.count ?? 0) ||
-      (second?.average ?? 0) - (first?.average ?? 0)
+      (second?.count ?? 0) - (first?.count ?? 0) || (second?.average ?? 0) - (first?.average ?? 0)
     );
   });
 }
@@ -111,35 +101,19 @@ function plain(text: string) {
     .replace(/æ/g, "ae")
     .replace(/['’‘-]/g, " ");
 }
-export const searchWords = (search: string) =>
-  plain(search).split(/\s+/).filter(Boolean);
+export const searchWords = (search: string) => plain(search).split(/\s+/).filter(Boolean);
 // Every word must appear somewhere, in any order.
-export function matches(
-  search: string,
-  ...fields: (string | null | undefined)[]
-) {
+export function matches(search: string, ...fields: (string | null | undefined)[]) {
   const text = plain(fields.filter(Boolean).join(" "));
   return searchWords(search).every((word) => text.includes(word));
 }
 
-export function filterPlaces(
-  places: Place[],
-  ratings: Map<string, Rating>,
-  f: Filters,
-) {
+export function filterPlaces(places: Place[], ratings: Map<string, Rating>, f: Filters) {
   const result = places.filter(
     (p) =>
       p.published &&
       (!f.category || p.category === f.category) &&
-      matches(
-        f.q,
-        p.name,
-        p.description,
-        p.activities,
-        p.neighborhood,
-        p.city,
-        p.category,
-      ) &&
+      matches(f.q, p.name, p.description, p.activities, p.neighborhood, p.city, p.category) &&
       (!f.city || (p.city ?? defaultCity) === f.city) &&
       (!f.area || p.neighborhood === f.area) &&
       (!f.group || p.audience.includes(f.group)) &&
@@ -154,11 +128,9 @@ export function filterPlaces(
   if (f.sort === "price")
     return result.sort(
       (a, b) =>
-        Number(a.price === null) - Number(b.price === null) ||
-        (a.price ?? 0) - (b.price ?? 0),
+        Number(a.price === null) - Number(b.price === null) || (a.price ?? 0) - (b.price ?? 0),
     );
-  if (f.sort === "name")
-    return result.sort((a, b) => a.name.localeCompare(b.name));
+  if (f.sort === "name") return result.sort((a, b) => a.name.localeCompare(b.name));
   return result;
 }
 

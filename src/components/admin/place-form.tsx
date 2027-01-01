@@ -56,8 +56,7 @@ export function PlaceForm({
   const { reload, setNotice } = useCatalog();
   const router = useRouter();
   const { categories, cities, areas, owners } = directory;
-  const firstArea = (city: string) =>
-    areas.find((area) => area.city === city)?.name ?? "";
+  const firstArea = (city: string) => areas.find((area) => area.city === city)?.name ?? "";
   const [form, setForm] = useState<Omit<Place, "id">>(() => {
     if (place)
       return Object.fromEntries(
@@ -116,8 +115,8 @@ export function PlaceForm({
       {unchecked && (
         <p className="desk-alert">
           The owner changed this page on{" "}
-          {new Date(place!.owner_updated_at!).toLocaleDateString("en-GB")}. Once
-          you’ve checked it, tick “I have verified these details” and save.
+          {new Date(place!.owner_updated_at!).toLocaleDateString("en-GB")}. Once you’ve checked it,
+          tick “I have verified these details” and save.
         </p>
       )}
       <div className="form-grid">
@@ -132,8 +131,7 @@ export function PlaceForm({
               setForm((f) => ({
                 ...f,
                 name,
-                slug:
-                  !place && f.slug === slugify(f.name) ? slugify(name) : f.slug,
+                slug: !place && f.slug === slugify(f.name) ? slugify(name) : f.slug,
               }));
             }}
           />
@@ -149,10 +147,7 @@ export function PlaceForm({
         </label>
         <label>
           Category
-          <Dropdown
-            value={form.category}
-            onChange={(e) => update("category", e.target.value)}
-          >
+          <Dropdown value={form.category} onChange={(e) => update("category", e.target.value)}>
             {categories.map((c) => (
               <option key={c}>{c}</option>
             ))}
@@ -197,9 +192,7 @@ export function PlaceForm({
             value={form.neighborhood}
             onChange={(e) => update("neighborhood", e.target.value)}
           >
-            {!cityAreas.length && (
-              <option value="">Add a neighborhood to {city} first</option>
-            )}
+            {!cityAreas.length && <option value="">Add a neighborhood to {city} first</option>}
             {cityAreas.map(({ name }) => (
               <option key={name}>{name}</option>
             ))}
@@ -246,10 +239,7 @@ export function PlaceForm({
             checked={!!form.verified_at && !unchecked}
             onChange={(e) => {
               setUnchecked(false);
-              update(
-                "verified_at",
-                e.target.checked ? new Date().toISOString() : null,
-              );
+              update("verified_at", e.target.checked ? new Date().toISOString() : null);
             }}
           />{" "}
           I have verified these details

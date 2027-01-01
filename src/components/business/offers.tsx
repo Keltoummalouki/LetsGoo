@@ -45,8 +45,14 @@ export function Offers({ places, editing }: { places: Place[]; editing: string |
   return (
     <>
       <section className="desk-panel">
-        <p>What visitors can book on LetsGoo. Bookings are confirmed while there is room, and people pay at your place.</p>
-        <Link className="button button-primary add-offer" href={businessHref({ section: "offers", offer: "new" })}>
+        <p>
+          What visitors can book on LetsGoo. Bookings are confirmed while there is room, and people
+          pay at your place.
+        </p>
+        <Link
+          className="button button-primary add-offer"
+          href={businessHref({ section: "offers", offer: "new" })}
+        >
           <Plus size={18} aria-hidden="true" /> Add an offer
         </Link>
         {data.offers.length > 0 && (
@@ -56,13 +62,16 @@ export function Offers({ places, editing }: { places: Place[]; editing: string |
                 <div className="desk-row-main">
                   <h3>
                     {o.name}{" "}
-                    <Status tone={o.active ? "on" : "off"}>{o.active ? "Can be booked" : "Paused"}</Status>
+                    <Status tone={o.active ? "on" : "off"}>
+                      {o.active ? "Can be booked" : "Paused"}
+                    </Status>
                   </h3>
                   <p>{ratesText(o)}</p>
                   <p>
                     {places.find((place) => place.id === o.place_id)?.name} ·{" "}
-                    {o.price_per === "person" ? `${o.capacity} people` : `${o.capacity} groups`} at the same time ·{" "}
-                    {o.coming === 1 ? "1 booking" : `${o.coming} bookings`} coming up
+                    {o.price_per === "person" ? `${o.capacity} people` : `${o.capacity} groups`} at
+                    the same time · {o.coming === 1 ? "1 booking" : `${o.coming} bookings`} coming
+                    up
                   </p>
                 </div>
                 <div className="desk-row-actions">
@@ -81,11 +90,20 @@ export function Offers({ places, editing }: { places: Place[]; editing: string |
                       const done = o.active
                         ? "Paused. Bookings already made still count."
                         : "Visitors can book it again.";
-                      if (await act(send("PATCH", `/business/offers/${o.id}`, { active: !o.active }), done))
+                      if (
+                        await act(
+                          send("PATCH", `/business/offers/${o.id}`, { active: !o.active }),
+                          done,
+                        )
+                      )
                         await refresh();
                     }}
                   >
-                    {o.active ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}{" "}
+                    {o.active ? (
+                      <Pause size={16} aria-hidden="true" />
+                    ) : (
+                      <Play size={16} aria-hidden="true" />
+                    )}{" "}
                     {o.active ? "Pause" : "Resume"}
                   </Button>
                   <ConfirmButton
@@ -107,7 +125,9 @@ export function Offers({ places, editing }: { places: Place[]; editing: string |
           </div>
         )}
       </section>
-      {data.offers.length > 0 && <DaysOff places={places} closures={data.closures} onChange={reload} />}
+      {data.offers.length > 0 && (
+        <DaysOff places={places} closures={data.closures} onChange={reload} />
+      )}
     </>
   );
 }
@@ -170,7 +190,8 @@ function DaysOff({
             <li key={closure.place_id + closure.day}>
               <span>
                 {dayText(closure.day)}
-                {places.length > 1 && ` · ${places.find((place) => place.id === closure.place_id)?.name}`}
+                {places.length > 1 &&
+                  ` · ${places.find((place) => place.id === closure.place_id)?.name}`}
               </span>
               <Button
                 type="button"
@@ -179,7 +200,10 @@ function DaysOff({
                 onClick={async () => {
                   if (
                     await act(
-                      send("DELETE", `/business/places/${closure.place_id}/closures/${closure.day}`),
+                      send(
+                        "DELETE",
+                        `/business/places/${closure.place_id}/closures/${closure.day}`,
+                      ),
                       `Open again on ${dayText(closure.day)}.`,
                     )
                   )
@@ -275,7 +299,8 @@ function OfferForm({
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const changes = offer ? changedValues(values(draftOf(offer)), values(form)) : null;
-    if (changes && !Object.keys(changes).length) return setNotice("You haven’t changed anything yet.");
+    if (changes && !Object.keys(changes).length)
+      return setNotice("You haven’t changed anything yet.");
     setBusy(true);
     const saved = await act(
       changes
@@ -335,7 +360,8 @@ function OfferForm({
       </label>
       {offer ? (
         <p className="muted">
-          {each ? "Each person pays." : "Each group pays together."} To change that, add a new offer and pause this one.
+          {each ? "Each person pays." : "Each group pays together."} To change that, add a new offer
+          and pause this one.
         </p>
       ) : (
         <fieldset className="choices is-list">
@@ -363,7 +389,9 @@ function OfferForm({
       )}
       <div className="form-grid">
         <label>
-          {each ? "People you can welcome at the same time" : "Groups you can welcome at the same time"}
+          {each
+            ? "People you can welcome at the same time"
+            : "Groups you can welcome at the same time"}
           <input
             required
             type="number"
@@ -448,7 +476,9 @@ function OfferForm({
             <input
               type="checkbox"
               checked={!form.schedule}
-              onChange={(e) => update({ schedule: e.target.checked ? null : { ...place?.visit?.schedule } })}
+              onChange={(e) =>
+                update({ schedule: e.target.checked ? null : { ...place?.visit?.schedule } })
+              }
             />
             During the opening hours of {place?.name ?? "the place"}
           </label>
@@ -461,13 +491,18 @@ function OfferForm({
               , or untick the box to choose the hours of this offer.
             </p>
           )}
-          {form.schedule && <WeeklyHours schedule={form.schedule} onChange={(schedule) => update({ schedule })} />}
+          {form.schedule && (
+            <WeeklyHours schedule={form.schedule} onChange={(schedule) => update({ schedule })} />
+          )}
         </fieldset>
       </div>
       <div className="form-grid">
         <label>
           A new time starts every
-          <Dropdown value={form.step_minutes} onChange={(e) => update({ step_minutes: Number(e.target.value) })}>
+          <Dropdown
+            value={form.step_minutes}
+            onChange={(e) => update({ step_minutes: Number(e.target.value) })}
+          >
             {steps.map((step) => (
               <option key={step} value={step}>
                 {durationText(step)}
@@ -477,7 +512,10 @@ function OfferForm({
         </label>
         <label>
           People can book
-          <Dropdown value={form.notice_minutes} onChange={(e) => update({ notice_minutes: Number(e.target.value) })}>
+          <Dropdown
+            value={form.notice_minutes}
+            onChange={(e) => update({ notice_minutes: Number(e.target.value) })}
+          >
             {notices.map(({ minutes, label }) => (
               <option key={minutes} value={minutes}>
                 {label}
@@ -487,7 +525,9 @@ function OfferForm({
         </label>
       </div>
       <div className="actions">
-        <Button disabled={busy}>{busy ? "Saving…" : offer ? "Save changes" : "Save this offer"}</Button>
+        <Button disabled={busy}>
+          {busy ? "Saving…" : offer ? "Save changes" : "Save this offer"}
+        </Button>
         <Link className="button button-outline" href={listHref}>
           Cancel
         </Link>

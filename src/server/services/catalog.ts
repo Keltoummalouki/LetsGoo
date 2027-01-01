@@ -1,10 +1,34 @@
 import "server-only";
-import { and, arrayContains, arrayOverlaps, asc, count, desc, eq, gt, gte, inArray, like, lte, ne, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  arrayContains,
+  arrayOverlaps,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  like,
+  lte,
+  ne,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import { z } from "zod";
 import { casablancaDate } from "@/lib/deal-schedule";
 import { pageSize, searchWords } from "@/lib/discovery";
 import { getDb } from "../db/client";
-import { bookingOffers, deals, owners, passPlans, placeCards as cards, places, reviews } from "../db/schema";
+import {
+  bookingOffers,
+  deals,
+  owners,
+  passPlans,
+  placeCards as cards,
+  places,
+  reviews,
+} from "../db/schema";
 import { notFound } from "../errors";
 
 // Visitors only reach places through place_cards, which leaves out drafts and

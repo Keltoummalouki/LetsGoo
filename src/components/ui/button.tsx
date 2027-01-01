@@ -15,9 +15,6 @@ export function Button({
   className,
   variant,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> &
-  VariantProps<typeof buttonVariants>) {
-  return (
-    <button className={cn(buttonVariants({ variant }), className)} {...props} />
-  );
+}: ButtonHTMLAttributes<HTMLButtonElement> & VariantProps<typeof buttonVariants>) {
+  return <button className={cn(buttonVariants({ variant }), className)} {...props} />;
 }

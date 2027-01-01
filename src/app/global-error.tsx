@@ -7,7 +7,9 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
   useEffect(() => void reportProblem(error), [error]);
   return (
     <html lang="en">
-      <body style={{ fontFamily: "system-ui, sans-serif", padding: "15vh 24px", textAlign: "center" }}>
+      <body
+        style={{ fontFamily: "system-ui, sans-serif", padding: "15vh 24px", textAlign: "center" }}
+      >
         <title>Something went wrong — LetsGoo</title>
         <h1>Something went wrong</h1>
         <p>LetsGoo could not load. Please reload the page.</p>

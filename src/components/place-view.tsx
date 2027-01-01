@@ -104,13 +104,7 @@ function PlaceMissing({
   );
 }
 // The server sends the place itself. Reviews, deals and saves load in the browser.
-export function PlaceView({
-  slug,
-  initialPlace,
-}: {
-  slug: string;
-  initialPlace?: Place;
-}) {
+export function PlaceView({ slug, initialPlace }: { slug: string; initialPlace?: Place }) {
   const [allActivities, setAllActivities] = useState(false);
   const {
     cities,
@@ -129,8 +123,7 @@ export function PlaceView({
     retry,
   } = useCatalogData(`place:${slug}`, (catalog) => catalog.place(slug));
   const place = details?.place ?? initialPlace;
-  if (!place)
-    return <PlaceMissing loading={loading} failed={failed} onRetry={retry} />;
+  if (!place) return <PlaceMissing loading={loading} failed={failed} onRetry={retry} />;
   // Samples replace the catalog when it is unreachable, but not a real place.
   const demo = sampleCatalog && !!details;
 
@@ -140,20 +133,15 @@ export function PlaceView({
   const offers = details?.deals ?? [];
   const bookable = details?.bookable ?? [];
   const passes = details?.passes ?? [];
-  const photos = [
-    ...new Set([place.image || "/placeholder.svg", ...(visit.photos ?? [])]),
-  ];
+  const photos = [...new Set([place.image || "/placeholder.svg", ...(visit.photos ?? [])])];
   const activities = place.activities
     .split(",")
     .map((a) => a.trim())
     .filter(Boolean);
   const city = place.city ?? defaultCity;
-  const address =
-    place.address.trim() || [place.name, place.neighborhood].join(", ");
+  const address = place.address.trim() || [place.name, place.neighborhood].join(", ");
   const destination = encodeURIComponent(
-    address.toLowerCase().includes(city.toLowerCase())
-      ? address
-      : `${address}, ${city}, Morocco`,
+    address.toLowerCase().includes(city.toLowerCase()) ? address : `${address}, ${city}, Morocco`,
   );
   const directions = visit.googleMapsUrl?.startsWith("https://")
     ? visit.googleMapsUrl
@@ -162,13 +150,8 @@ export function PlaceView({
     ? visit.wazeUrl
     : `https://www.waze.com/ul?q=${destination}&navigate=yes`;
   const website = /^https?:\/\//.test(place.website) ? place.website : "";
-  const booking = visit.bookingUrl?.startsWith("https://")
-    ? visit.bookingUrl
-    : "";
-  const callToBook =
-    !!place.phone &&
-    !!visit.reservation &&
-    visit.reservation !== "Not needed";
+  const booking = visit.bookingUrl?.startsWith("https://") ? visit.bookingUrl : "";
+  const callToBook = !!place.phone && !!visit.reservation && visit.reservation !== "Not needed";
   const status = openStatus(visit.schedule);
   const today = casablancaNow().day;
   const franchise = visit.franchise?.trim();
@@ -225,11 +208,7 @@ export function PlaceView({
         >
           {heart}
         </button>
-        <button
-          className="icon-button"
-          aria-label="Share this place"
-          onClick={() => void share()}
-        >
+        <button className="icon-button" aria-label="Share this place" onClick={() => void share()}>
           <Share2 size={20} />
         </button>
       </div>
@@ -240,9 +219,7 @@ export function PlaceView({
         <ChevronRight size={15} aria-hidden="true" />
         <Link href="/explore">Explore</Link>
         <ChevronRight size={15} aria-hidden="true" />
-        <Link href={exploreHref({ category: place.category })}>
-          {place.category}
-        </Link>
+        <Link href={exploreHref({ category: place.category })}>{place.category}</Link>
         <ChevronRight size={15} aria-hidden="true" />
         <span aria-current="page">{place.name}</span>
       </nav>
@@ -265,17 +242,18 @@ export function PlaceView({
                 </Link>
               </p>
               <p className="place-facts">
-                <Link href={exploreHref({
+                <Link
+                  href={exploreHref({
                     city: cities.length > 1 ? city : "",
                     area: place.neighborhood,
-                  })}>
+                  })}
+                >
                   <MapPin size={18} aria-hidden="true" /> {place.neighborhood}, {city}
                 </Link>
                 {status && (
                   <span className={status.open ? "open-now" : "closed-now"}>
                     <i aria-hidden="true" />
-                    <strong>{status.open ? "Open now" : "Closed now"}</strong> ·{" "}
-                    {status.detail}
+                    <strong>{status.open ? "Open now" : "Closed now"}</strong> · {status.detail}
                   </span>
                 )}
               </p>
@@ -284,10 +262,7 @@ export function PlaceView({
               <button {...saveProps} className="button button-outline">
                 {heart} {isSaved ? "Saved" : "Save"}
               </button>
-              <button
-                className="button button-outline"
-                onClick={() => void share()}
-              >
+              <button className="button button-outline" onClick={() => void share()}>
                 <Share2 size={18} aria-hidden="true" /> Share
               </button>
             </div>
@@ -312,8 +287,8 @@ export function PlaceView({
           </div>
           {demo && (
             <p className="demo-banner">
-              Sample listing with illustrative photos and details. Confirm real
-              venue information before planning a visit.
+              Sample listing with illustrative photos and details. Confirm real venue information
+              before planning a visit.
             </p>
           )}
         </div>
@@ -366,20 +341,13 @@ export function PlaceView({
                 <span className="tab-full">Activities & prices</span>
               </h2>
               {activities.length > 3 && !allActivities && (
-                <button
-                  className="see-all"
-                  onClick={() => setAllActivities(true)}
-                >
+                <button className="see-all" onClick={() => setAllActivities(true)}>
                   See all
                 </button>
               )}
             </div>
             {activities.length > 0 ? (
-              <ul
-                className={
-                  allActivities ? "activity-list" : "activity-list is-short"
-                }
-              >
+              <ul className={allActivities ? "activity-list" : "activity-list is-short"}>
                 {activities.map((activity) => {
                   const price = visit.prices?.[activity];
                   return (
@@ -390,11 +358,7 @@ export function PlaceView({
                         {price?.unit && <small>{price.unit}</small>}
                       </span>
                       {price && (
-                        <b>
-                          {Number(price.from) === 0
-                            ? "Free"
-                            : `From ${price.from} MAD`}
-                        </b>
+                        <b>{Number(price.from) === 0 ? "Free" : `From ${price.from} MAD`}</b>
                       )}
                     </li>
                   );
@@ -410,8 +374,7 @@ export function PlaceView({
                 <strong>Free entry</strong>
               ) : (
                 <>
-                  Prices start from <strong>{place.price} MAD</strong> per
-                  person
+                  Prices start from <strong>{place.price} MAD</strong> per person
                 </>
               )}
             </p>
@@ -461,9 +424,7 @@ export function PlaceView({
                   <Clock size={20} aria-hidden="true" /> Opening hours
                 </dt>
                 <dd>
-                  {visit.schedule
-                    ? shiftText(place, today)
-                    : place.hours || "Not yet provided"}
+                  {visit.schedule ? shiftText(place, today) : place.hours || "Not yet provided"}
                 </dd>
               </div>
               {visit.schedule && (
@@ -507,7 +468,12 @@ export function PlaceView({
               <div className="side-actions">
                 {mainAction}
                 {website && (
-                  <a className="button button-outline" href={website} target="_blank" rel="noreferrer">
+                  <a
+                    className="button button-outline"
+                    href={website}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
                     Visit website <ExternalLink size={16} aria-hidden="true" />
                   </a>
                 )}

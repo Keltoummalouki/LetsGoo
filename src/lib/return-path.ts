@@ -8,9 +8,7 @@ export function safePath(value: string | null | undefined) {
 }
 export function accountHref(from: string) {
   const path = safePath(from);
-  return path && path !== "/"
-    ? `/account?next=${encodeURIComponent(path)}`
-    : "/account";
+  return path && path !== "/" ? `/account?next=${encodeURIComponent(path)}` : "/account";
 }
 
 export const forBusiness = (path: string) => /^\/business(?![^?#/])/.test(path);

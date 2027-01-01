@@ -70,10 +70,7 @@ export function DeleteAccount({
         if (!expired) return problem;
       },
     });
-    if (expired)
-      await askGoogle(
-        "That took a little too long. Please confirm with Google again.",
-      );
+    if (expired) await askGoogle("That took a little too long. Please confirm with Google again.");
   }
   const resume = useEffectEvent(askToDelete);
   useEffect(() => {
@@ -82,10 +79,7 @@ export function DeleteAccount({
     void resume();
   }, [confirmed]);
   return (
-    <Button
-      variant="ghost"
-      onClick={() => void (withGoogle ? askGoogle() : askToDelete())}
-    >
+    <Button variant="ghost" onClick={() => void (withGoogle ? askGoogle() : askToDelete())}>
       <Trash2 size={16} aria-hidden="true" /> Delete my account
     </Button>
   );

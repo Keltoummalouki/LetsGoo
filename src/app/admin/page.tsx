@@ -79,10 +79,7 @@ function Gate() {
     return (
       <main id="main" className="page empty-state">
         <h1>Admin access required</h1>
-        <p>
-          This account can’t manage the catalog. The setup guide explains how to
-          grant access.
-        </p>
+        <p>This account can’t manage the catalog. The setup guide explains how to grant access.</p>
         <Link href="/">Back to discovery</Link>
       </main>
     );
@@ -93,15 +90,13 @@ function Dashboard({ userId }: { userId: string }) {
   const { places, deskLoading, loadDesk } = useCatalog();
   useEffect(() => void loadDesk(), [loadDesk]);
   const directory = useDirectory(userId);
-  const current =
-    sections.find(({ key }) => key === params.get("section")) ?? sections[0];
+  const current = sections.find(({ key }) => key === params.get("section")) ?? sections[0];
   // On phones the sections scroll sideways; keep the open one in view.
   const nav = useRef<HTMLElement>(null);
   useEffect(() => {
     const tab = nav.current?.querySelector<HTMLElement>("[aria-current]");
     if (tab)
-      nav.current!.scrollLeft =
-        tab.offsetLeft - (nav.current!.clientWidth - tab.offsetWidth) / 2;
+      nav.current!.scrollLeft = tab.offsetLeft - (nav.current!.clientWidth - tab.offsetWidth) / 2;
   }, [current.key]);
   const edit = params.get("edit") ?? "";
   const placeId = params.get("place") ?? "";
@@ -139,24 +134,12 @@ function Dashboard({ userId }: { userId: string }) {
           <LoadingSkeleton label="Loading dashboard" />
         ) : (
           <>
-            {current.key === "overview" && (
-              <Overview places={places} directory={directory} />
-            )}
+            {current.key === "overview" && <Overview places={places} directory={directory} />}
             {current.key === "places" && (
-              <Places
-                places={places}
-                directory={directory}
-                edit={edit}
-                status={status}
-              />
+              <Places places={places} directory={directory} edit={edit} status={status} />
             )}
             {current.key === "deals" && (
-              <Deals
-                places={places}
-                edit={edit}
-                placeId={placeId}
-                status={status}
-              />
+              <Deals places={places} edit={edit} placeId={placeId} status={status} />
             )}
             {current.key === "reviews" && (
               <Reviews places={places} placeId={placeId} status={status} />
@@ -168,12 +151,8 @@ function Dashboard({ userId }: { userId: string }) {
               <Owners places={places} directory={directory} edit={edit} />
             )}
             {current.key === "users" && <Users />}
-            {current.key === "categories" && (
-              <Categories places={places} directory={directory} />
-            )}
-            {current.key === "locations" && (
-              <Locations places={places} directory={directory} />
-            )}
+            {current.key === "categories" && <Categories places={places} directory={directory} />}
+            {current.key === "locations" && <Locations places={places} directory={directory} />}
           </>
         )}
       </div>

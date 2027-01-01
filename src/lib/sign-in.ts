@@ -5,14 +5,9 @@ import { termsVersion } from "./legal";
 import { accountHref } from "./return-path";
 
 // Read once, before the address is cleaned.
-const onAccountPage =
-  typeof window !== "undefined" && window.location.pathname === "/account";
-export const authLink = onAccountPage
-  ? readAuthLink(window.location.search, !!readGoogle())
-  : null;
-const resetToken = onAccountPage
-  ? new URLSearchParams(window.location.search).get("token")
-  : null;
+const onAccountPage = typeof window !== "undefined" && window.location.pathname === "/account";
+export const authLink = onAccountPage ? readAuthLink(window.location.search, !!readGoogle()) : null;
+const resetToken = onAccountPage ? new URLSearchParams(window.location.search).get("token") : null;
 
 const back = "/account";
 export const offline = "Couldn’t reach the server. Check your connection and try again.";

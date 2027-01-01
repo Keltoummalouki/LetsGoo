@@ -31,7 +31,10 @@ export function TicketView({ code }: { code: string }) {
         {failed ? (
           <>
             <h1>Ticket {code}</h1>
-            <LoadProblem what="this ticket. Check that the link is complete" onRetry={() => void reload()} />
+            <LoadProblem
+              what="this ticket. Check that the link is complete"
+              onRetry={() => void reload()}
+            />
           </>
         ) : (
           <LoadingSkeleton label="Loading your ticket" />
@@ -47,9 +50,16 @@ export function TicketView({ code }: { code: string }) {
         <header>
           <span className={`own-status ${tone}`}>{label}</span>
           <h1 id="ticket-title">{ticket.title}</h1>
-          <p>{place.slug ? <Link href={`/places/${place.slug}`}>{place.name}</Link> : place.name}</p>
+          <p>
+            {place.slug ? <Link href={`/places/${place.slug}`}>{place.name}</Link> : place.name}
+          </p>
         </header>
-        {usable && <QrCode text={window.location.origin + ticketPath(code)} label={`QR code of ticket ${code}`} />}
+        {usable && (
+          <QrCode
+            text={window.location.origin + ticketPath(code)}
+            label={`QR code of ticket ${code}`}
+          />
+        )}
         <p className="booking-code">{code}</p>
         <div className="ticket-facts">
           {ticket.when ? (
@@ -61,12 +71,13 @@ export function TicketView({ code }: { code: string }) {
               <strong>{passText(ticket)}</strong>
             </p>
           )}
-          {ticket.price > 0 && (ticket.state === "waiting" || (ticket.kind === "booking" && usable)) && (
-            <p>
-              You pay {moneyText(ticket.price)} at the venue.
-              {ticket.state === "waiting" && " It starts once they’ve been paid."}
-            </p>
-          )}
+          {ticket.price > 0 &&
+            (ticket.state === "waiting" || (ticket.kind === "booking" && usable)) && (
+              <p>
+                You pay {moneyText(ticket.price)} at the venue.
+                {ticket.state === "waiting" && " It starts once they’ve been paid."}
+              </p>
+            )}
           {place.address && (
             <p>
               <MapPin size={17} aria-hidden="true" /> {place.address}
@@ -74,13 +85,15 @@ export function TicketView({ code }: { code: string }) {
           )}
           {place.phone && (
             <p>
-              <Phone size={17} aria-hidden="true" /> <a href={`tel:${place.phone}`}>{place.phone}</a>
+              <Phone size={17} aria-hidden="true" />{" "}
+              <a href={`tel:${place.phone}`}>{place.phone}</a>
             </p>
           )}
         </div>
         {usable && (
           <small>
-            Show this at the entrance. No signal there? Take a screenshot now. Don’t share it: whoever shows it first gets in.
+            Show this at the entrance. No signal there? Take a screenshot now. Don’t share it:
+            whoever shows it first gets in.
           </small>
         )}
         {user?.business && (

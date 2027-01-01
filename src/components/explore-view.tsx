@@ -13,22 +13,9 @@ import { Button } from "./ui/button";
 import { categoriesIn, categoryStyle } from "./category-icon";
 import type { Results } from "@/lib/catalog";
 import { defaultCity } from "@/lib/data";
-import {
-  emptyFilters,
-  exploreHref,
-  readFilters,
-  readPage,
-  type Filters,
-} from "@/lib/discovery";
+import { emptyFilters, exploreHref, readFilters, readPage, type Filters } from "@/lib/discovery";
 
-const panelKeys = [
-  "group",
-  "entry",
-  "budget",
-  "setting",
-  "rating",
-  "kids",
-] as const;
+const panelKeys = ["group", "entry", "budget", "setting", "rating", "kids"] as const;
 const chipLabel: Partial<Record<keyof Filters, (value: string) => string>> = {
   q: (v) => `“${v}”`,
   category: (v) => v,
@@ -88,8 +75,7 @@ export function ExploreView({ first }: { first?: Seed<Results> }) {
   const { items, page, pages, start } = data ?? { items: [], page: 1, pages: 1, start: 0 };
   const total = `${data?.total ?? 0} ${data?.total === 1 ? "place" : "places"}`;
   const facets = known ?? [];
-  const place =
-    filters.city || (cities.length > 1 ? "Morocco" : (cities[0] ?? defaultCity));
+  const place = filters.city || (cities.length > 1 ? "Morocco" : (cities[0] ?? defaultCity));
   const goToPage = (href: string) => {
     window.history.pushState(null, "", href);
     if (!heading.current) return;
@@ -97,14 +83,9 @@ export function ExploreView({ first }: { first?: Seed<Results> }) {
     jumpTo(heading.current);
   };
   const categories = [
-    ...new Set([
-      ...categoriesIn(facets),
-      ...(filters.category ? [filters.category] : []),
-    ]),
+    ...new Set([...categoriesIn(facets), ...(filters.category ? [filters.category] : [])]),
   ];
-  const chips = (Object.keys(chipLabel) as (keyof Filters)[]).filter((key) =>
-    filters[key].trim(),
-  );
+  const chips = (Object.keys(chipLabel) as (keyof Filters)[]).filter((key) => filters[key].trim());
   const panelCount = panelKeys.filter((key) => filters[key]).length;
   const clear = () => apply({ ...emptyFilters, sort: filters.sort });
   return (
@@ -121,11 +102,7 @@ export function ExploreView({ first }: { first?: Seed<Results> }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          <AreaSelect
-            className="explore-area"
-            value={filters}
-            onChange={apply}
-          />
+          <AreaSelect className="explore-area" value={filters} onChange={apply} />
         </div>
         <button
           className="filter-button"
@@ -142,10 +119,7 @@ export function ExploreView({ first }: { first?: Seed<Results> }) {
         <div id="explore-filters" className="filter-panel">
           <label>
             Who’s coming?
-            <Dropdown
-              value={filters.group}
-              onChange={(e) => apply({ group: e.target.value })}
-            >
+            <Dropdown value={filters.group} onChange={(e) => apply({ group: e.target.value })}>
               <option value="">Everyone</option>
               {["Solo", "Couple", "Friends", "Family"].map((g) => (
                 <option key={g}>{g}</option>
@@ -154,10 +128,7 @@ export function ExploreView({ first }: { first?: Seed<Results> }) {
           </label>
           <label>
             Entry
-            <Dropdown
-              value={filters.entry}
-              onChange={(e) => apply({ entry: e.target.value })}
-            >
+            <Dropdown value={filters.entry} onChange={(e) => apply({ entry: e.target.value })}>
               <option value="">Free & paid</option>
               <option value="free">Free entry</option>
               <option value="paid">Paid entry</option>
@@ -165,10 +136,7 @@ export function ExploreView({ first }: { first?: Seed<Results> }) {
           </label>
           <label>
             Budget per person
-            <Dropdown
-              value={filters.budget}
-              onChange={(e) => apply({ budget: e.target.value })}
-            >
+            <Dropdown value={filters.budget} onChange={(e) => apply({ budget: e.target.value })}>
               <option value="">Any budget</option>
               <option value="50">Up to 50 MAD</option>
               <option value="150">Up to 150 MAD</option>
@@ -177,10 +145,7 @@ export function ExploreView({ first }: { first?: Seed<Results> }) {
           </label>
           <label>
             Setting
-            <Dropdown
-              value={filters.setting}
-              onChange={(e) => apply({ setting: e.target.value })}
-            >
+            <Dropdown value={filters.setting} onChange={(e) => apply({ setting: e.target.value })}>
               <option value="">Indoor & outdoor</option>
               <option value="indoor">Indoor</option>
               <option value="outdoor">Outdoor</option>
@@ -188,10 +153,7 @@ export function ExploreView({ first }: { first?: Seed<Results> }) {
           </label>
           <label>
             Visitor rating
-            <Dropdown
-              value={filters.rating}
-              onChange={(e) => apply({ rating: e.target.value })}
-            >
+            <Dropdown value={filters.rating} onChange={(e) => apply({ rating: e.target.value })}>
               <option value="">All ratings</option>
               <option value="4">4 stars and up</option>
               <option value="3">3 stars and up</option>
@@ -214,9 +176,7 @@ export function ExploreView({ first }: { first?: Seed<Results> }) {
         data-lenis-prevent-horizontal
       >
         {["", ...categories].map((name) => {
-          const { Icon, tone } = name
-            ? categoryStyle(name)
-            : { Icon: Shapes, tone: "ink" };
+          const { Icon, tone } = name ? categoryStyle(name) : { Icon: Shapes, tone: "ink" };
           return (
             <button
               key={name || "all"}
@@ -277,8 +237,8 @@ export function ExploreView({ first }: { first?: Seed<Results> }) {
       </div>
       {demo && (
         <p className="demo-banner">
-          You’re exploring the sample catalog. Places, prices, and photos are
-          illustrative, not verified venue information.
+          You’re exploring the sample catalog. Places, prices, and photos are illustrative, not
+          verified venue information.
         </p>
       )}
       {failed ? (
@@ -305,9 +265,7 @@ export function ExploreView({ first }: { first?: Seed<Results> }) {
         <div className="empty-state">
           <Search size={32} aria-hidden="true" />
           <h2>
-            {facets.length
-              ? "No places match just yet."
-              : `Your ${place} catalog starts here.`}
+            {facets.length ? "No places match just yet." : `Your ${place} catalog starts here.`}
           </h2>
           <p>
             {facets.length

@@ -123,7 +123,9 @@ function ListedPlace({ slug, ...props }: Props & { slug: string }) {
 }
 
 function NewPlace(props: Props) {
-  const { data, failed, retry } = useCatalogData("choices", () => get<Choices>("/business/choices"));
+  const { data, failed, retry } = useCatalogData("choices", () =>
+    get<Choices>("/business/choices"),
+  );
   return (
     <section className="desk-panel">
       <BackToSearch />

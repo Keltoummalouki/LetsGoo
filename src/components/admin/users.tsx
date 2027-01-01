@@ -56,9 +56,7 @@ export function Users() {
     const timer = setTimeout(
       () =>
         setQuery((q) =>
-          q.search === search.trim()
-            ? q
-            : { ...q, search: search.trim(), page: 0 },
+          q.search === search.trim() ? q : { ...q, search: search.trim(), page: 0 },
         ),
       300,
     );
@@ -76,17 +74,11 @@ export function Users() {
   return (
     <section className="desk-panel">
       <div className="desk-tools">
-        <SearchBox
-          label="Search by email"
-          value={search}
-          onChange={setSearch}
-        />
+        <SearchBox label="Search by email" value={search} onChange={setSearch} />
         <Dropdown
           aria-label="Status"
           value={query.state}
-          onChange={(e) =>
-            setQuery((q) => ({ ...q, state: e.target.value, page: 0 }))
-          }
+          onChange={(e) => setQuery((q) => ({ ...q, state: e.target.value, page: 0 }))}
         >
           <option value="all">Everyone</option>
           <option value="active">Active</option>
@@ -132,20 +124,10 @@ export function Users() {
               {!member.protected && (
                 <div className="desk-row-actions">
                   <ConfirmButton
-                    icon={
-                      member.suspended ? (
-                        <UserCheck size={16} />
-                      ) : (
-                        <Ban size={16} />
-                      )
-                    }
+                    icon={member.suspended ? <UserCheck size={16} /> : <Ban size={16} />}
                     label={member.suspended ? "Reactivate" : "Suspend"}
                     name={name}
-                    question={
-                      member.suspended
-                        ? `Reactivate ${name}?`
-                        : `Suspend ${name}?`
-                    }
+                    question={member.suspended ? `Reactivate ${name}?` : `Suspend ${name}?`}
                     detail={
                       member.suspended
                         ? "They can sign in again."
@@ -157,9 +139,7 @@ export function Users() {
                         send("PATCH", `/admin/members/${member.id}`, {
                           suspended: !member.suspended,
                         }),
-                        member.suspended
-                          ? `${name} is active again.`
-                          : `${name} is suspended.`,
+                        member.suspended ? `${name} is active again.` : `${name} is suspended.`,
                       )
                     }
                   />

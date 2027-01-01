@@ -46,11 +46,7 @@ export function PlaceGallery({
             <Photo
               src={src}
               alt={label(i)}
-              sizes={
-                total === 1
-                  ? "100vw"
-                  : `(min-width: 768px) ${i === 0 ? 62 : 38}vw, 100vw`
-              }
+              sizes={total === 1 ? "100vw" : `(min-width: 768px) ${i === 0 ? 62 : 38}vw, 100vw`}
               eager={i === 0}
             />
           </button>
@@ -58,8 +54,7 @@ export function PlaceGallery({
       </div>
       {hidden > 0 && (
         <button type="button" className="gallery-more" onClick={() => open(3)}>
-          <Images size={24} aria-hidden="true" />+{hidden}{" "}
-          {hidden === 1 ? "photo" : "photos"}
+          <Images size={24} aria-hidden="true" />+{hidden} {hidden === 1 ? "photo" : "photos"}
         </button>
       )}
       {total > 1 && (
@@ -76,20 +71,13 @@ export function PlaceGallery({
         onClick={(e) => {
           if (e.target === e.currentTarget) e.currentTarget.close();
         }}
-        onClose={() =>
-          rail.current?.scrollTo({ left: index * rail.current.clientWidth })
-        }
+        onClose={() => rail.current?.scrollTo({ left: index * rail.current.clientWidth })}
         onKeyDown={(e) => {
           if (e.key === "ArrowRight") show(index + 1);
           if (e.key === "ArrowLeft") show(index - 1);
         }}
       >
-        <Photo
-          key={photos[index]}
-          src={photos[index]}
-          alt={label(index)}
-          sizes="100vw"
-        />
+        <Photo key={photos[index]} src={photos[index]} alt={label(index)} sizes="100vw" />
         <button
           type="button"
           className="lightbox-close"

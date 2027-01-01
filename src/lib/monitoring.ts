@@ -31,8 +31,7 @@ async function load() {
         // Typed text and logged values stay in the browser.
         if (crumb.category === "console" || crumb.category?.startsWith("ui.")) return null;
         for (const key of ["url", "from", "to"])
-          if (typeof crumb.data?.[key] === "string")
-            crumb.data[key] = bareUrl(crumb.data[key]);
+          if (typeof crumb.data?.[key] === "string") crumb.data[key] = bareUrl(crumb.data[key]);
         return crumb;
       },
     });

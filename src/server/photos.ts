@@ -39,11 +39,22 @@ export async function savePhoto(request: Request) {
   const extension = photoType(bytes);
   if (!extension) throw new AppError(415, "not_a_photo", "Choose a JPG, PNG, or WebP photo.");
   const name = `${randomUUID()}.${extension}`;
-  const { S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_REGION, NEXT_PUBLIC_PHOTOS_URL } = env();
+  const {
+    S3_ENDPOINT,
+    S3_BUCKET,
+    S3_ACCESS_KEY_ID,
+    S3_SECRET_ACCESS_KEY,
+    S3_REGION,
+    NEXT_PUBLIC_PHOTOS_URL,
+  } = env();
   if (!S3_ENDPOINT || !S3_ACCESS_KEY_ID || !S3_SECRET_ACCESS_KEY) {
     // Online hosts lose local files at every deployment.
     if (process.env.NODE_ENV === "production" && !process.env.UPLOADS_DIR)
-      throw new AppError(503, "no_storage", "Photo storage isn’t set up yet. Use an image URL instead.");
+      throw new AppError(
+        503,
+        "no_storage",
+        "Photo storage isn’t set up yet. Use an image URL instead.",
+      );
     await mkdir(folder(), { recursive: true });
     await writeFile(join(folder(), name), bytes);
     return { url: `/uploads/${name}` };

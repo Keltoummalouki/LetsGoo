@@ -1,9 +1,7 @@
 export type ImageHost = { hostname: string; pathname: string };
 
 // Hosts the image optimizer may fetch from. next.config.ts reads the same list.
-export function imageHosts(
-  photosUrl = process.env.NEXT_PUBLIC_PHOTOS_URL,
-): ImageHost[] {
+export function imageHosts(photosUrl = process.env.NEXT_PUBLIC_PHOTOS_URL): ImageHost[] {
   const hosts = [
     { hostname: "thumb.wikimedia.org", pathname: "/wikipedia/commons/" },
     { hostname: "upload.wikimedia.org", pathname: "/wikipedia/commons/" },

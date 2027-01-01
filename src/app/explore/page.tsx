@@ -4,8 +4,7 @@ import { exploreHref, readFilters, readPage } from "@/lib/discovery";
 import { firstResults } from "@/lib/first-paint";
 export const metadata: Metadata = {
   title: "Explore places — LetsGoo",
-  description:
-    "Search places by city, neighborhood, category, budget and company.",
+  description: "Search places by city, neighborhood, category, budget and company.",
 };
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

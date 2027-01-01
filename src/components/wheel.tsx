@@ -27,9 +27,7 @@ const turn = (angle: number) => `rotate(${angle}deg)`;
 // browser write the same numbers.
 function point(angle: number, radius: number) {
   const radians = (angle * Math.PI) / 180;
-  return [radius * Math.sin(radians), -radius * Math.cos(radians)].map((n) =>
-    n.toFixed(2),
-  );
+  return [radius * Math.sin(radians), -radius * Math.cos(radians)].map((n) => n.toFixed(2));
 }
 // The wheel is 100 from the middle to the edge. Names run along the ring, and the
 // face inside it opens up at the end.
@@ -190,10 +188,7 @@ export function Wheel({
   // Where the hand is around the middle of the wheel, in degrees.
   const bearing = (e: PointerEvent<HTMLDivElement>) => {
     const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
-    return (
-      (Math.atan2(e.clientY - top - height / 2, e.clientX - left - width / 2) * 180) /
-      Math.PI
-    );
+    return (Math.atan2(e.clientY - top - height / 2, e.clientX - left - width / 2) * 180) / Math.PI;
   };
   const hold = (e: PointerEvent<HTMLDivElement>) => {
     dragged.current = false;
@@ -228,8 +223,7 @@ export function Wheel({
     const { turned, speed } = hand.current;
     hand.current = null;
     place(angle);
-    if (thrown && Math.abs(turned) >= throwFrom)
-      spin(Math.sign(speed) || 1, angle + turned, true);
+    if (thrown && Math.abs(turned) >= throwFrom) spin(Math.sign(speed) || 1, angle + turned, true);
     else
       disc.current!.animate(
         { transform: [turn(angle + turned), turn(angle)] },
@@ -257,7 +251,11 @@ export function Wheel({
         style={{ transform: turn(angle) }}
         aria-hidden="true"
       >
-        <path id={arc} d={`M-${baseline} 0A${baseline} ${baseline} 0 0 1 ${baseline} 0`} fill="none" />
+        <path
+          id={arc}
+          d={`M-${baseline} 0A${baseline} ${baseline} 0 0 1 ${baseline} 0`}
+          fill="none"
+        />
         <circle className="wheel-rim" r={100} />
         {slices.map((kind, i) => (
           <g key={i} transform={`rotate(${i * width})`}>

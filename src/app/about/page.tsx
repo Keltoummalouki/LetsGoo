@@ -3,8 +3,7 @@ import Link from "next/link";
 import { ArrowRight, BadgeCheck, MapPin, Wallet } from "lucide-react";
 export const metadata: Metadata = {
   title: "About — LetsGoo",
-  description:
-    "LetsGoo helps you discover places, find experiences and make plans in Casablanca.",
+  description: "LetsGoo helps you discover places, find experiences and make plans in Casablanca.",
 };
 const points = [
   {
@@ -31,9 +30,8 @@ export default function AboutPage() {
     <main id="main" className="page about-page">
       <h1>Discover places. Make plans.</h1>
       <p className="page-intro">
-        LetsGoo brings Casablanca’s places, activities and deals together, so
-        choosing an outing takes less searching and leaves more time for
-        exploring.
+        LetsGoo brings Casablanca’s places, activities and deals together, so choosing an outing
+        takes less searching and leaves more time for exploring.
       </p>
       <ul className="about-points">
         {points.map(({ Icon, tone, title, text }) => (

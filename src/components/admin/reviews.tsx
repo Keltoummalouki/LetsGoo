@@ -6,12 +6,7 @@ import { Check, EyeOff, Flag, Star, Trash2 } from "lucide-react";
 import { adminHref, plural } from "@/lib/admin";
 import { send } from "@/lib/api";
 import { matches } from "@/lib/discovery";
-import {
-  reportReasons,
-  type Place,
-  type Review,
-  type ReviewStatus,
-} from "@/lib/data";
+import { reportReasons, type Place, type Review, type ReviewStatus } from "@/lib/data";
 import { useCatalog } from "@/components/catalog-provider";
 import { Dropdown } from "@/components/dropdown";
 import { Button } from "@/components/ui/button";
@@ -39,33 +34,21 @@ export function Reviews({
   const [search, setSearch] = useState("");
   const [rating, setRating] = useState("");
   const [busy, setBusy] = useState("");
-  const reportsOf = (review: Review) =>
-    reports.filter((report) => report.review_id === review.id);
+  const reportsOf = (review: Review) => reports.filter((report) => report.review_id === review.id);
   const filter = (part: { place?: string; status?: string }) =>
     router.replace(adminHref("reviews", { place: placeId, status, ...part }), {
       scroll: false,
     });
-  async function run(
-    review: Review,
-    request: Parameters<typeof act>[0],
-    done: string,
-  ) {
+  async function run(review: Review, request: Parameters<typeof act>[0], done: string) {
     setBusy(review.id);
     if (await act(request, done)) await reload();
     setBusy("");
   }
   const moderate = (review: Review, next: ReviewStatus, done: string) =>
-    run(
-      review,
-      send("PATCH", `/admin/reviews/${review.id}`, { status: next }),
-      done,
-    );
+    run(review, send("PATCH", `/admin/reviews/${review.id}`, { status: next }), done);
   const shown = reviews.filter(
     (r) =>
-      (!status ||
-        (status === "reported"
-          ? reportsOf(r).length > 0
-          : statusOf(r) === status)) &&
+      (!status || (status === "reported" ? reportsOf(r).length > 0 : statusOf(r) === status)) &&
       (!placeId || r.place_id === placeId) &&
       (!rating || r.rating === Number(rating)) &&
       matches(search, r.body, r.display_name),
@@ -99,11 +82,7 @@ export function Reviews({
           ))}
           <option value="reported">Reported</option>
         </Dropdown>
-        <Dropdown
-          aria-label="Rating"
-          value={rating}
-          onChange={(e) => setRating(e.target.value)}
-        >
+        <Dropdown aria-label="Rating" value={rating} onChange={(e) => setRating(e.target.value)}>
           <option value="">Any rating</option>
           {[5, 4, 3, 2, 1].map((n) => (
             <option key={n} value={n}>
@@ -121,9 +100,7 @@ export function Reviews({
           const current = statusOf(r);
           const about = `review of ${place?.name ?? "removed place"}`;
           const complaints = reportsOf(r);
-          const reasons = [
-            ...new Set(complaints.map((c) => reportReasons[c.reason])),
-          ];
+          const reasons = [...new Set(complaints.map((c) => reportReasons[c.reason]))];
           return (
             <article className="desk-row" key={r.id}>
               <div className="desk-row-main">
@@ -133,14 +110,11 @@ export function Reviews({
                   ) : (
                     "Removed place"
                   )}{" "}
-                  <Status tone={statuses[current].tone}>
-                    {statuses[current].label}
-                  </Status>
+                  <Status tone={statuses[current].tone}>{statuses[current].label}</Status>
                 </h3>
                 <p>
                   <span className="desk-stars">
-                    <Star size={14} fill="currentColor" aria-hidden="true" />{" "}
-                    {r.rating}/5
+                    <Star size={14} fill="currentColor" aria-hidden="true" /> {r.rating}/5
                   </span>{" "}
                   · {r.display_name || "Anonymous visitor"} ·{" "}
                   {new Date(r.created_at).toLocaleDateString("en-GB")}
@@ -148,8 +122,8 @@ export function Reviews({
                 <p className="desk-quote">{r.body}</p>
                 {complaints.length > 0 && (
                   <p className="desk-report">
-                    <Flag size={15} aria-hidden="true" />{" "}
-                    {plural(complaints.length, "report")}: {reasons.join(", ")}
+                    <Flag size={15} aria-hidden="true" /> {plural(complaints.length, "report")}:{" "}
+                    {reasons.join(", ")}
                   </p>
                 )}
               </div>
@@ -159,9 +133,7 @@ export function Reviews({
                     variant="ghost"
                     aria-label={`Approve ${about}`}
                     disabled={busy === r.id}
-                    onClick={() =>
-                      void moderate(r, "published", "Review published.")
-                    }
+                    onClick={() => void moderate(r, "published", "Review published.")}
                   >
                     <Check size={16} aria-hidden="true" /> Approve
                   </Button>
@@ -171,9 +143,7 @@ export function Reviews({
                     variant="ghost"
                     aria-label={`Hide ${about}`}
                     disabled={busy === r.id}
-                    onClick={() =>
-                      void moderate(r, "hidden", "Review hidden from visitors.")
-                    }
+                    onClick={() => void moderate(r, "hidden", "Review hidden from visitors.")}
                   >
                     <EyeOff size={16} aria-hidden="true" /> Hide
                   </Button>
@@ -203,12 +173,7 @@ export function Reviews({
                   confirm="Delete review"
                   danger
                   onConfirm={async () => {
-                    if (
-                      await act(
-                        send("DELETE", `/reviews/${r.id}`),
-                        "Review deleted.",
-                      )
-                    )
+                    if (await act(send("DELETE", `/reviews/${r.id}`), "Review deleted."))
                       await reload();
                   }}
                 />
@@ -218,9 +183,7 @@ export function Reviews({
         })}
       </div>
       {!shown.length && (
-        <p className="desk-empty">
-          No reviews match. Try another place, status or rating.
-        </p>
+        <p className="desk-empty">No reviews match. Try another place, status or rating.</p>
       )}
     </section>
   );

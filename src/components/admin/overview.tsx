@@ -1,26 +1,12 @@
 "use client";
 import Link from "next/link";
-import {
-  ArrowRight,
-  CircleCheck,
-  MapPin,
-  MessageSquare,
-  Star,
-  Store,
-  Tag,
-} from "lucide-react";
+import { ArrowRight, CircleCheck, MapPin, MessageSquare, Star, Store, Tag } from "lucide-react";
 import { adminHref, dealState, plural } from "@/lib/admin";
 import { changedByOwner, type Place } from "@/lib/data";
 import { useCatalog } from "@/components/catalog-provider";
 import type { Directory } from "./use-directory";
 
-export function Overview({
-  places,
-  directory,
-}: {
-  places: Place[];
-  directory: Directory;
-}) {
+export function Overview({ places, directory }: { places: Place[]; directory: Directory }) {
   const { deals, reviews, reports } = useCatalog();
   const published = places.filter((p) => p.published).length;
   const live = deals.filter((d) => dealState(d) === "live").length;
@@ -107,8 +93,7 @@ export function Overview({
                 <li>
                   <Link href={adminHref("requests", { status: "pending" })}>
                     <span>
-                      <strong>{plural(waiting, "owner request")}</strong> to
-                      answer
+                      <strong>{plural(waiting, "owner request")}</strong> to answer
                     </span>
                     <ArrowRight size={17} aria-hidden="true" />
                   </Link>
@@ -138,8 +123,7 @@ export function Overview({
                 <li>
                   <Link href={adminHref("deals", { status: "ended" })}>
                     <span>
-                      <strong>{plural(ended, "deal")}</strong> ended, to renew
-                      or delete
+                      <strong>{plural(ended, "deal")}</strong> ended, to renew or delete
                     </span>
                     <ArrowRight size={17} aria-hidden="true" />
                   </Link>
@@ -148,8 +132,7 @@ export function Overview({
             </ul>
           ) : (
             <p className="desk-empty">
-              <CircleCheck size={18} aria-hidden="true" /> Every place is
-              complete and published.
+              <CircleCheck size={18} aria-hidden="true" /> Every place is complete and published.
             </p>
           )}
         </section>
@@ -160,12 +143,10 @@ export function Overview({
               {reviews.slice(0, 4).map((r) => (
                 <li key={r.id}>
                   <strong>
-                    {places.find((p) => p.id === r.place_id)?.name ??
-                      "Removed place"}
+                    {places.find((p) => p.id === r.place_id)?.name ?? "Removed place"}
                   </strong>
                   <span className="desk-stars">
-                    <Star size={14} fill="currentColor" aria-hidden="true" />{" "}
-                    {r.rating}/5
+                    <Star size={14} fill="currentColor" aria-hidden="true" /> {r.rating}/5
                   </span>
                   <p>{r.body}</p>
                 </li>

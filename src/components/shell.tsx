@@ -30,8 +30,7 @@ function HeaderArea() {
       value={exploring ? filters : { city: "", area: "" }}
       onChange={(where) => {
         // Already there: the page follows the address without asking the server.
-        if (exploring)
-          window.history.pushState(null, "", exploreHref({ ...filters, ...where }));
+        if (exploring) window.history.pushState(null, "", exploreHref({ ...filters, ...where }));
         else router.push(exploreHref(where));
       }}
     />
@@ -39,20 +38,9 @@ function HeaderArea() {
 }
 export function Header() {
   const path = usePathname();
-  const {
-    saved,
-    user,
-    notice,
-    setNotice,
-    admin,
-    catalogError,
-    reload,
-    loading,
-  } = useCatalog();
+  const { saved, user, notice, setNotice, admin, catalogError, reload, loading } = useCatalog();
   const current = (href: string) => (path === href ? "page" : undefined);
-  const savedLabel = saved.length
-    ? `Saved places (${saved.length})`
-    : "Saved places";
+  const savedLabel = saved.length ? `Saved places (${saved.length})` : "Saved places";
   return (
     <>
       <header
@@ -94,9 +82,7 @@ export function Header() {
             )}
           </nav>
           <div className="header-actions">
-            <Suspense
-              fallback={<span className="area-select header-area">Casablanca</span>}
-            >
+            <Suspense fallback={<span className="area-select header-area">Casablanca</span>}>
               <HeaderArea />
             </Suspense>
             <ThemeToggle />
@@ -187,10 +173,7 @@ export function TabBar() {
             aria-current={path === href ? "page" : undefined}
           >
             {/* A filled compass would lose its needle. */}
-            <Icon
-              size={23}
-              fill={active && Icon !== Compass ? "currentColor" : "none"}
-            />
+            <Icon size={23} fill={active && Icon !== Compass ? "currentColor" : "none"} />
             {label}
           </Link>
         );

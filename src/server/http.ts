@@ -29,7 +29,10 @@ export function route<P = Record<string, never>>(
     }
   };
 }
-export async function readBody<T extends z.ZodType>(request: Request, schema: T): Promise<z.output<T>> {
+export async function readBody<T extends z.ZodType>(
+  request: Request,
+  schema: T,
+): Promise<z.output<T>> {
   if (!request.headers.get("content-type")?.startsWith("application/json"))
     throw new AppError(415, "not_json", "Send JSON.");
   const text = await request.text();

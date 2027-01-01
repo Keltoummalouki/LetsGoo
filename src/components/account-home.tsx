@@ -22,18 +22,12 @@ const shown = 3;
 const givenName = (user: Account) => user.name.trim().split(/\s+/)[0];
 
 function Suggestions() {
-  const { data, loading, failed, retry } = useCatalogData(
-    "account-ideas",
-    (catalog) =>
-      catalog.search({ ...emptyFilters, sort: "popular" }, 1, { size: shown }),
+  const { data, loading, failed, retry } = useCatalogData("account-ideas", (catalog) =>
+    catalog.search({ ...emptyFilters, sort: "popular" }, 1, { size: shown }),
   );
   return (
     <section aria-labelledby="shortlist">
-      <SectionHeading
-        id="shortlist"
-        title="Start your shortlist"
-        href={exploreHref()}
-      />
+      <SectionHeading id="shortlist" title="Start your shortlist" href={exploreHref()} />
       <p className="account-lead">Tap a heart and the place is kept here for you.</p>
       {failed ? (
         <LoadProblem what="these places" onRetry={retry} />
@@ -92,9 +86,8 @@ const statuses: Record<ReviewStatus, { label: string; tone: string }> = {
   hidden: { label: "Hidden by our team", tone: "tone-rose" },
 };
 function OwnReviews({ userId }: { userId: string }) {
-  const { data, loading, failed, retry } = useCatalogData(
-    `reviews-by:${userId}`,
-    (catalog) => catalog.ownReviews(),
+  const { data, loading, failed, retry } = useCatalogData(`reviews-by:${userId}`, (catalog) =>
+    catalog.ownReviews(),
   );
   return (
     <section aria-labelledby="own-reviews">
@@ -121,11 +114,7 @@ function OwnReviews({ userId }: { userId: string }) {
                   aria-label={`${review.rating} out of 5 stars`}
                 >
                   {[1, 2, 3, 4, 5].map((n) => (
-                    <Star
-                      key={n}
-                      size={16}
-                      fill={n <= review.rating ? "currentColor" : "none"}
-                    />
+                    <Star key={n} size={16} fill={n <= review.rating ? "currentColor" : "none"} />
                   ))}
                 </span>
                 <p>{review.body}</p>
@@ -153,8 +142,7 @@ export function AccountHome({
   // Messages about what just happened.
   children?: ReactNode;
 }) {
-  const { admin, authLoading, accountError, retryAccount, setNotice, signedOut } =
-    useCatalog();
+  const { admin, authLoading, accountError, retryAccount, setNotice, signedOut } = useCatalog();
   const name = givenName(user);
   const withPassword = hasPassword(user);
   return (
@@ -249,8 +237,8 @@ export function AccountHome({
             </Button>
             {admin ? (
               <small>
-                To delete an administrator account, ask another administrator to
-                remove its access first.
+                To delete an administrator account, ask another administrator to remove its access
+                first.
               </small>
             ) : (
               !authLoading &&

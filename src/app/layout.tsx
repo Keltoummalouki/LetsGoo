@@ -34,11 +34,7 @@ export const metadata: Metadata = {
 // Pages carry places in their HTML, so rebuild them at most once a minute.
 export const revalidate = 60;
 
-export default async function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     // The script sets data-theme before React loads, hence the suppression.
     <html lang="en" className={figtree.variable} suppressHydrationWarning>

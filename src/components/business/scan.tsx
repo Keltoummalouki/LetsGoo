@@ -69,7 +69,8 @@ export function Scan({ code }: { code: string }) {
   async function enter(people: number) {
     const path = `/business/tickets/${ticket!.code}/enter` as const;
     const body = ticket!.kind === "pass" ? { people } : {};
-    if (await ask(send("POST", path, body))) setWelcomed(`Welcome in: ${peopleText(ticket!.people ?? people)}.`);
+    if (await ask(send("POST", path, body)))
+      setWelcomed(`Welcome in: ${peopleText(ticket!.people ?? people)}.`);
     // Someone else may have used it meanwhile. The reason stays on screen.
   }
   return (
@@ -84,7 +85,8 @@ export function Scan({ code }: { code: string }) {
               setFilming(true);
             }}
           >
-            <Camera size={19} aria-hidden="true" /> {ticket ? "Scan the next ticket" : "Scan with the camera"}
+            <Camera size={19} aria-hidden="true" />{" "}
+            {ticket ? "Scan the next ticket" : "Scan with the camera"}
           </Button>
         )}
         <form
@@ -133,14 +135,17 @@ export function Scan({ code }: { code: string }) {
           onEnter={enter}
           onActivate={async () => {
             setBusy(true);
-            const { error } = await send("POST", `/business/passes/${ticket.id}/activate`).catch(() => ({
-              error: { code: "offline", message: offline },
-            }));
+            const { error } = await send("POST", `/business/passes/${ticket.id}/activate`).catch(
+              () => ({
+                error: { code: "offline", message: offline },
+              }),
+            );
             await look(ticket.code);
             if (error) setProblem(explain(error));
           }}
           onUndo={async () => {
-            if (await ask(send("DELETE", `/business/tickets/${ticket.code}/enter`))) setWelcomed("");
+            if (await ask(send("DELETE", `/business/tickets/${ticket.code}/enter`)))
+              setWelcomed("");
           }}
         />
       )}
@@ -191,7 +196,11 @@ function Result({
       <p>
         <strong>{ticket.title}</strong> · {ticket.place.name}
       </p>
-      <p>{ticket.when ? `${whenText(ticket.when)} · ${peopleText(ticket.people!)}` : passText(ticket)}</p>
+      <p>
+        {ticket.when
+          ? `${whenText(ticket.when)} · ${peopleText(ticket.people!)}`
+          : passText(ticket)}
+      </p>
       {ticket.note && <p className="desk-quote">{ticket.note}</p>}
       {ticket.phone && (
         <p>
@@ -221,8 +230,15 @@ function Result({
                 />
               </label>
             )}
-            <Button disabled={busy || !(Number(people) >= 1)} onClick={() => void onEnter(Number(people))}>
-              {busy ? "Checking…" : kind === "booking" ? `Let ${peopleText(ticket.people!)} in` : "Let them in"}
+            <Button
+              disabled={busy || !(Number(people) >= 1)}
+              onClick={() => void onEnter(Number(people))}
+            >
+              {busy
+                ? "Checking…"
+                : kind === "booking"
+                  ? `Let ${peopleText(ticket.people!)} in`
+                  : "Let them in"}
             </Button>
           </>
         )}

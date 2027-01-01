@@ -10,18 +10,11 @@ const cityList = desk("cities");
 const areaList = desk("neighborhoods");
 const icons = { edit: <Pencil size={16} />, remove: <Trash2 size={16} /> };
 
-export function Locations({
-  places,
-  directory,
-}: {
-  places: Place[];
-  directory: Directory;
-}) {
+export function Locations({ places, directory }: { places: Place[]; directory: Directory }) {
   const { reload } = useCatalog();
   const act = useAction();
   const { cities, areas } = directory;
-  const inCity = (city: string) =>
-    places.filter((p) => (p.city ?? defaultCity) === city);
+  const inCity = (city: string) => places.filter((p) => (p.city ?? defaultCity) === city);
   async function after(done: boolean) {
     if (done) await Promise.all([directory.reload(), reload()]);
     return done;
@@ -57,38 +50,23 @@ export function Locations({
               note={summary}
               onRename={async (next) =>
                 after(
-                  await act(
-                    cityList.update({ name: city }, { name: next }),
-                    `Renamed to ${next}.`,
-                  ),
+                  await act(cityList.update({ name: city }, { name: next }), `Renamed to ${next}.`),
                 )
               }
               onDelete={async () =>
-                after(
-                  await act(
-                    cityList.remove({ name: city }),
-                    `${city} deleted.`,
-                  ),
-                )
+                after(await act(cityList.remove({ name: city }), `${city} deleted.`))
               }
             />
             <AddName
               label={`New neighborhood in ${city}`}
               action="Add neighborhood"
               onAdd={async (name) =>
-                after(
-                  await act(
-                    areaList.create({ city, name }),
-                    `${name} added to ${city}.`,
-                  ),
-                )
+                after(await act(areaList.create({ city, name }), `${name} added to ${city}.`))
               }
             />
             <div className="desk-rows">
               {cityAreas.map(({ name }) => {
-                const count = cityPlaces.filter(
-                  (p) => p.neighborhood === name,
-                ).length;
+                const count = cityPlaces.filter((p) => p.neighborhood === name).length;
                 return (
                   <NameRow
                     key={name}
@@ -105,12 +83,7 @@ export function Locations({
                       )
                     }
                     onDelete={async () =>
-                      after(
-                        await act(
-                          areaList.remove({ city, name }),
-                          `${name} deleted.`,
-                        ),
-                      )
+                      after(await act(areaList.remove({ city, name }), `${name} deleted.`))
                     }
                   />
                 );

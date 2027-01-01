@@ -9,13 +9,7 @@ import type { Directory } from "./use-directory";
 const list = desk("categories");
 const icons = { edit: <Pencil size={16} />, remove: <Trash2 size={16} /> };
 
-export function Categories({
-  places,
-  directory,
-}: {
-  places: Place[];
-  directory: Directory;
-}) {
+export function Categories({ places, directory }: { places: Place[]; directory: Directory }) {
   const { reload } = useCatalog();
   const act = useAction();
   async function after(done: boolean) {
@@ -28,9 +22,7 @@ export function Categories({
       <AddName
         label="Category name"
         action="Add category"
-        onAdd={async (name) =>
-          after(await act(list.create({ name }), `${name} added.`))
-        }
+        onAdd={async (name) => after(await act(list.create({ name }), `${name} added.`))}
       />
       <div className="desk-rows">
         {directory.categories.map((name) => {
@@ -42,26 +34,12 @@ export function Categories({
               icons={icons}
               used={count > 0}
               note={
-                count
-                  ? `${plural(count, "place")} · move them before deleting`
-                  : "No places yet"
+                count ? `${plural(count, "place")} · move them before deleting` : "No places yet"
               }
               onRename={async (next) =>
-                after(
-                  await act(
-                    list.update({ name }, { name: next }),
-                    `Renamed to ${next}.`,
-                  ),
-                )
+                after(await act(list.update({ name }, { name: next }), `Renamed to ${next}.`))
               }
-              onDelete={async () =>
-                after(
-                  await act(
-                    list.remove({ name }),
-                    `${name} deleted.`,
-                  ),
-                )
-              }
+              onDelete={async () => after(await act(list.remove({ name }), `${name} deleted.`))}
             />
           );
         })}

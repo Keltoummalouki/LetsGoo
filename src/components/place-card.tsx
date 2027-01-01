@@ -20,13 +20,10 @@ export function PlaceImage({
   sizes?: string;
   eager?: boolean;
 }) {
-  return (
-    <Photo src={src || "/placeholder.svg"} alt="" sizes={sizes} eager={eager} />
-  );
+  return <Photo src={src || "/placeholder.svg"} alt="" sizes={sizes} eager={eager} />;
 }
 export function PriceTag({ price }: { price: number | null }) {
-  if (price === null)
-    return <span className="price-tag is-unknown">Price not confirmed</span>;
+  if (price === null) return <span className="price-tag is-unknown">Price not confirmed</span>;
   return price === 0 ? (
     <span className="price-tag is-free">Free</span>
   ) : (
@@ -40,8 +37,7 @@ export function SaveButton({
   place: Pick<Card, "id" | "name">;
   className?: string;
 }) {
-  const { saved, toggleSave, pendingSaves, authLoading, savedLoading } =
-    useCatalog();
+  const { saved, toggleSave, pendingSaves, authLoading, savedLoading } = useCatalog();
   const isSaved = saved.includes(place.id);
   const pending = pendingSaves.includes(place.id);
   return (

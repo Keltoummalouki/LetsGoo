@@ -42,8 +42,7 @@ function Landing({ place }: { place: Candidate }) {
         <PriceTag price={place.price} />
         {place.rating !== null && (
           <span>
-            <Star size={17} fill="currentColor" aria-hidden="true" />{" "}
-            {place.rating.toFixed(1)}
+            <Star size={17} fill="currentColor" aria-hidden="true" /> {place.rating.toFixed(1)}
           </span>
         )}
       </p>
@@ -102,10 +101,7 @@ export function SpinView() {
       <div className="spin-head">
         <div role="status">
           {phase === "landed" && place ? (
-            <h1
-              key="landed"
-              className={`is-news ${place.name.length > longName ? "is-long" : ""}`}
-            >
+            <h1 key="landed" className={`is-news ${place.name.length > longName ? "is-long" : ""}`}>
               You’re going to{" "}
               <span className="landing-name">
                 <span>{place.name}!</span>
@@ -121,9 +117,7 @@ export function SpinView() {
                 Let luck decide.
                 <Sparks />
               </h1>
-              <p className="page-intro">
-                Spin the wheel and we’ll send you somewhere at random.
-              </p>
+              <p className="page-intro">Spin the wheel and we’ll send you somewhere at random.</p>
             </>
           )}
         </div>
@@ -137,8 +131,8 @@ export function SpinView() {
         />
         {demo && (
           <p className="demo-banner">
-            You’re exploring the sample catalog. Places, prices, and photos are
-            illustrative, not verified venue information.
+            You’re exploring the sample catalog. Places, prices, and photos are illustrative, not
+            verified venue information.
           </p>
         )}
       </div>
@@ -181,9 +175,7 @@ export function SpinView() {
               <Landing key={place.id} place={place} />
             ) : (
               <p className="spin-odds">
-                {total > 1 && (
-                  <strong>{total} places. Same chance for each.</strong>
-                )}
+                {total > 1 && <strong>{total} places. Same chance for each.</strong>}
                 <span>Press Spin, or give the wheel a flick.</span>
               </p>
             )}

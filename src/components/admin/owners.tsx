@@ -13,13 +13,7 @@ import { ConfirmButton, SearchBox, Status, useAction } from "./parts";
 import type { Directory } from "./use-directory";
 
 const list = desk("owners");
-function OwnerForm({
-  owner,
-  onSaved,
-}: {
-  owner?: Owner;
-  onSaved: () => Promise<void>;
-}) {
+function OwnerForm({ owner, onSaved }: { owner?: Owner; onSaved: () => Promise<void> }) {
   const router = useRouter();
   const act = useAction();
   const [busy, setBusy] = useState(false);
@@ -47,9 +41,7 @@ function OwnerForm({
           notes: form.notes.trim(),
         };
         const saved = await act(
-          owner
-            ? list.update({ id: owner.id }, values)
-            : list.create(values),
+          owner ? list.update({ id: owner.id }, values) : list.create(values),
           owner ? "Owner saved." : "Owner added. Choose them on a place next.",
         );
         if (saved) {
@@ -117,19 +109,12 @@ export function Owners({
     <section className="desk-panel">
       <div className="desk-tools">
         <SearchBox label="Search owners" value={search} onChange={setSearch} />
-        <Dropdown
-          aria-label="Status"
-          value={state}
-          onChange={(e) => setState(e.target.value)}
-        >
+        <Dropdown aria-label="Status" value={state} onChange={(e) => setState(e.target.value)}>
           <option value="">Any status</option>
           <option value="active">Active</option>
           <option value="suspended">Suspended</option>
         </Dropdown>
-        <Link
-          className="button button-primary"
-          href={adminHref("owners", { edit: "new" })}
-        >
+        <Link className="button button-primary" href={adminHref("owners", { edit: "new" })}>
           <Plus size={17} aria-hidden="true" /> Add owner
         </Link>
       </div>
@@ -150,17 +135,14 @@ export function Owners({
                   {owner.user_id && <Status tone="on">Has an account</Status>}
                 </h3>
                 <p>
-                  {[owner.email, owner.phone].filter(Boolean).join(" · ") ||
-                    "No contact details"}
+                  {[owner.email, owner.phone].filter(Boolean).join(" · ") || "No contact details"}
                 </p>
                 <p>
                   {owned.length
                     ? owned.map((p, i) => (
                         <span key={p.id}>
                           {i > 0 && ", "}
-                          <Link href={adminHref("places", { edit: p.id })}>
-                            {p.name}
-                          </Link>
+                          <Link href={adminHref("places", { edit: p.id })}>{p.name}</Link>
                         </span>
                       ))
                     : "No places yet. Choose this owner when you edit a place."}
@@ -175,19 +157,11 @@ export function Owners({
                   <Pencil size={16} aria-hidden="true" /> Edit
                 </Link>
                 <ConfirmButton
-                  icon={
-                    owner.suspended ? (
-                      <UserCheck size={16} />
-                    ) : (
-                      <Ban size={16} />
-                    )
-                  }
+                  icon={owner.suspended ? <UserCheck size={16} /> : <Ban size={16} />}
                   label={owner.suspended ? "Reactivate" : "Suspend"}
                   name={owner.name}
                   question={
-                    owner.suspended
-                      ? `Reactivate ${owner.name}?`
-                      : `Suspend ${owner.name}?`
+                    owner.suspended ? `Reactivate ${owner.name}?` : `Suspend ${owner.name}?`
                   }
                   detail={
                     owner.suspended
@@ -198,10 +172,7 @@ export function Owners({
                   onConfirm={async () =>
                     after(
                       await act(
-                        list.update(
-                          { id: owner.id },
-                          { suspended: !owner.suspended },
-                        ),
+                        list.update({ id: owner.id }, { suspended: !owner.suspended }),
                         owner.suspended
                           ? `${owner.name} is active again.`
                           : `${owner.name} is suspended.`,
@@ -219,12 +190,7 @@ export function Owners({
                     confirm="Delete owner"
                     danger
                     onConfirm={async () =>
-                      after(
-                        await act(
-                          list.remove({ id: owner.id }),
-                          `${owner.name} deleted.`,
-                        ),
-                      )
+                      after(await act(list.remove({ id: owner.id }), `${owner.name} deleted.`))
                     }
                   />
                 )}

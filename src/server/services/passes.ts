@@ -81,7 +81,11 @@ export async function removePlan(actor: Actor, id: string) {
   const own = and(eq(passPlans.id, id), planOf(db, owner.id));
   if (!(await db.$count(passPlans, own))) throw notFound("Pass");
   if (await db.$count(passes, eq(passes.plan_id, id)))
-    throw new AppError(409, "in_use", "People have taken this pass, so it can’t be deleted. Pause it instead.");
+    throw new AppError(
+      409,
+      "in_use",
+      "People have taken this pass, so it can’t be deleted. Pause it instead.",
+    );
   await db.delete(passPlans).where(own);
 }
 
@@ -115,7 +119,11 @@ export async function takePass(actor: Actor, { plan_id, ...guest }: z.infer<type
       .onConflictDoNothing()
       .returning();
     if (!pass)
-      throw new AppError(409, "already_exists", "You already have this pass. Pay at the venue to start it.");
+      throw new AppError(
+        409,
+        "already_exists",
+        "You already have this pass. Pay at the venue to start it.",
+      );
     return { pass, place: found.place, email: found.email };
   });
   const what = `${pass.plan_name} (${planText(pass)})`;
@@ -156,7 +164,11 @@ export async function sellPass(actor: Actor, { plan_id, ...guest }: z.infer<type
   if (!plan) throw notFound("Pass");
   const [pass] = await db
     .insert(passes)
-    .values({ ...passOf(plan, guest), status: "active", valid_until: addDays(today(), plan.days - 1) })
+    .values({
+      ...passOf(plan, guest),
+      status: "active",
+      valid_until: addDays(today(), plan.days - 1),
+    })
     .returning();
   return { id: pass.id, code: pass.code };
 }
@@ -179,7 +191,12 @@ export const passColumns = {
   // The page may be hidden since. The pass still says where to go.
   place: { name: places.name, slug: cards.slug, address: places.address, phone: places.phone },
 };
-type PassColumns = { status: "waiting" | "active" | "cancelled"; valid_until: string | null; entries: number | null; used: number };
+type PassColumns = {
+  status: "waiting" | "active" | "cancelled";
+  valid_until: string | null;
+  entries: number | null;
+  used: number;
+};
 export function asTicket<T extends PassColumns>({ status, used, ...pass }: T) {
   const left = pass.entries === null ? null : Math.max(0, pass.entries - used);
   return {
@@ -213,7 +230,11 @@ export async function cancelOwnPass(actor: Actor, id: string) {
     .returning({ id: passes.id });
   if (cancelled) return;
   if (!(await db.$count(passes, own))) throw notFound("Pass");
-  throw new AppError(409, "too_late", "This pass has started or is already cancelled. Ask the venue.");
+  throw new AppError(
+    409,
+    "too_late",
+    "This pass has started or is already cancelled. Ask the venue.",
+  );
 }
 
 const perPage = 100;

@@ -60,7 +60,12 @@ export type PassRow = Ticket & {
 };
 export type OwnPass = Omit<PassRow, "name" | "phone">;
 
-type Booking = { status: "confirmed" | "cancelled"; checked_in_at: Date | null; starts_at: Date; ends_at: Date };
+type Booking = {
+  status: "confirmed" | "cancelled";
+  checked_in_at: Date | null;
+  starts_at: Date;
+  ends_at: Date;
+};
 // Guests can arrive early on their day. today is the date in Casablanca.
 export function bookingState(b: Booking, day: string, today: string, now: Date): TicketState {
   if (b.status === "cancelled") return "cancelled";
@@ -85,7 +90,12 @@ export const ticketPath = (code: string) => `/tickets/${code}`;
 const countText = (count: number) => (count === 1 ? "1 entry" : `${count} entries`);
 export const planText = ({ entries, days }: Pick<Plan, "entries" | "days">) =>
   `${entries === null ? "Unlimited entries" : countText(entries)} · ${days === 1 ? "valid for one day" : `valid for ${days} days`}`;
-export function passText({ entries, left, days, valid_until }: Pick<Ticket, "entries" | "left" | "days" | "valid_until">) {
+export function passText({
+  entries,
+  left,
+  days,
+  valid_until,
+}: Pick<Ticket, "entries" | "left" | "days" | "valid_until">) {
   if (!valid_until) return planText({ entries, days: days! });
   return `${entries === null ? "Unlimited entries" : `${left} of ${countText(entries)} left`} · until ${dayText(valid_until)}`;
 }

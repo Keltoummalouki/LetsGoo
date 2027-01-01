@@ -20,15 +20,7 @@ const stateLabels = {
   ended: { label: "Ended", tone: "off" },
 } as const;
 
-function DealForm({
-  deal,
-  places,
-  placeId,
-}: {
-  deal?: Deal;
-  places: Place[];
-  placeId: string;
-}) {
+function DealForm({ deal, places, placeId }: { deal?: Deal; places: Place[]; placeId: string }) {
   const { reload } = useCatalog();
   const router = useRouter();
   const act = useAction();
@@ -44,15 +36,13 @@ function DealForm({
     min_members: deal?.min_members ?? (null as number | null),
     weekdays: deal?.weekdays ?? (null as number[] | null),
   });
-  const change = (part: Partial<typeof form>) =>
-    setForm((f) => ({ ...f, ...part }));
+  const change = (part: Partial<typeof form>) => setForm((f) => ({ ...f, ...part }));
   const back = adminHref("deals", { place: placeId });
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!form.starts_on || !form.expires_at || form.starts_on > form.expires_at)
       return setError("Choose a start date and an end date on or after it.");
-    if (form.weekdays?.length === 0)
-      return setError("Select at least one weekday.");
+    if (form.weekdays?.length === 0) return setError("Select at least one weekday.");
     setError("");
     setBusy(true);
     const saved = await act(
@@ -102,10 +92,7 @@ function DealForm({
         </label>
         <label>
           Conditions (optional)
-          <input
-            value={form.conditions}
-            onChange={(e) => change({ conditions: e.target.value })}
-          />
+          <input value={form.conditions} onChange={(e) => change({ conditions: e.target.value })} />
         </label>
         <DatePicker
           label="Start date"
@@ -124,9 +111,7 @@ function DealForm({
           <input
             type="checkbox"
             checked={form.min_members !== null}
-            onChange={(e) =>
-              change({ min_members: e.target.checked ? 2 : null })
-            }
+            onChange={(e) => change({ min_members: e.target.checked ? 2 : null })}
           />
           Minimum group size
         </label>
@@ -205,9 +190,7 @@ export function Deals({
   const [search, setSearch] = useState("");
   const editing = deals.find((d) => d.id === edit);
   if (edit === "new" || editing)
-    return (
-      <DealForm key={edit} deal={editing} places={places} placeId={placeId} />
-    );
+    return <DealForm key={edit} deal={editing} places={places} placeId={placeId} />;
   const filter = (part: { place?: string; status?: string }) =>
     router.replace(adminHref("deals", { place: placeId, status, ...part }), {
       scroll: false,
@@ -217,12 +200,7 @@ export function Deals({
       (d) =>
         (!placeId || d.place_id === placeId) &&
         (!status || dealState(d) === status) &&
-        matches(
-          search,
-          d.title,
-          d.description,
-          places.find((p) => p.id === d.place_id)?.name,
-        ),
+        matches(search, d.title, d.description, places.find((p) => p.id === d.place_id)?.name),
     )
     .sort((a, b) => b.expires_at.localeCompare(a.expires_at));
   return (
@@ -293,13 +271,7 @@ export function Deals({
                   confirm="Delete deal"
                   danger
                   onConfirm={async () => {
-                    if (
-                      await act(
-                        list.remove({ id: d.id }),
-                        "Deal deleted.",
-                      )
-                    )
-                      await reload();
+                    if (await act(list.remove({ id: d.id }), "Deal deleted.")) await reload();
                   }}
                 />
               </div>

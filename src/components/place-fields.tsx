@@ -13,12 +13,15 @@ type Update = (key: keyof PlaceValues, value: unknown) => void;
 type Part = { form: PlaceValues; update: Update };
 
 // Checks a number that was changed, and returns it in international form.
-export function checkedPhone(form: PlaceValues, before: string | undefined, element: HTMLFormElement) {
+export function checkedPhone(
+  form: PlaceValues,
+  before: string | undefined,
+  element: HTMLFormElement,
+) {
   if (!form.phone || form.phone === before) return form.phone;
   const country = new FormData(element).get("phoneCountry") as CountryCode;
   const phone = parsePhoneNumberFromString(form.phone, country);
-  if (!phone?.isValid())
-    throw new Error("Enter a valid phone number for the selected country.");
+  if (!phone?.isValid()) throw new Error("Enter a valid phone number for the selected country.");
   return phone.number;
 }
 
@@ -85,9 +88,7 @@ export function ContactFields({ form, update }: Part) {
           min="0"
           step="0.01"
           value={form.price ?? ""}
-          onChange={(e) =>
-            update("price", e.target.value === "" ? null : Number(e.target.value))
-          }
+          onChange={(e) => update("price", e.target.value === "" ? null : Number(e.target.value))}
         />
       </label>
     </>
@@ -153,9 +154,7 @@ export function DetailFields({
               onChange={(e) =>
                 update(
                   "audience",
-                  e.target.checked
-                    ? [...form.audience, a]
-                    : form.audience.filter((x) => x !== a),
+                  e.target.checked ? [...form.audience, a] : form.audience.filter((x) => x !== a),
                 )
               }
             />
@@ -169,11 +168,7 @@ export function DetailFields({
 export function SettingFields({ form, update }: Part) {
   return (["outdoor", "kid_friendly"] as const).map((k) => (
     <label key={k} className="checkbox-label">
-      <input
-        type="checkbox"
-        checked={form[k]}
-        onChange={(e) => update(k, e.target.checked)}
-      />
+      <input type="checkbox" checked={form[k]} onChange={(e) => update(k, e.target.checked)} />
       {k === "outdoor" ? "Outdoor" : "Kid-friendly"}
     </label>
   ));
