@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, exists, gt, gte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, gt, gte, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { addDays, localTime, steps, whenOf, type Schedule } from "@/lib/booking";
 import type { Actor } from "../auth";
@@ -22,7 +22,7 @@ import { line, schedule, withVisitText } from "./place-input";
 
 // What owners sell, when, and who booked it. They only ever reach their own places.
 
-async function ownPlace(db: Queries, ownerId: string, id: string) {
+export async function ownPlace(db: Queries, ownerId: string, id: string) {
   const [place] = await db
     .select({ id: places.id, visit: places.visit })
     .from(places)
@@ -208,6 +208,7 @@ export async function placeBookings(
       status: bookings.status,
       cancelled_by: bookings.cancelled_by,
       cancel_reason: bookings.cancel_reason,
+      checked_in_at: bookings.checked_in_at,
       place_name: places.name,
     })
     .from(bookings)
@@ -228,8 +229,9 @@ export async function placeBookings(
   return {
     items: rows.slice(0, perPage).map((row) => ({
       ...row,
+      arrived: row.checked_in_at && localTime(row.checked_in_at).time,
       when: whenOf(row),
-      canCancel: row.status === "confirmed" && row.ends_at > new Date(),
+      canCancel: row.status === "confirmed" && !row.checked_in_at && row.ends_at > new Date(),
     })),
     more: rows.length > perPage,
   };
@@ -264,11 +266,18 @@ export async function cancelForGuest(
   const [cancelled] = await db
     .update(bookings)
     .set({ status: "cancelled", cancelled_by: "business", cancel_reason: reason })
-    .where(and(own, eq(bookings.status, "confirmed"), gt(bookings.ends_at, sql`now()`)))
+    .where(
+      and(
+        own,
+        eq(bookings.status, "confirmed"),
+        isNull(bookings.checked_in_at),
+        gt(bookings.ends_at, sql`now()`),
+      ),
+    )
     .returning();
   if (!cancelled) {
     if (!(await db.$count(bookings, own))) throw notFound("Booking");
-    throw new AppError(409, "too_late", "This booking is over or already cancelled.");
+    throw new AppError(409, "too_late", "This booking is over, used or already cancelled.");
   }
   if (!cancelled.user_id) return;
   const [guest] = await db

@@ -13,6 +13,14 @@ export function accountHref(from: string) {
     : "/account";
 }
 
+export const forBusiness = (path: string) => /^\/business(?![^?#/])/.test(path);
+// Where someone goes once signed in, from the page they came from and who they say they are.
+export function destination(next: string, business: boolean) {
+  if (!business) return forBusiness(next) ? "" : next;
+  // Owners also open their guests' tickets.
+  return forBusiness(next) || next.startsWith("/tickets/") ? next : "/business";
+}
+
 // The confirmation email opens a new tab without the address, so remember it for a while.
 const key = "letsgoo-return";
 const lifetime = 60 * 60 * 1000;
@@ -23,10 +31,17 @@ export function rememberPath(path: string) {
     // Private browsing can refuse storage. People then stay on the account page.
   }
 }
+export function forgetPath() {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Nothing was stored.
+  }
+}
 export function takeRememberedPath() {
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? "null");
-    localStorage.removeItem(key);
+    forgetPath();
     return saved?.until > Date.now() ? safePath(saved.path) : "";
   } catch {
     return "";

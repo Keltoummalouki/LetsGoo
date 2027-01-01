@@ -49,6 +49,22 @@ export default function TermsPage() {
         <li>Do not book times that you don’t plan to use.</li>
       </ul>
 
+      <h2>Tickets and passes</h2>
+      <ul>
+        <li>
+          Your ticket lets your group in once. Anyone who has its link or QR code
+          can show it, so only share it with people you trust.
+        </li>
+        <li>
+          You pay for a pass at the venue. The venue then starts it, and its days
+          count from then. You can cancel it free of charge until you pay.
+        </li>
+        <li>
+          The venue sells the pass and must honour it. It can cancel one, and has
+          to give a reason. Any refund is between you and the venue.
+        </li>
+      </ul>
+
       <h2>Your account</h2>
       <ul>
         <li>Use an email address that belongs to you.</li>
@@ -56,7 +72,7 @@ export default function TermsPage() {
         <li>
           You can <Link href="/account">delete your account</Link> at any time.
           This also deletes your saved places and reviews, and cancels your
-          bookings.
+          bookings and the passes you haven’t paid for.
         </li>
       </ul>
 
@@ -91,11 +107,12 @@ export default function TermsPage() {
           we decide the name, category and position of each page.
         </li>
         <li>
-          Honour the bookings you receive, at the price shown. If you can’t,
-          cancel as early as possible and say why.
+          Honour the bookings you receive and the passes you sell, at the price
+          shown. If you can’t, cancel as early as possible and say why.
         </li>
         <li>
-          Use the names and phone numbers of your guests only for their booking.
+          Use the names and phone numbers of your guests only for their booking
+          or pass.
         </li>
         <li>
           If you break these rules, we can stop you managing the page or hide

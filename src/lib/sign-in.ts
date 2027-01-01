@@ -2,6 +2,7 @@ import { send, type Problem } from "./api";
 import { readAuthLink } from "./auth-link";
 import { forgetGoogle, readGoogle, rememberGoogle, type GoogleVisit } from "./google-return";
 import { termsVersion } from "./legal";
+import { accountHref } from "./return-path";
 
 // Read once, before the address is cleaned.
 const onAccountPage =
@@ -33,10 +34,19 @@ const messages: Record<string, string> = {
 const describe = ({ code, message }: Problem, say: Record<string, string>) =>
   say[code] ?? messages[code] ?? message;
 
-export const signIn = (email: string, password: string) =>
-  ask("/sign-in/email", { email, password, callbackURL: back });
-export const signUp = (email: string, password: string) =>
-  ask("/sign-up/email", { name: "", email, password, termsVersion, callbackURL: back });
+// Both can send a confirmation email. Its link may open on another device, so it carries the page to go to.
+export const signIn = (email: string, password: string, next: string) =>
+  ask("/sign-in/email", { email, password, callbackURL: accountHref(next) });
+export type NewAccount = {
+  name: string;
+  email: string;
+  password: string;
+  // Only from business owners.
+  businessName?: string;
+  phone?: string;
+};
+export const signUp = (account: NewAccount, next: string) =>
+  ask("/sign-up/email", { ...account, termsVersion, callbackURL: accountHref(next) });
 export const requestReset = (email: string) =>
   ask("/request-password-reset", { email, redirectTo: back });
 export const resetPassword = (newPassword: string) =>

@@ -317,15 +317,104 @@ test("signing up asks to confirm the email, and signing in waits for it", async 
   const email = `${crypto.randomUUID()}@e2e.test`;
   await page.goto("/account");
   await page.getByRole("button", { name: "Create an account" }).click();
+  await page.getByLabel("Your name").fill("Salma Idrissi");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("checkbox").check();
+  // Nothing is sent until both passwords are the same.
+  await page.getByLabel("Confirm password").fill("something-else");
+  await expect(page.getByText("These passwords don’t match.")).toBeVisible();
   await page.getByRole("button", { name: "Create account", exact: true }).click();
-  await expect(page.getByText("Open the link we sent you")).toBeVisible();
-  expect(await select("users", { email })).toMatchObject([{ email_verified: false, role: "member" }]);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByLabel("Confirm password")).toBeFocused();
+  expect(await select("users", { email })).toEqual([]);
+  await page.getByLabel("Confirm password").fill(password);
+  await expect(page.getByText("The passwords match.")).toBeVisible();
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Check your inbox." })).toBeFocused();
+  await expect(page.getByText("Open the link we sent you")).toContainText(email);
+  expect(await select("users", { email })).toMatchObject([
+    { name: "Salma Idrissi", email_verified: false, role: "member" },
+  ]);
+  await page.getByRole("button", { name: "Back to sign in" }).click();
   await signIn(page, email);
   await expect(page.getByText("Confirm your email first.")).toBeVisible();
+});
+
+test("business owners and visitors sign in with their own words and go to their own page", async ({ page }) => {
+  const { email } = await member();
+  await page.goto("/account?next=/deals");
+  await expect(page.getByRole("radio", { name: "Visitor" })).toBeChecked();
+  await expect(page.getByText("Sign in to start your next plan.")).toBeVisible();
+  await page.getByRole("radio", { name: "Business owner" }).check();
+  await expect(page.getByText("Sign in to manage your place.")).toBeVisible();
+  await signIn(page, email);
+  await expect(page).toHaveURL("/business");
+  await expect(page.getByRole("heading", { name: "Find your place" })).toBeVisible();
+
+  // Links for businesses choose it already. Someone who says otherwise stays on their account.
+  await page.context().clearCookies();
+  await page.goto("/account?next=/business");
+  await expect(page.getByRole("radio", { name: "Business owner" })).toBeChecked();
+  await page.getByRole("radio", { name: "Visitor" }).check();
+  await signIn(page, email);
+  await expect(page.getByRole("heading", { name: "You’re in." })).toBeVisible();
+});
+
+test("a business owner signs up, and the emailed link leads to their business", async ({ page }) => {
+  const email = `${crypto.randomUUID()}@e2e.test`;
+  await page.goto("/account");
+  await page.getByRole("radio", { name: "Business owner" }).check();
+  await page.getByRole("button", { name: "Create an account" }).click();
+  await expect(page.getByText("then tell us which place is yours")).toBeVisible();
+  await page.getByLabel("Business name").fill("E2E Lanes");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Phone number").fill("call me");
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByLabel("Confirm password").fill(password);
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
+  await expect(page.getByText("Enter a phone number.")).toBeVisible();
+  await page.getByLabel("Phone number").fill("0522 11 22 33");
+  const sent = page.waitForRequest("**/api/auth/sign-up/email");
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
+  expect((await sent).postDataJSON().callbackURL).toBe("/account?next=%2Fbusiness");
+  await expect(page.getByText("Open the link we sent you")).toBeVisible();
+  // Choosing it gives no rights: an administrator still has to approve the place.
+  expect(await select("users", { email })).toMatchObject([{ role: "member" }]);
+
+  // What they told us is already there when they ask for their place.
+  await update("users", { email_verified: true }, { email });
+  await page.goto(`/account?next=${encodeURIComponent("/business?section=add&place=new")}`);
+  await signIn(page, email);
+  await expect(page.getByLabel("Business name")).toHaveValue("E2E Lanes");
+  await expect(page.getByLabel("Your phone number")).toHaveValue("0522 11 22 33");
+});
+
+test("Google keeps the choice of business owner", async ({ page }) => {
+  await page.route("**/api/auth/sign-in/social", (route) => {
+    const { errorCallbackURL } = route.request().postDataJSON();
+    return route.fulfill({ json: { url: `${errorCallbackURL}?error=access_denied` } });
+  });
+  await page.goto("/account");
+  await page.getByRole("radio", { name: "Business owner" }).check();
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await expect(page.getByText("Google sign-in didn’t finish.")).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Business owner" })).toBeChecked();
+  await signIn(page, (await member()).email);
+  await expect(page).toHaveURL("/business");
+});
+
+test("asking for a reset link says what to do next, whoever asks", async ({ page }) => {
+  const email = `${crypto.randomUUID()}@e2e.test`;
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Forgot your password?" }).click();
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await expect(page.getByRole("heading", { name: "Check your inbox." })).toBeVisible();
+  await expect(page.getByText("has an account")).toContainText(`If ${email} has an account`);
+  // A typo is easy to correct.
+  await page.getByRole("button", { name: "use another email" }).click();
+  await expect(page.getByLabel("Email")).toHaveValue(email);
 });
 
 test("a reset link sets a new password, and a used one says so", async ({ page }) => {

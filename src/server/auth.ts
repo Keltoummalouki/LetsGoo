@@ -10,7 +10,8 @@ import { accounts, owners, rateLimits, sessions, users, verifications } from "./
 import { postEmail } from "./email";
 import { env } from "./env";
 import { AppError } from "./errors";
-import { hasComingBookings } from "./services/business";
+import { isExpected } from "./services/business";
+import { line, phone } from "./services/place-input";
 
 const resetEmail = {
   subject: "Reset your password",
@@ -117,6 +118,8 @@ function createAuth() {
         suspendedAt: { type: "date", input: false, required: false },
         lastSignInAt: { type: "date", input: false, required: false },
         termsVersion: { type: "string", required: false },
+        businessName: { type: "string", required: false, validator: { input: line(120).min(1) } },
+        phone: { type: "string", required: false, validator: { input: phone } },
       },
       deleteUser: {
         enabled: true,
@@ -125,10 +128,10 @@ function createAuth() {
             throw new APIError("FORBIDDEN", {
               message: "Administrator accounts cannot be deleted here.",
             });
-          if (await hasComingBookings(user.id))
+          if (await isExpected(user.id))
             throw new APIError("CONFLICT", {
               code: "HAS_BOOKINGS",
-              message: "People have booked at your places. Cancel those bookings first.",
+              message: "People still have bookings or passes at your places. Cancel those first.",
             });
         },
       },
@@ -184,6 +187,8 @@ export async function accountOf({ id }: Actor): Promise<Account> {
     business: business > 0,
     created_at: user.createdAt.toISOString(),
     terms_version: user.termsVersion,
+    business_name: user.businessName,
+    phone: user.phone,
     providers: ways.map((way) => way.provider),
   };
 }

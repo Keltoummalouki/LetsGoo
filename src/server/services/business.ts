@@ -1,6 +1,7 @@
 import "server-only";
-import { and, desc, eq, gt, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, sql } from "drizzle-orm";
 import { z } from "zod";
+import { localTime } from "@/lib/booking";
 import type { Actor } from "../auth";
 import { getDb, type Queries } from "../db/client";
 import {
@@ -9,6 +10,8 @@ import {
   categories,
   neighborhoods,
   owners,
+  passes,
+  passPlans,
   placeCards as cards,
   placeRequests,
   places,
@@ -205,9 +208,25 @@ export async function changeOwnPlace(
     return changed;
   });
 }
-// People who booked must not lose the business they are going to.
-export async function hasComingBookings(userId: string) {
-  const [found] = await getDb()
+// People who booked, or paid for a pass, must not lose the business they are going to.
+export async function isExpected(userId: string) {
+  const db = getDb();
+  const [pass] = await db
+    .select({ id: passes.id })
+    .from(passes)
+    .innerJoin(passPlans, eq(passPlans.id, passes.plan_id))
+    .innerJoin(places, eq(places.id, passPlans.place_id))
+    .innerJoin(owners, eq(owners.id, places.owner_id))
+    .where(
+      and(
+        eq(owners.user_id, userId),
+        eq(passes.status, "active"),
+        gte(passes.valid_until, localTime(new Date()).date),
+      ),
+    )
+    .limit(1);
+  if (pass) return true;
+  const [found] = await db
     .select({ id: bookings.id })
     .from(bookings)
     .innerJoin(bookingOffers, eq(bookingOffers.id, bookings.offer_id))

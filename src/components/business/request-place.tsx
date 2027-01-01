@@ -7,7 +7,7 @@ import { get, send } from "@/lib/api";
 import { businessHref, explain, type Choices, type Profile } from "@/lib/business";
 import { defaultCity } from "@/lib/data";
 import { emptyFilters } from "@/lib/discovery";
-import { useCatalogData } from "@/components/catalog-provider";
+import { useCatalog, useCatalogData } from "@/components/catalog-provider";
 import { Dropdown } from "@/components/dropdown";
 import { LoadingSkeleton, LoadProblem } from "@/components/loading-skeleton";
 import { PlaceImage } from "@/components/place-card";
@@ -219,10 +219,12 @@ function RequestForm({
 }: Props & { subject: () => object; children?: React.ReactNode }) {
   const router = useRouter();
   const act = useAction(explain);
+  const { user } = useCatalog();
   const [busy, setBusy] = useState(false);
+  // The first time, start from what they told us when they signed up.
   const [form, setForm] = useState({
-    business_name: owner?.name ?? "",
-    phone: owner?.phone ?? "",
+    business_name: owner?.name ?? user?.business_name ?? "",
+    phone: owner?.phone ?? user?.phone ?? "",
     proof: "",
   });
   const field = (key: keyof typeof form) => ({

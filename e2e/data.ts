@@ -65,4 +65,11 @@ export async function newPlace(fields: Row = {}) {
   await insert("places", place);
   return place;
 }
+// An owner with an account, and their place.
+export async function newVenue(fields: Row = {}) {
+  const owner = await member();
+  const id = randomUUID();
+  await insert("owners", { id, user_id: owner.id, name: "Bowling SARL", email: owner.email });
+  return { owner, place: await newPlace({ owner_id: id, ...fields }) };
+}
 export const reviewText = () => `A calm afternoon, worth the trip ${randomUUID()}`;

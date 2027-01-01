@@ -74,3 +74,42 @@
   .guest-fields { grid-template-columns: 1fr 1fr; }
   .days-off, .booking-tools { grid-template-columns: repeat(auto-fit, minmax(210px, auto)); justify-content: start; }
 }
+
+/* Tickets and passes. */
+.qr-code { display: block; width: min(100%, 300px); height: auto; border-radius: 14px; }
+.ticket-page { display: grid; justify-items: center; }
+.ticket { display: grid; justify-items: center; gap: 14px; width: min(100%, 440px); padding: 24px 20px; border: 1px solid var(--border); border-radius: 24px; background: var(--surface); text-align: center; overflow-wrap: anywhere; }
+.ticket header { display: grid; justify-items: center; gap: 6px; }
+.ticket h1 { font-size: 26px; line-height: 1.2; }
+.ticket > .booking-code { font-size: 24px; font-weight: 700; color: var(--foreground); }
+.ticket.is-spent > .booking-code { text-decoration: line-through; color: var(--muted-foreground); }
+.ticket-facts { display: grid; gap: 6px; }
+.ticket-facts svg { display: inline; vertical-align: -3px; }
+.ticket-facts strong { color: var(--foreground); }
+.ticket small { max-width: 36ch; color: var(--muted-foreground); }
+.own-bookings .own-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.own-actions .button { margin-left: 0; }
+.plan-list { display: grid; gap: 12px; margin: 16px 0 0; padding: 0; list-style: none; }
+.plan-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 6px 14px; padding: 18px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); }
+.plan-list li > svg { margin-top: 2px; color: var(--orange-ink); }
+.plan-list li > strong { font-size: 17px; }
+.plan-list li > :is(.button, form) { grid-column: 1 / -1; margin-top: 8px; }
+.plan-list li > .button { justify-self: start; }
+.scan-panel { display: grid; gap: 18px; }
+.scan-panel > .button { justify-self: start; }
+.scan-code { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.scan-code label { display: grid; flex: 1 1 200px; gap: 6px; max-width: 320px; font-size: 14px; font-weight: 600; }
+.scan-code input, .scan-people input { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--field-border); border-radius: 12px; background: var(--surface); font-size: 17px; letter-spacing: .04em; }
+.film { display: grid; justify-items: start; gap: 12px; }
+.film video { width: min(100%, 480px); aspect-ratio: 4 / 3; border-radius: 18px; background: #000; object-fit: cover; }
+.scan-result { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-radius: 16px; color: var(--foreground); font-size: 17px; font-weight: 700; }
+.scan-result svg { flex-shrink: 0; }
+.scan-result.is-good { background: var(--green-tint); }
+.scan-result.is-good svg { color: var(--green-ink); }
+.scan-result.is-bad { background: var(--rose-tint); }
+.scan-ticket { display: grid; gap: 8px; }
+.scan-ticket .scan-result { margin-bottom: 8px; }
+.scan-ticket .actions { align-items: end; margin-top: 8px; }
+.scan-price { color: var(--foreground); font-size: 20px; font-weight: 700; }
+.scan-people { display: grid; gap: 6px; width: 90px; font-size: 14px; font-weight: 600; }
+.holder-views { margin-top: 16px; }

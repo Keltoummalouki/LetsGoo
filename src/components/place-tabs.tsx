@@ -12,6 +12,7 @@ export function PlaceTabs({ tabs }: { tabs: PlaceTab[] }) {
   const [active, setActive] = useState(tabs[0].id);
   // A tapped tab stays lit until the visitor scrolls by hand.
   const chosen = useRef("");
+  const row = useRef<HTMLElement>(null);
   const ids = tabs.map((tab) => tab.id).join();
   useEffect(() => {
     let frame = 0;
@@ -57,8 +58,14 @@ export function PlaceTabs({ tabs }: { tabs: PlaceTab[] }) {
     };
   }, [ids]);
   const nested = tabs.some((tab) => tab.underInfo && tab.id === active);
+  // With many tabs the row scrolls sideways on phones. Keep the lit one in sight.
+  useEffect(() => {
+    const lit = row.current?.querySelector<HTMLElement>("[aria-current], .covers-active");
+    if (row.current && lit)
+      row.current.scrollLeft = lit.offsetLeft - (row.current.clientWidth - lit.offsetWidth) / 2;
+  }, [active, nested]);
   return (
-    <nav className="place-tabs" aria-label="Place sections">
+    <nav ref={row} className="place-tabs" aria-label="Place sections">
       {tabs.map(({ id, label, short, underInfo }) => (
         <a
           key={id}

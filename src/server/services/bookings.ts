@@ -1,6 +1,6 @@
 import "server-only";
 import { randomInt } from "node:crypto";
-import { and, asc, desc, eq, gt, gte, isNotNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, isNotNull, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   addDays,
@@ -16,6 +16,7 @@ import {
   whenOf,
   whenText,
 } from "@/lib/booking";
+import { ticketPath } from "@/lib/ticket";
 import type { Actor } from "../auth";
 import { getDb, type Queries } from "../db/client";
 import {
@@ -152,7 +153,7 @@ export async function times(
 }
 
 const people = z.number().int().min(1).max(100_000);
-const guestName = line(80).min(1, "Enter a name.");
+export const guestName = line(80).min(1, "Enter a name.");
 const chosen = { offer_id: z.uuid(), minutes: z.number().int(), start: z.coerce.date(), people };
 export const bookingInput = z.strictObject({
   ...chosen,
@@ -168,9 +169,10 @@ export const ownBookingInput = z.strictObject({
   note: line(500).default(""),
 });
 
-// No 0, 1, I, L, O or U: people read these out at the entrance.
+// No 0, 1, I, L, O or U: people read these out at the entrance. The code alone opens the
+// ticket, so it has to stay impossible to guess.
 const letters = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
-const newCode = () => Array.from({ length: 8 }, () => letters[randomInt(letters.length)]).join("");
+export const newCode = () => Array.from({ length: 8 }, () => letters[randomInt(letters.length)]).join("");
 
 // Runs in a transaction that has taken its turn, so what is free stays free until it ends.
 export async function addBooking(
@@ -238,9 +240,9 @@ export async function book(actor: Actor, input: z.infer<typeof bookingInput>) {
     subject: `Booked: ${place.name}`,
     preview: `${whenText(whenOf(booking))}. Your code is ${booking.code}.`,
     title: "You’re booked.",
-    text: `${place.name}: ${bookingSummary(booking)}. ${booking.price ? `You pay ${moneyText(booking.price)} at the venue.` : "It’s free."} Your booking code is ${booking.code}: show it when you arrive. If your plans change, cancel so someone else can come.`,
-    action: "See my booking",
-    link: `${site}/account#bookings`,
+    text: `${place.name}: ${bookingSummary(booking)}. ${booking.price ? `You pay ${moneyText(booking.price)} at the venue.` : "It’s free."} Your booking code is ${booking.code}: show your ticket when you arrive. If your plans change, cancel so someone else can come.`,
+    action: "Open my ticket",
+    link: site + ticketPath(booking.code),
     ignore: "You received this email because you booked on LetsGoo.",
   });
   if (owner?.email)
@@ -272,6 +274,7 @@ export async function ownBookings(actor: Actor) {
         status: bookings.status,
         cancelled_by: bookings.cancelled_by,
         cancel_reason: bookings.cancel_reason,
+        checked_in_at: bookings.checked_in_at,
         // The page may be hidden since. The booking still says where to go.
         place: {
           name: places.name,
@@ -296,7 +299,9 @@ export async function ownBookings(actor: Actor) {
         rows.map((row) => ({
           ...row,
           when: whenOf(row),
-          canCancel: row.status === "confirmed" && row.starts_at > new Date(),
+          arrived: row.checked_in_at && localTime(row.checked_in_at).time,
+          canCancel:
+            row.status === "confirmed" && !row.checked_in_at && row.starts_at > new Date(),
         })),
       );
   const [coming, past] = await Promise.all([list(true), list(false)]);
@@ -312,6 +317,7 @@ export async function cancelOwnBooking(actor: Actor, id: string) {
         eq(bookings.id, id),
         eq(bookings.user_id, actor.id),
         eq(bookings.status, "confirmed"),
+        isNull(bookings.checked_in_at),
         gt(bookings.starts_at, sql`now()`),
       ),
     )

@@ -34,6 +34,8 @@ type AnyBooking = {
   cancelled_by: "guest" | "business" | null;
   cancel_reason: string;
   canCancel: boolean;
+  // When their ticket was scanned.
+  arrived: string | null;
 };
 export type OwnBooking = AnyBooking & {
   place: { name: string; slug: string | null; address: string; phone: string };

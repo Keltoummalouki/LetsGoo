@@ -7,6 +7,7 @@ import { dayText, durationText, moneyText, peopleText, type BookableOffer } from
 import { explain } from "@/lib/business";
 import type { Place } from "@/lib/data";
 import { offline } from "@/lib/sign-in";
+import { ticketPath } from "@/lib/ticket";
 import { useCatalog } from "./catalog-provider";
 import { SignInLink } from "./sign-in-link";
 import { ratesText, TimePicker, useTimePicker } from "./time-picker";
@@ -172,12 +173,12 @@ function Booked({ place, done, onAgain }: { place: Place; done: Done; onAgain: (
         Your code: <strong className="booking-code">{done.code}</strong>
       </p>
       <p>
-        {done.total ? `Show it when you arrive, and pay ${moneyText(done.total)} there.` : "Show it when you arrive. It’s free."}{" "}
+        {done.total ? `Show your ticket when you arrive, and pay ${moneyText(done.total)} there.` : "Show your ticket when you arrive. It’s free."}{" "}
         We’ve sent it to your email too.
       </p>
       <div className="actions">
-        <Link className="button button-primary" href="/account#bookings">
-          See my bookings
+        <Link className="button button-primary" href={ticketPath(done.code)}>
+          Show my ticket
         </Link>
         <Button variant="outline" onClick={onAgain}>
           Book another time

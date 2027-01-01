@@ -4,7 +4,7 @@ import { z } from "zod";
 import { casablancaDate } from "@/lib/deal-schedule";
 import { pageSize, searchWords } from "@/lib/discovery";
 import { getDb } from "../db/client";
-import { bookingOffers, deals, owners, placeCards as cards, places, reviews } from "../db/schema";
+import { bookingOffers, deals, owners, passPlans, placeCards as cards, places, reviews } from "../db/schema";
 import { notFound } from "../errors";
 
 // Visitors only reach places through place_cards, which leaves out drafts and
@@ -166,7 +166,7 @@ export async function placeBySlug(slug: string) {
   // Who owns a place is private. Whether its business manages the page is not.
   const { owner_id: _owner, ...place } = found.place;
   void _owner;
-  const [current, bookable, branches] = await Promise.all([
+  const [current, bookable, passes, branches] = await Promise.all([
     db
       .select()
       .from(deals)
@@ -187,6 +187,20 @@ export async function placeBySlug(slug: string) {
           .where(and(eq(bookingOffers.place_id, place.id), eq(bookingOffers.active, true)))
           .orderBy(bookingOffers.created_at, bookingOffers.id)
       : [],
+    found.managed
+      ? db
+          .select({
+            id: passPlans.id,
+            name: passPlans.name,
+            description: passPlans.description,
+            price: passPlans.price,
+            entries: passPlans.entries,
+            days: passPlans.days,
+          })
+          .from(passPlans)
+          .where(and(eq(passPlans.place_id, place.id), eq(passPlans.active, true)))
+          .orderBy(passPlans.created_at, passPlans.id)
+      : [],
     found.franchise
       ? db
           .select(cardColumns)
@@ -203,6 +217,7 @@ export async function placeBySlug(slug: string) {
     managed: found.managed,
     deals: current,
     bookable,
+    passes,
     branches,
   };
 }

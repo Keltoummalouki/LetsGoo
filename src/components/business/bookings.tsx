@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Phone, Plus, X } from "lucide-react";
+import { Phone, Plus, ScanLine, X } from "lucide-react";
 import { send } from "@/lib/api";
 import { dayText, moneyText, peopleText, whenText, type PlaceBookingRow } from "@/lib/booking";
 import { businessHref, explain, type OwnOffer, type OwnOffers } from "@/lib/business";
@@ -119,6 +119,7 @@ function BookingRow({
       <div className="desk-row-main">
         <h3>
           {booking.when.from}–{booking.when.to} · {name}{" "}
+          {booking.arrived && <Status tone="on">Came in at {booking.arrived}</Status>}
           {booking.status === "cancelled" && (
             <Status tone="off">{booking.cancelled_by === "guest" ? "Cancelled by the guest" : "Cancelled by you"}</Status>
           )}
@@ -138,6 +139,15 @@ function BookingRow({
           <a className="button button-ghost" href={`tel:${booking.phone}`} aria-label={`Call ${name}, ${booking.phone}`}>
             <Phone size={16} aria-hidden="true" /> {booking.phone}
           </a>
+        )}
+        {booking.canCancel && (
+          <Link
+            className="button button-ghost"
+            aria-label={`Check in ${name}, ${whenText(booking.when)}`}
+            href={businessHref({ section: "scan", code: booking.code })}
+          >
+            <ScanLine size={16} aria-hidden="true" /> Check in
+          </Link>
         )}
         {booking.canCancel && (
           <Button

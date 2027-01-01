@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { expect, vi } from "vitest";
 import * as authRoute from "@/app/api/auth/[...all]/route";
 import { getDb } from "@/server/db/client";
-import { categories, cities, neighborhoods, places, reviews, users } from "@/server/db/schema";
+import { categories, cities, neighborhoods, owners, places, reviews, users } from "@/server/db/schema";
 
 export const site = "http://localhost:3000";
 export const password = "a-long-test-password";
@@ -112,6 +112,15 @@ export async function newPlace(fields: NewPlace = {}) {
     .onConflictDoNothing();
   const [place] = await db.insert(places).values(values).returning();
   return place;
+}
+// An owner with an account, and their place.
+export async function newVenue(fields: NewPlace = {}) {
+  const person = await member();
+  const [owner] = await getDb()
+    .insert(owners)
+    .values({ user_id: person.id, name: "Bowling SARL", email: person.email })
+    .returning();
+  return { person, owner, place: await newPlace({ owner_id: owner.id, ...fields }) };
 }
 export async function newReview(
   place: { id: string },

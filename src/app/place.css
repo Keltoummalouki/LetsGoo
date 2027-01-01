@@ -211,10 +211,17 @@
   justify-content: space-between;
   margin: 0 calc(-1 * var(--gutter)) 22px;
   padding: 0 var(--gutter);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
   background: var(--background);
   border-bottom: 1px solid var(--border);
 }
+.place-tabs::-webkit-scrollbar {
+  display: none;
+}
 .place-tabs a {
+  flex-shrink: 0;
   align-items: center;
   min-height: 50px;
   padding: 0 10px;

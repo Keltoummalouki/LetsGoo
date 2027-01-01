@@ -39,6 +39,9 @@ export const users = pgTable(
     suspendedAt: instant("suspended_at"),
     // Which terms its owner agreed to.
     termsVersion: text("terms_version"),
+    // What business owners tell us when they sign up. It only fills in their first request.
+    businessName: text("business_name"),
+    phone: text("phone"),
     lastSignInAt: instant("last_sign_in_at"),
     createdAt: createdAt(),
     updatedAt: instant("updated_at").notNull().defaultNow(),
@@ -323,7 +326,7 @@ export const memberActivity = pgTable(
     user_id: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    kind: text("kind", { enum: ["review", "report", "request", "photo", "booking"] }).notNull(),
+    kind: text("kind", { enum: ["review", "report", "request", "photo", "booking", "pass"] }).notNull(),
     created_at: createdAt(),
   },
   (t) => [index("member_activity_idx").on(t.user_id, t.kind, t.created_at)],
@@ -402,6 +405,8 @@ export const bookings = pgTable(
     status: text("status", { enum: ["confirmed", "cancelled"] }).notNull().default("confirmed"),
     cancelled_by: text("cancelled_by", { enum: ["guest", "business"] }),
     cancel_reason: text("cancel_reason").notNull().default(""),
+    // Their ticket was scanned. It works once.
+    checked_in_at: instant("checked_in_at"),
     created_at: createdAt(),
   },
   (t) => [
@@ -416,6 +421,85 @@ export const bookings = pgTable(
       .where(sql`${t.status} = 'confirmed'`),
     index("bookings_offer_id_starts_at_idx").on(t.offer_id, t.starts_at),
     index("bookings_user_id_starts_at_idx").on(t.user_id, t.starts_at),
+  ],
+);
+
+// Cards and bracelets that a place sells, such as a day pass or ten entries.
+export const passPlans = pgTable(
+  "pass_plans",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    place_id: uuid("place_id")
+      .notNull()
+      .references(() => places.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    price: numeric("price", { mode: "number" }).notNull(),
+    // null is unlimited.
+    entries: integer("entries"),
+    // How long it lasts, from the day it is paid.
+    days: integer("days").notNull(),
+    active: boolean("active").notNull().default(true),
+    created_at: createdAt(),
+  },
+  (t) => [
+    check("pass_plans_price_check", sql`${t.price} >= 0`),
+    check("pass_plans_entries_check", sql`${t.entries} > 0`),
+    check("pass_plans_days_check", sql`${t.days} > 0`),
+    index("pass_plans_place_id_idx").on(t.place_id),
+  ],
+);
+export const passes = pgTable(
+  "passes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    code: text("code").notNull().unique(),
+    plan_id: uuid("plan_id")
+      .notNull()
+      .references(() => passPlans.id, { onDelete: "restrict" }),
+    // null when the business sold it at the desk, or once the guest deleted their account.
+    user_id: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    // Kept as sold, whatever happens to the plan later.
+    plan_name: text("plan_name").notNull(),
+    price: numeric("price", { mode: "number" }).notNull(),
+    entries: integer("entries"),
+    days: integer("days").notNull(),
+    name: text("name").notNull(),
+    phone: text("phone").notNull().default(""),
+    // It waits until the business has been paid.
+    status: text("status", { enum: ["waiting", "active", "cancelled"] }).notNull().default("waiting"),
+    // The last day it works, in Casablanca.
+    valid_until: date("valid_until"),
+    cancelled_by: text("cancelled_by", { enum: ["guest", "business"] }),
+    cancel_reason: text("cancel_reason").notNull().default(""),
+    created_at: createdAt(),
+  },
+  (t) => [
+    check("passes_status_check", sql`${t.status} in ('waiting', 'active', 'cancelled')`),
+    check("passes_cancelled_by_check", sql`${t.cancelled_by} in ('guest', 'business')`),
+    check("passes_active_check", sql`${t.status} <> 'active' or ${t.valid_until} is not null`),
+    // A double click asks once.
+    uniqueIndex("passes_waiting_key")
+      .on(t.user_id, t.plan_id)
+      .where(sql`${t.status} = 'waiting'`),
+    index("passes_plan_id_idx").on(t.plan_id, t.created_at.desc()),
+    index("passes_user_id_idx").on(t.user_id, t.created_at.desc()),
+  ],
+);
+// Every time someone came in with a pass.
+export const passEntries = pgTable(
+  "pass_entries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    pass_id: uuid("pass_id")
+      .notNull()
+      .references(() => passes.id, { onDelete: "cascade" }),
+    people: integer("people").notNull(),
+    created_at: createdAt(),
+  },
+  (t) => [
+    check("pass_entries_people_check", sql`${t.people} > 0`),
+    index("pass_entries_pass_id_idx").on(t.pass_id, t.created_at.desc()),
   ],
 );
 

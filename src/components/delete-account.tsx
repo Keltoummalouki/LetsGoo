@@ -22,7 +22,7 @@ export function DeleteAccount({
   // They manage places on the site.
   business: boolean;
 }) {
-  const lasting = `This permanently deletes your account, saved places and reviews, and cancels your bookings${business ? ", with your business details. The places you manage stay listed, but you can’t edit them any more" : ""}. It can’t be undone.`;
+  const lasting = `This permanently deletes your account, saved places and reviews, and cancels your bookings and unpaid passes${business ? ", with your business details. The places you manage stay listed, but you can’t edit them any more" : ""}. It can’t be undone.`;
   const { setNotice, signedOut } = useCatalog();
   const ask = useConfirm();
   const resumed = useRef(false);

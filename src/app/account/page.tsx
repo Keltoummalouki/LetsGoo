@@ -1,6 +1,7 @@
 "use client";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { MailCheck, Store, User } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AccountIntro } from "@/components/account-intro";
 import { useCatalog } from "@/components/catalog-provider";
@@ -11,7 +12,14 @@ import { PasswordField } from "@/components/password-field";
 import { Button } from "@/components/ui/button";
 import { forgetGoogle, readGoogle } from "@/lib/google-return";
 import { legal, termsVersion } from "@/lib/legal";
-import { rememberPath, safePath, takeRememberedPath } from "@/lib/return-path";
+import {
+  destination,
+  forBusiness,
+  forgetPath,
+  rememberPath,
+  safePath,
+  takeRememberedPath,
+} from "@/lib/return-path";
 import { acceptTerms, requestReset, resetPassword, signIn, signUp } from "@/lib/sign-in";
 import "../account.css";
 const copy = {
@@ -31,6 +39,15 @@ const copy = {
     action: "Send reset link",
   },
 };
+const businessIntro = {
+  signin: "Sign in to manage your place.",
+  signup: "Create your account, then tell us which place is yours.",
+  forgot: copy.forgot.intro,
+};
+const audiences = [
+  { label: "Visitor", business: false, Icon: User },
+  { label: "Business owner", business: true, Icon: Store },
+];
 export default function AccountPage() {
   return (
     <Suspense
@@ -46,19 +63,30 @@ export default function AccountPage() {
 }
 function Account() {
   const router = useRouter();
-  const next = safePath(useSearchParams().get("next"));
+  const from = safePath(useSearchParams().get("next"));
   const { user, authLink, authLoading, accountError, retryAccount, accountChanged } =
     useCatalog();
   const [mode, setMode] = useState<keyof typeof copy>("signin"),
+    [name, setName] = useState(""),
+    [businessName, setBusinessName] = useState(""),
+    [phone, setPhone] = useState(""),
     [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
+    [repeated, setRepeated] = useState(""),
     [busy, setBusy] = useState(false),
-    [message, setMessage] = useState({ text: "", error: false });
+    [message, setMessage] = useState({ text: "", error: false }),
+    // An email is on its way, so the page says what to do next.
+    [sent, setSent] = useState(false),
+    [chosen, setChosen] = useState<boolean | null>(null);
   // Why this tab went to Google, if it just came back.
   const [google] = useState(() =>
     typeof window === "undefined" ? null : readGoogle(),
   );
   const choosingPassword = authLink === "recovery";
+  // The same account serves both. This only changes the words and where people go next.
+  const business =
+    chosen ?? (forBusiness(from) || (!authLoading && !!google?.business));
+  const next = destination(from, business);
   // Google can open an account in one step, so note the terms shown beside its button.
   useEffect(() => {
     if (!google || authLoading) return;
@@ -77,8 +105,18 @@ function Account() {
     const remembered = takeRememberedPath();
     if (next || remembered) router.replace(next || remembered);
   }, [user, authLoading, authLink, next, router]);
+  // When another form takes the place of this one, start from its title.
+  const title = useRef<HTMLHeadingElement>(null);
+  const moved = useRef(false);
+  useEffect(() => {
+    if (moved.current) title.current?.focus();
+    moved.current = false;
+  }, [mode, sent]);
   function switchMode(next: keyof typeof copy) {
+    moved.current = true;
     setMode(next);
+    setSent(false);
+    setRepeated("");
     setMessage({ text: "", error: false });
   }
   async function submit(e: React.FormEvent) {
@@ -89,8 +127,15 @@ function Account() {
     const task = choosingPassword ? "reset" : mode;
     const problem = await {
       reset: () => resetPassword(password),
-      signin: () => signIn(email, password),
-      signup: () => signUp(email, password),
+      signin: () => signIn(email, password, next),
+      signup: () => signUp(
+          {
+            email,
+            password,
+            ...(business ? { name: "", businessName, phone } : { name: name.trim() }),
+          },
+          next,
+        ),
       forgot: () => requestReset(email),
     }[task]();
     if (!problem) {
@@ -98,6 +143,11 @@ function Account() {
       if (task === "reset") setMode("signin");
       if (task === "reset" || task === "signin") await accountChanged();
       setPassword("");
+      setRepeated("");
+      if (task === "signup" || task === "forgot") {
+        moved.current = true;
+        setSent(true);
+      }
     }
     setMessage({
       error: !!problem,
@@ -105,12 +155,10 @@ function Account() {
         problem ||
         {
           reset: "Your new password is saved. Sign in with it to continue.",
-          // The page that opens says it.
+          // What the page shows next says these.
           signin: "",
-          // Neither reply reveals whether the email already has an account.
-          signup: "Almost there. Open the link we sent you to finish. Check your spam folder too.",
-          forgot:
-            "If that email has an account, a reset link is on its way. Check your spam folder too.",
+          signup: "",
+          forgot: "",
         }[task],
     });
     setBusy(false);
@@ -142,13 +190,13 @@ function Account() {
     );
   return (
     <main id="main" className="page account-page">
-      <AccountIntro />
+      <AccountIntro business={business} />
       <section className="account-panel">
         {authLoading ? (
           <LoadingSkeleton label="Loading your account" />
         ) : choosingPassword ? (
           <>
-            <h2>Choose a new password.</h2>
+            <h1>Choose a new password.</h1>
             <form className="stack-form" onSubmit={submit}>
               <PasswordField
                 label="New password"
@@ -162,10 +210,72 @@ function Account() {
               </Button>
             </form>
           </>
+        ) : sent ? (
+          <div className="account-sent">
+            <span className="account-sent-icon">
+              <MailCheck size={30} aria-hidden="true" />
+            </span>
+            <h1 ref={title} tabIndex={-1}>
+              Check your inbox.
+            </h1>
+            {/* Neither text reveals whether the email already has an account. */}
+            {mode === "signup" ? (
+              <p>
+                Open the link we sent you at <strong>{email}</strong> to finish
+                creating your account.
+              </p>
+            ) : (
+              <p>
+                If <strong>{email}</strong> has an account, a link to choose a
+                new password is on its way.
+              </p>
+            )}
+            <p className="muted">
+              Nothing there? Check your spam folder, or{" "}
+              <button
+                type="button"
+                className="inline-button"
+                onClick={() => switchMode(mode)}
+              >
+                use another email
+              </button>
+              .
+            </p>
+            <Button variant="outline" onClick={() => switchMode("signin")}>
+              Back to sign in
+            </Button>
+          </div>
         ) : (
           <>
-            <h2>{copy[mode].title}</h2>
-            <p>{copy[mode].intro}</p>
+            {mode !== "forgot" && (
+              <fieldset className="account-audience">
+                <legend className="sr-only">Who are you?</legend>
+                {audiences.map(({ label, Icon, ...audience }) => (
+                  <label key={label}>
+                    <input
+                      type="radio"
+                      name="audience"
+                      checked={audience.business === business}
+                      onChange={() => {
+                        setChosen(audience.business);
+                        setMessage({ text: "", error: false });
+                        // An earlier visit must not decide where this one goes.
+                        forgetPath();
+                      }}
+                    />
+                    <span>
+                      <Icon size={18} aria-hidden="true" /> {label}
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
+            <header className="account-title">
+              <h1 ref={title} tabIndex={-1}>
+                {copy[mode].title}
+              </h1>
+              <p>{business ? businessIntro[mode] : copy[mode].intro}</p>
+            </header>
             {authLink && !message.text && (
               <p role="status" className="form-message is-error">
                 {authLink === "google"
@@ -185,31 +295,57 @@ function Account() {
             )}
             {mode !== "forgot" && (
               <>
-                <GoogleButton
-                  visit={{ terms: termsVersion }}
-                  onStart={() => {
-                    setMessage({ text: "", error: false });
-                    if (next) rememberPath(next);
-                  }}
-                  onError={(text) => setMessage({ text, error: true })}
-                >
-                  Continue with Google
-                </GoogleButton>
-                <small className="google-terms">
-                  By continuing with Google, you accept the{" "}
-                  <Link className="text-link" href="/terms" target="_blank">
-                    terms of use
-                  </Link>{" "}
-                  and the use of your data described on the{" "}
-                  <Link className="text-link" href="/privacy" target="_blank">
-                    privacy page
-                  </Link>
-                  .
-                </small>
+                <div className="google-choice">
+                  <GoogleButton
+                    visit={{ terms: termsVersion, business }}
+                    onStart={() => {
+                      setMessage({ text: "", error: false });
+                      if (next) rememberPath(next);
+                    }}
+                    onError={(text) => setMessage({ text, error: true })}
+                  >
+                    Continue with Google
+                  </GoogleButton>
+                  <small>
+                    By continuing with Google, you accept the{" "}
+                    <Link className="text-link" href="/terms" target="_blank">
+                      terms of use
+                    </Link>{" "}
+                    and the use of your data described on the{" "}
+                    <Link className="text-link" href="/privacy" target="_blank">
+                      privacy page
+                    </Link>
+                    .
+                  </small>
+                </div>
                 <p className="or-divider">or use your email</p>
               </>
             )}
             <form className="stack-form" onSubmit={submit}>
+              {mode === "signup" &&
+                (business ? (
+                  <label>
+                    Business name
+                    <input
+                      autoComplete="organization"
+                      required
+                      maxLength={120}
+                      value={businessName}
+                      onChange={(e) => setBusinessName(e.target.value)}
+                    />
+                  </label>
+                ) : (
+                  <label>
+                    Your name
+                    <input
+                      autoComplete="name"
+                      required
+                      maxLength={80}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                  </label>
+                ))}
               <label>
                 Email
                 <input
@@ -220,26 +356,48 @@ function Account() {
                   onChange={(e) => setEmail(e.target.value)}
                 />
               </label>
-              {mode !== "forgot" && (
-                <PasswordField
-                  key={mode}
-                  label="Password"
-                  isNew={mode === "signup"}
-                  value={password}
-                  onChange={setPassword}
-                />
+              {mode === "signup" && business && (
+                <label>
+                  Phone number
+                  <input
+                    type="tel"
+                    autoComplete="tel"
+                    required
+                    maxLength={40}
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                  />
+                </label>
               )}
-              {mode === "signin" && (
-                <button
-                  type="button"
-                  className="text-button forgot-link"
-                  onClick={() => switchMode("forgot")}
-                >
-                  Forgot your password?
-                </button>
+              {mode !== "forgot" && (
+                <div className="password-row">
+                  <PasswordField
+                    key={mode}
+                    label="Password"
+                    isNew={mode === "signup"}
+                    value={password}
+                    onChange={setPassword}
+                  />
+                  {/* Shown beside the label, but reached after the password. */}
+                  {mode === "signin" && (
+                    <button
+                      type="button"
+                      className="forgot-link"
+                      onClick={() => switchMode("forgot")}
+                    >
+                      Forgot your password?
+                    </button>
+                  )}
+                </div>
               )}
               {mode === "signup" && (
                 <>
+                  <PasswordField
+                    label="Confirm password"
+                    repeats={password}
+                    value={repeated}
+                    onChange={setRepeated}
+                  />
                   <label className="checkbox-label">
                     <input type="checkbox" required />
                     <span>
@@ -254,22 +412,30 @@ function Account() {
                       .
                     </span>
                   </label>
-                  <small>
-                    We use your email to run your account. Under law 09-08 you
-                    can see, correct or delete your data, or object to its use.
-                    {legal.cndpReceipt && ` CNDP receipt: ${legal.cndpReceipt}.`}
-                  </small>
                 </>
               )}
               {feedback}
               <Button disabled={busy}>
                 {busy ? "One moment…" : copy[mode].action}
               </Button>
+              {mode === "signup" && (
+                <small className="account-law">
+                  We use your{" "}
+                  {business
+                    ? "email to run your account, and your business name and phone number to reach you about your place"
+                    : "name and email to run your account"}
+                  . Under{" "}
+                  <span className="whitespace-nowrap">law 09-08</span> you can
+                  see, correct or delete your data, or object to its use.
+                  {legal.cndpReceipt && ` CNDP receipt: ${legal.cndpReceipt}.`}
+                </small>
+              )}
             </form>
             <p className="account-switch">
               {mode === "signin"
                 ? "New here?"
-                : mode === "signup" && "Already have an account?"}
+                : mode === "signup" &&
+                  (business ? "Already use LetsGoo?" : "Already have an account?")}
               <button
                 type="button"
                 className="text-button"

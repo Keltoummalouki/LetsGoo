@@ -37,8 +37,9 @@ export default function PrivacyPage() {
       <h2>What we collect, and why</h2>
       <ul>
         <li>
-          <strong>Your account:</strong> your email address and password, to
-          sign you in, confirm your address and reset your password. The
+          <strong>Your account:</strong> your name if you give it, your email
+          address and your password, to greet you, sign you in, confirm your
+          address and reset your password. The
           password is stored only in scrambled (hashed) form. We also record
           when you joined, when you last signed in, which version of the terms
           you accepted, and the IP address and browser of your sign-in sessions,
@@ -62,7 +63,7 @@ export default function PrivacyPage() {
         <li>
           <strong>Reports and limits:</strong> if you report a review, which one
           and why, so our team can look at it. We also note when you send reviews,
-          reports, business requests, photos and bookings, to stop spam. Those notes are deleted when you next post
+          reports, business requests, photos, bookings and passes, to stop spam. Those notes are deleted when you next post
           after a day has passed, or with your account.
         </li>
         <li>
@@ -72,7 +73,13 @@ export default function PrivacyPage() {
           name and phone number.
         </li>
         <li>
-          <strong>Managing a place:</strong> if you ask to manage a place, your
+          <strong>Tickets and passes:</strong> the pass you take, with the name
+          and phone number you give, and when each ticket or pass is used at the
+          entrance, so it can’t be used more than it should.
+        </li>
+        <li>
+          <strong>Managing a place:</strong> if you sign up as a business owner,
+          your business name and phone number. If you ask to manage a place, your
           business name, phone number, email address, what you tell us to show
           that you run it, and our answer. We use them to check your request and
           to reach you about the page.
@@ -107,22 +114,23 @@ export default function PrivacyPage() {
         name, or “Anonymous visitor” if you leave the name blank. Who reported a review is only visible to administrators. Your
         account is never shown with a review. Your email address is never published.
         What you add to the page of a place you manage is public, including the phone number shown there. Saved places are private.
+        A ticket or pass opens for anyone who has its link, so you can share it. It shows what was booked, but never your name or phone number.
       </p>
 
       <h2>Who receives data</h2>
       <ul>
         <li>
-          The venue you book. It sees your name, phone number, note and booking,
-          but not your email address.
+          The venue you book or take a pass from. It sees your name, phone number,
+          note, booking or pass, and when you came in, but not your email address.
         </li>
         <li>
           LetsGoo administrators, who manage accounts, reviews and listings.
         </li>
         <li>
-          Our database host, which stores accounts, saved places, reviews and bookings.
+          Our database host, which stores accounts, saved places, reviews, bookings and passes.
           Storage country: {legal.dataCountry || tbc}.
         </li>
-        <li>Resend, which sends our account and booking emails.</li>
+        <li>Resend, which sends our account, booking and pass emails.</li>
         <li>Vercel and Cloudflare, which deliver the website.</li>
         {process.env.NEXT_PUBLIC_SENTRY_DSN && (
           <li>
@@ -160,8 +168,8 @@ export default function PrivacyPage() {
       <p>
         We keep your account, saved places, reviews, business details and requests until you delete them,
         and reports until our team has dealt with them. Deleting your account
-        removes all of these immediately. It also cancels your coming bookings, and removes your name, phone number and note
-        from every booking. The venue keeps only what was booked, when and for how much. What you added to a place’s page stays. If we suspended your business, we keep its name, so that the suspension still counts. Copies in our
+        removes all of these immediately. It also cancels your coming bookings and unpaid passes, and removes your name, phone number and note
+        from every booking and pass. A pass you paid for still works with its code. The venue keeps only what was booked or bought, when it was used and for how much. What you added to a place’s page stays. If we suspended your business, we keep its name, so that the suspension still counts. Copies in our
         database provider’s backups disappear when those backups expire.
       </p>
 

@@ -2,6 +2,8 @@
 export type GoogleVisit = {
   // The version of the terms shown beside the button.
   terms?: string;
+  // They were signing in as a business owner.
+  business?: boolean;
   // The account someone is about to delete, once Google confirms it is them.
   deleting?: string;
 };

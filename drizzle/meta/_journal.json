@@ -43,6 +43,27 @@
       "when": 1798756277797,
       "tag": "0005_forget_guest",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798758418076,
+      "tag": "0006_passes",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798758422271,
+      "tag": "0007_forget_pass_holder",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798817966138,
+      "tag": "0008_account_business",
+      "breakpoints": true
     }
   ]
 }

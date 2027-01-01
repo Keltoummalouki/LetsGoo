@@ -1,70 +1,123 @@
 /* Account page: sign-in, sign-up and password reset, then the signed-in page. */
 .account-page {
   display: grid;
-  gap: 24px;
+  padding-top: 24px;
 }
-.account-intro h1 {
-  position: relative;
-  width: max-content;
-}
-.account-forward {
-  background: linear-gradient(var(--orange), var(--orange)) 0 100% / 100% 3px
-    no-repeat;
-}
-.account-intro h1 .sparks {
-  position: absolute;
-  left: calc(100% + 4px);
-  bottom: 0.7em;
-  width: 24px;
-}
-.account-intro .page-intro {
-  margin-bottom: 0;
-}
-.shortlist {
-  display: none;
-}
-.shortlist figure {
-  position: relative;
-}
-
-@media (max-width: 359px) {
-  .account-intro h1 .sparks {
-    display: none;
-  }
-}
-
-/* Panel */
 .account-panel {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 20px;
+  width: 100%;
+  max-width: 420px;
   min-width: 0;
-  padding: 24px 20px;
-  border: 1px solid var(--border);
-  border-radius: 24px;
+  margin: 0 auto;
+}
+.account-photo {
+  display: none;
+}
+
+/* Visitor or business owner */
+.account-audience {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--muted);
+}
+.account-audience label {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+.account-audience input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.account-audience label > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px;
+  border-radius: 12px;
+  color: var(--muted-foreground);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  transition:
+    background 0.18s,
+    color 0.18s;
+}
+.account-audience input:checked + span {
   background: var(--surface);
-  box-shadow: var(--shadow);
+  box-shadow: 0 1px 3px #0e10161f;
+  color: var(--foreground);
 }
-.account-panel > h2 + p {
-  margin-top: -4px;
+[data-theme="dark"] .account-audience input:checked + span {
+  background: var(--border-strong);
 }
-.account-panel > .button:first-of-type {
-  margin-top: 8px;
+.account-audience input:focus-visible + span {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Title */
+.account-panel h1 {
+  font-size: 32px;
+  scroll-margin-top: 96px;
+}
+.account-panel h1:focus {
+  outline: none;
+}
+.account-title {
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+/* Form */
+.account-panel .stack-form {
+  gap: 18px;
+  margin-top: 0;
 }
 .account-panel .button {
   align-self: stretch;
+  min-height: 52px;
+  font-size: 16px;
 }
-.account-panel .stack-form {
-  margin-top: 0;
+.account-panel :is(.stack-form label, .field > label) {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
 }
-.account-panel :is(input[type="email"], .password-input input) {
-  min-height: 50px;
+.account-panel .stack-form input:not([type="checkbox"]) {
+  min-height: 52px;
+  padding: 0 16px;
+  border-radius: 14px;
   transition: border-color 0.18s;
 }
-.google-button {
-  border-color: var(--field-border);
+.account-panel .stack-form input:not([type="checkbox"]):focus {
+  border-color: var(--foreground);
+  outline-width: 2px;
+  outline-offset: 1px;
 }
-.google-terms {
+.google-choice {
+  display: grid;
+  gap: 10px;
+}
+.google-choice small,
+.account-law {
   color: var(--muted-foreground);
   text-align: center;
   text-wrap: balance;
@@ -73,7 +126,6 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  margin: 4px 0;
   font-size: 14px;
 }
 .or-divider::before,
@@ -81,19 +133,31 @@
   content: "";
   flex: 1;
   height: 1px;
-  background: var(--border-strong);
+  background: var(--border);
 }
 .field {
   display: grid;
   gap: 6px;
 }
 .field small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   color: var(--muted-foreground);
+}
+.field small:empty {
+  display: none;
+}
+.field small.is-met {
+  color: var(--green-ink);
+}
+.field small.is-wrong {
+  color: var(--tone);
 }
 .password-input {
   position: relative;
 }
-.password-input input {
+.account-panel .stack-form .password-input input {
   padding-right: 54px;
 }
 /* Edge draws its own reveal button beside ours. */
@@ -102,13 +166,33 @@
 }
 .password-input button {
   position: absolute;
-  top: 3px;
-  right: 4px;
+  top: 4px;
+  right: 5px;
   border-radius: 10px;
   color: var(--muted-foreground);
 }
 .password-input button:focus-visible {
   outline-offset: -3px;
+}
+.password-row {
+  position: relative;
+}
+.forgot-link {
+  position: absolute;
+  top: -12px;
+  right: 0;
+  min-height: 44px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  font-weight: 600;
+}
+.account-panel .stack-form label.checkbox-label {
+  align-items: start;
+  gap: 12px;
+  font-weight: 400;
+}
+.account-panel .checkbox-label input {
+  margin: 1px 0 0;
 }
 .text-button {
   min-height: 44px;
@@ -120,113 +204,136 @@
   text-underline-offset: 5px;
   transition: text-decoration-color 0.18s;
 }
-.forgot-link {
-  justify-self: end;
-  align-self: end;
-  margin-block: -12px -8px;
-  font-size: 14px;
-}
 .account-switch {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 0 8px;
-  margin: 8px 0 -12px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
+  margin-top: -8px;
   font-size: 15px;
 }
 
+/* An email is on its way */
+.account-sent {
+  display: grid;
+  gap: 14px;
+}
+.account-sent-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 6px;
+  border-radius: 20px;
+  background: var(--lime);
+  color: var(--ink);
+}
+.account-sent strong {
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+.account-sent .button {
+  margin-top: 10px;
+}
+.inline-button {
+  color: var(--foreground);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 @media (hover: hover) {
+  .account-audience label:hover > span {
+    color: var(--foreground);
+  }
   .text-button:hover {
     text-decoration-color: var(--orange);
+  }
+  .forgot-link:hover {
+    color: var(--foreground);
+    text-decoration: underline;
+    text-underline-offset: 4px;
   }
   .password-input button:hover {
     color: var(--foreground);
   }
-  .account-panel :is(input[type="email"], .password-input input):hover {
+  .account-panel .stack-form input:not([type="checkbox"]):hover {
     border-color: var(--muted-foreground);
   }
 }
 @media (min-width: 768px) {
   .account-page {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
-    align-items: start;
-    gap: 40px;
-    padding-top: 64px;
+    padding-block: 48px;
   }
-  .account-intro h1 {
-    font-size: clamp(34px, 4.3vw, 62px);
+  .account-panel h1 {
+    font-size: 38px;
+  }
+}
+@media (min-width: 960px) {
+  .account-page {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    gap: 48px;
+    padding-block: 28px;
   }
   .account-panel {
-    padding: 32px;
+    align-self: center;
+    padding-block: 12px;
   }
-  .shortlist {
+  /* Stays in view beside a longer form. */
+  .account-photo {
+    position: sticky;
+    top: 104px;
+    display: flex;
+    align-items: end;
+    height: clamp(520px, 100vh - 132px, 800px);
+    overflow: hidden;
+    border-radius: 28px;
+    background: #16120f;
+  }
+  .account-photo img {
+    animation: account-photo 0.5s ease-out;
+  }
+  /* Darkens the foot of the photo, so the words read on any picture. */
+  .account-photo::after {
+    content: "";
+    position: absolute;
+    inset: 35% 0 0;
+    background: linear-gradient(transparent, #0b0908d9 65%);
+  }
+  .account-photo-text {
+    position: relative;
+    z-index: 1;
     display: grid;
     gap: 12px;
-    margin-top: 28px;
+    padding: 40px;
   }
-  .shortlist figure {
-    height: 300px;
-    margin: 0;
-    overflow: hidden;
-    border-radius: 18px;
-    background: var(--skeleton);
+  .account-photo-text > * {
+    max-width: 44ch;
+    color: #ffffffe0;
   }
-  .shortlist figcaption {
-    position: absolute;
-    left: 10px;
-    bottom: 10px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 11px 5px 9px;
-    border-radius: 999px;
-    background: var(--surface);
-    font-size: 14px;
-    font-weight: 700;
-    line-height: 1.4;
+  .account-photo-text .account-photo-title {
+    color: #fff;
+    font-size: clamp(36px, 3.6vw, 52px);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.08;
   }
-  .shortlist figcaption svg {
-    color: var(--orange);
-    animation: keep 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.35s backwards;
-  }
-  .shortlist small {
-    color: var(--muted-foreground);
+  .account-photo-text small {
+    max-width: none;
+    margin-top: 8px;
+    color: #ffffffb8;
   }
 }
-@media (min-width: 768px) and (max-width: 1023px) {
-  .shortlist figure:not(:first-child) {
-    display: none;
-  }
-}
-@media (min-width: 1024px) {
+@media (min-width: 1200px) {
   .account-page {
-    grid-template-columns: minmax(0, 1fr) 460px;
     gap: 72px;
   }
-  .account-intro h1 .sparks {
-    width: 32px;
-  }
-  .shortlist {
-    grid-template: repeat(2, 178px) auto / 3fr 2fr;
-    margin-top: 32px;
-  }
-  .shortlist figure {
-    height: auto;
-  }
-  .shortlist figure:first-child {
-    grid-row: span 2;
-  }
-  .shortlist figure:nth-child(2) figcaption svg {
-    animation-delay: 0.55s;
-  }
-  .shortlist figure:nth-child(3) figcaption svg {
-    animation-delay: 0.75s;
-  }
-  .shortlist small {
-    grid-column: 1 / -1;
+}
+@keyframes account-photo {
+  from {
+    opacity: 0;
   }
 }
 
@@ -452,12 +559,5 @@
   }
   .account-side .helpers {
     margin-top: 14px;
-  }
-}
-/* Each place joins the shortlist: its heart fills in. */
-@keyframes keep {
-  from {
-    transform: scale(0.4);
-    fill: transparent;
   }
 }

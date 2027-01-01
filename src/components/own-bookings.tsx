@@ -1,22 +1,32 @@
 "use client";
 import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { X } from "lucide-react";
+import { QrCode as QrIcon, X } from "lucide-react";
 import { send } from "@/lib/api";
-import { moneyText, peopleText, whenText, type OwnBooking } from "@/lib/booking";
+import {
+  moneyText,
+  peopleText,
+  whenText,
+  type OwnBooking,
+} from "@/lib/booking";
 import { explain } from "@/lib/business";
+import { ticketPath } from "@/lib/ticket";
 import { ConfirmButton, useAction } from "./admin/parts";
 import { LoadProblem } from "./loading-skeleton";
 import { useLoad } from "./use-load";
 import "./booking.css";
 
 export function OwnBookings() {
-  const { data, failed, reload } = useLoad<{ coming: OwnBooking[]; past: OwnBooking[] }>("/me/bookings");
+  const { data, failed, reload } = useLoad<{
+    coming: OwnBooking[];
+    past: OwnBooking[];
+  }>("/me/bookings");
   const section = useRef<HTMLElement>(null);
   const ready = !!data;
   // Emails link here, before the bookings have loaded.
   useEffect(() => {
-    if (ready && window.location.hash === "#bookings") section.current?.scrollIntoView();
+    if (ready && window.location.hash === "#bookings")
+      section.current?.scrollIntoView();
   }, [ready]);
   if (failed && !data)
     return (
@@ -37,13 +47,21 @@ export function OwnBookings() {
       {data.past.length > 0 && (
         <details className="past-bookings">
           <summary>Past bookings</summary>
-          <List bookings={data.past} onChange={reload} />
+          <List past bookings={data.past} onChange={reload} />
         </details>
       )}
     </section>
   );
 }
-function List({ bookings, onChange }: { bookings: OwnBooking[]; onChange: () => Promise<void> }) {
+function List({
+  bookings,
+  past,
+  onChange,
+}: {
+  bookings: OwnBooking[];
+  past?: boolean;
+  onChange: () => Promise<void>;
+}) {
   const act = useAction(explain);
   return (
     <ul className="own-bookings">
@@ -52,15 +70,24 @@ function List({ bookings, onChange }: { bookings: OwnBooking[]; onChange: () => 
         const cancelled = booking.status === "cancelled";
         return (
           <li key={booking.id}>
-            <h3>{place.slug ? <Link href={`/places/${place.slug}`}>{place.name}</Link> : place.name}</h3>
-            <span className={`own-status ${cancelled ? "tone-rose" : "tone-green"}`}>
-              {cancelled ? "Cancelled" : "Confirmed"}
+            <h3>
+              {place.slug ? (
+                <Link href={`/places/${place.slug}`}>{place.name}</Link>
+              ) : (
+                place.name
+              )}
+            </h3>
+            <span
+              className={`own-status ${cancelled ? "tone-rose" : "tone-green"}`}
+            >
+              {cancelled ? "Cancelled" : booking.arrived ? "Used" : "Confirmed"}
             </span>
             <p>
               <strong>{whenText(when)}</strong>
             </p>
             <p>
-              {booking.offer_name} · {peopleText(booking.people)} · {moneyText(booking.price)}
+              {booking.offer_name} · {peopleText(booking.people)} ·{" "}
+              {moneyText(booking.price)}
               {!cancelled && booking.price > 0 && " at the venue"}
             </p>
             {cancelled ? (
@@ -69,33 +96,46 @@ function List({ bookings, onChange }: { bookings: OwnBooking[]; onChange: () => 
               )
             ) : (
               <>
-                <p>
-                  Code: <strong className="booking-code">{booking.code}</strong>
-                </p>
                 {(place.address || place.phone) && (
                   <p>
                     {place.address}
                     {place.address && place.phone && " · "}
-                    {place.phone && <a href={`tel:${place.phone}`}>{place.phone}</a>}
+                    {place.phone && (
+                      <a href={`tel:${place.phone}`}>{place.phone}</a>
+                    )}
                   </p>
                 )}
               </>
             )}
-            {booking.canCancel && (
-              <ConfirmButton
-                icon={<X size={16} aria-hidden="true" />}
-                label="Cancel"
-                name={`your booking at ${place.name}, ${whenText(when)}`}
-                question={`Cancel your booking at ${place.name}?`}
-                detail={`${whenText(when)}. Someone else can then take this time.`}
-                confirm="Cancel my booking"
-                keep="Keep it"
-                danger
-                onConfirm={async () => {
-                  await act(send("POST", `/bookings/${booking.id}/cancel`), "Booking cancelled.");
-                  await onChange();
-                }}
-              />
+            {!past && !cancelled && !booking.arrived && (
+              <div className="own-actions">
+                <Link
+                  className="button button-outline"
+                  href={ticketPath(booking.code)}
+                  aria-label={`Show my ticket for ${place.name}, ${whenText(when)}`}
+                >
+                  <QrIcon size={17} aria-hidden="true" /> Show my ticket
+                </Link>
+                {booking.canCancel && (
+                  <ConfirmButton
+                    icon={<X size={16} aria-hidden="true" />}
+                    label="Cancel"
+                    name={`your booking at ${place.name}, ${whenText(when)}`}
+                    question={`Cancel your booking at ${place.name}?`}
+                    detail={`${whenText(when)}. Someone else can then take this time.`}
+                    confirm="Cancel my booking"
+                    keep="Keep it"
+                    danger
+                    onConfirm={async () => {
+                      await act(
+                        send("POST", `/bookings/${booking.id}/cancel`),
+                        "Booking cancelled.",
+                      );
+                      await onChange();
+                    }}
+                  />
+                )}
+              </div>
             )}
           </li>
         );

@@ -26,6 +26,30 @@ test("a new account opens only after its email is confirmed", async () => {
   expect(user.lastSignInAt).toBeInstanceOf(Date);
 });
 
+test("the confirmation link leads business owners to their business, even when it has expired", async () => {
+  const callbackURL = "/account?next=%2Fbusiness";
+  const [link] = await linksSent(() =>
+    auth("/sign-up/email", { name: "", email: "owner@example.com", password, callbackURL }),
+  );
+  expect((await follow(link)).headers.get("location")).toBe(callbackURL);
+  const broken = await follow(link.replace(/token=[^&]+/, "token=broken"));
+  expect(broken.headers.get("location")).toMatch(/^\/account\?next=%2Fbusiness&error=/);
+});
+
+test("business owners leave their business name and phone number when they sign up", async () => {
+  const email = "venue@example.com";
+  const signUp = (fields: object) => auth("/sign-up/email", { name: "", email, password, ...fields });
+  expect((await signUp({ businessName: "Atlas Bowling", phone: "call me" })).status).toBe(400);
+  expect((await signUp({ businessName: " ", phone: "0522 11 22 33" })).status).toBe(400);
+  expect(await userByEmail(email)).toBeUndefined();
+  const [link] = await linksSent(() => signUp({ businessName: " Atlas Bowling ", phone: "0522 11 22 33" }));
+  expect(await whoami(cookieOf((await follow(link)).headers))).toMatchObject({
+    business: false,
+    business_name: "Atlas Bowling",
+    phone: "0522 11 22 33",
+  });
+});
+
 test("signing up again sends a link that confirms the account with a new password", async () => {
   const email = "again@example.com";
   const signUp = (secret: string) => auth("/sign-up/email", { name: "", email, password: secret });

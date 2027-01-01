@@ -19,7 +19,7 @@ import { days } from "@/lib/visit";
 import { getDb } from "@/server/db/client";
 import { bookings, bookingOffers, owners, places, users } from "@/server/db/schema";
 import * as email from "@/server/email";
-import { auth, call, member, newPlace, password, type Member } from "./helpers";
+import { auth, call, member, newVenue, password, type Member } from "./helpers";
 
 let admin: Member;
 beforeAll(async () => {
@@ -30,15 +30,8 @@ const soon = addDays(today, 3);
 const at = (hour: number, day = soon) => toInstant(day, hour * 60)!.toISOString();
 const schedule = Object.fromEntries(days.map((day) => [day, { open: "10:00", close: "14:00" }]));
 
-async function venue(fields: Parameters<typeof newPlace>[0] = {}) {
-  const person = await member();
-  const [owner] = await getDb()
-    .insert(owners)
-    .values({ user_id: person.id, name: "Bowling SARL", email: person.email })
-    .returning();
-  const place = await newPlace({ owner_id: owner.id, visit: { schedule }, ...fields });
-  return { person, owner, place };
-}
+type Fields = Parameters<typeof newVenue>[0];
+const venue = (fields: Fields = {}) => newVenue({ visit: { schedule }, ...fields });
 const lane = {
   name: "Bowling",
   price_per: "person",
@@ -51,7 +44,7 @@ const addOffer = (as: Member | undefined, body: object) =>
   call(offersRoute.POST, "/x", { method: "POST", as, body: { ...lane, ...body } });
 const changeOffer = (as: Member, id: string, body: object) =>
   call(offerRoute.PATCH, "/x", { method: "PATCH", as, params: { id }, body });
-async function bookable(offer: object = {}, fields: Parameters<typeof newPlace>[0] = {}) {
+async function bookable(offer: object = {}, fields: Fields = {}) {
   const made = await venue(fields);
   const reply = await addOffer(made.person, { place_id: made.place.id, ...offer });
   expect(reply.status, JSON.stringify(reply.data)).toBe(200);

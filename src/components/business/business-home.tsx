@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { CalendarCheck, CalendarDays, Camera, Clock, IdCard, MapPin, Pencil, Plus, Store, Ticket, Undo2 } from "lucide-react";
+import { CalendarDays, CreditCard, IdCard, MapPin, Pencil, Plus, ScanLine, Store, Ticket, Undo2 } from "lucide-react";
 import { get, send } from "@/lib/api";
 import {
   businessHref,
@@ -20,8 +20,19 @@ import { SignInLink } from "@/components/sign-in-link";
 import { Button } from "@/components/ui/button";
 import { Bookings } from "./bookings";
 import { Offers } from "./offers";
+import { Passes } from "./passes";
 import { OwnPlaceForm } from "./place-form";
+import { BusinessPoints } from "./points";
 import { RequestPlace } from "./request-place";
+import { Scan } from "./scan";
+
+// On phones the menu is a row that scrolls sideways. This brings the open section into it.
+function reveal(link: HTMLElement | null) {
+  const row = link?.parentElement;
+  if (!link || !row) return;
+  const [at, frame] = [link.getBoundingClientRect(), row.getBoundingClientRect()];
+  row.scrollLeft += at.left - frame.left - (frame.width - at.width) / 2;
+}
 
 export function BusinessHome() {
   const { user, authLoading, accountError, retryAccount } = useCatalog();
@@ -43,22 +54,11 @@ export function BusinessHome() {
   return <Desk key={user.id} />;
 }
 
-const points = [
-  { Icon: Camera, tone: "tone-orange", text: "Show your best photos and describe your activities." },
-  { Icon: Clock, tone: "tone-blue", text: "Keep your hours, prices and contact details right." },
-  { Icon: CalendarCheck, tone: "tone-green", text: "Take bookings online. People pay at your place." },
-];
 function Pitch() {
   return (
     <>
       <h1>Run a place? Make its page yours.</h1>
-      <ul className="business-points">
-        {points.map(({ Icon, tone, text }) => (
-          <li key={text} className={tone}>
-            <Icon size={24} aria-hidden="true" /> {text}
-          </li>
-        ))}
-      </ul>
+      <BusinessPoints />
     </>
   );
 }
@@ -74,8 +74,10 @@ function Welcome() {
 
 const sections = [
   { key: "places", label: "My places", Icon: MapPin },
+  { key: "scan", label: "Scan tickets", Icon: ScanLine },
   { key: "bookings", label: "Bookings", Icon: CalendarDays },
   { key: "offers", label: "Offers", Icon: Ticket },
+  { key: "passes", label: "Passes", Icon: CreditCard },
   { key: "details", label: "Business details", Icon: IdCard },
   { key: "add", label: "Add a place", Icon: Plus },
 ];
@@ -132,6 +134,7 @@ function Desk() {
           {sections.map(({ key, label, Icon }) => (
             <Link
               key={key}
+              ref={key === current.key ? reveal : undefined}
               href={businessHref({ section: key })}
               aria-current={key === current.key ? "page" : undefined}
             >
@@ -145,10 +148,14 @@ function Desk() {
         {owner.suspended && (
           <p className="desk-alert" role="alert">
             Your business is suspended, so visitors can’t see your places and you can’t change
-            them. Contact us to find out why. You can still see and cancel your bookings.
+            them. Contact us to find out why. You can still scan tickets, and see and cancel bookings and passes.
           </p>
         )}
-        {current.key === "bookings" ? (
+        {current.key === "scan" ? (
+          <Scan key={params.get("code")} code={params.get("code") ?? ""} />
+        ) : current.key === "passes" ? (
+          <Passes places={places} editing={params.get("plan")} suspended={owner.suspended} />
+        ) : current.key === "bookings" ? (
           <Bookings places={places} suspended={owner.suspended} />
         ) : owner.suspended ? null : current.key === "offers" ? (
           <Offers places={places} editing={params.get("offer")} />

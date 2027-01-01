@@ -7,6 +7,9 @@ export type Account = {
   business: boolean;
   created_at: string;
   terms_version: string | null;
+  // Only known for people who signed up as a business owner.
+  business_name: string | null;
+  phone: string | null;
   // How they can sign in: "credential" is a password.
   providers: string[];
 };

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { insert, member, newPlace, select } from "./data";
+import { insert, member, newVenue, select } from "./data";
 import { signIn } from "./pages";
 
 test.beforeEach(({ context }) =>
@@ -9,13 +9,7 @@ const shift = { open: "10:00", close: "20:00" };
 const schedule = Object.fromEntries(
   ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((day) => [day, shift]),
 );
-async function venue() {
-  const owner = await member();
-  const id = crypto.randomUUID();
-  await insert("owners", { id, user_id: owner.id, name: "Bowling SARL", email: owner.email });
-  const place = await newPlace({ owner_id: id, visit: { schedule }, address: "12 rue du Port", phone: "0522112233" });
-  return { owner, place };
-}
+const venue = () => newVenue({ visit: { schedule }, address: "12 rue du Port", phone: "0522112233" });
 const newOffer = async (place_id: string, fields = {}) => {
   const offer = {
     id: crypto.randomUUID(),
@@ -114,7 +108,10 @@ test("a guest chooses a duration, then cancels from their account", async ({ pag
   await page.getByLabel("Your name").fill("Omar");
   await page.getByLabel("Your phone number").fill("0612345678");
   await page.getByRole("button", { name: "Confirm my booking" }).click();
-  await page.getByRole("link", { name: "See my bookings" }).click();
+  await page.getByRole("link", { name: "Show my ticket" }).click();
+  await expect(page.getByRole("img", { name: /^QR code of ticket/ })).toBeVisible();
+  await expect(page.getByText("You pay 280 MAD at the venue.")).toBeVisible();
+  await page.goto("/account#bookings");
   const mine = page.getByRole("region", { name: "Your bookings" });
   await expect(mine).toContainText("18:00–20:00");
   await expect(mine).toContainText("280 MAD at the venue");
